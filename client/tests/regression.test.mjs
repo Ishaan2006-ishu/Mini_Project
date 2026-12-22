@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { registerHooks } from 'node:module'
+import { readFileSync, existsSync } from 'node:fs'
+import process from 'node:process'
+import { act, createElement as h } from 'react'
+import { JSDOM } from 'jsdom'
+import { renderToStaticMarkup as render } from 'react-dom/server'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import Auth from '../src/context/useAuth.js'
+import { apiTarget, testCheckoutKey } from '../src/services/localConfig.js'
+
+assert.equal(process.permission?.has('net'), false, 'Use npm test')
+const { transformWithOxc } = await import('vite')
+// Compile only the components under test. No Vite server, env loader or HTTP client.
+const modules = new Map()
+for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
+  'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
+  'context/AuthContext', 'pages/LiveInterview', 'pages/VerifyOtp', 'pages/Premium']) {
+  const url = new URL('../src/' + name + '.jsx', import.meta.url)
+  const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
+    { jsx: { runtime: 'automatic' } })
+  modules.set(url.href, code.replaceAll('import.meta.env.VITE_RAZORPAY_KEY_ID', '"rzp_test_fixture"'))
+}
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === '../services/api') {
+      return { shortCircuit: true, url: 'data:text/javascript,export const sessionAPI={},authAPI={},interviewAPI={},planAPI={},paymentAPI={}' }
+    }
+    if (specifier.startsWith('.') && !specifier.endsWith('.jsx')) {
+      const url = new URL(specifier, context.parentURL)
+      if (modules.has(url.href + '.jsx')) return next(specifier + '.jsx', context)
+      if (existsSync(new URL(url.href + '.js'))) return next(specifier + '.js', context)
+    }
+    return next(specifier, context)
+  },
+  load(url, context, next) {
+    if (modules.has(url)) return { shortCircuit: true, format: 'module', source: modules.get(url) }
+    return next(url, context)
+  },
+})
+const { default: Protected } = await import('../src/components/ProtectedRoute.jsx')
+const { default: Feedback } = await import('../src/pages/Feedback.jsx')
+const { default: Report } = await import('../src/components/InterviewReport.jsx')
+const { default: Answer } = await import('../src/components/InterviewAnswer.jsx')
+const { default: Live } = await import('../src/pages/LiveInterview.jsx')
+const { default: Premium } = await import('../src/pages/Premium.jsx')
+const { default: VerifyOtp } = await import('../src/pages/VerifyOtp.jsx')
+const { AuthProvider } = await import('../src/context/AuthContext.jsx')
+const { useMcqAttempt } = await import('../src/pages/useMcqAttempt.js')
+const { sessionAPI, authAPI, interviewAPI, planAPI, paymentAPI } = await import('../services/api')
+hooks.deregister()
+
+const page = (child, auth = { user: { name: 'Fixture' } }, entry = '/') =>
+  render(h(MemoryRouter, { initialEntries: [entry] }, h(Auth.Provider, { value: auth }, child)))
+const turn = { seq: 1, question: '<script>', answer: 'Example', score: 6 }
+const report = extra => page(h(Report, { session: { turns: [turn], count: 5, ...extra } }))
+
+test('protected content waits for authentication', () => {
+  const child = h(Protected, null, 'private content')
+  assert.doesNotMatch(page(child, {}), /private content/)
+  assert.doesNotMatch(page(child, { loading: true, token: 'fixture' }), /private content/)
+  assert.match(page(child, { token: 'fixture' }), /private content/)
+})
+
+test('feedback ignores a completed report from browser history pending owner verification', () => {
+  const result = { _id: 'saved', completedAt: '2026-01-01', role: 'Previous account' }
+  const html = page(h(Routes, null, h(Route, { path: '/feedback/:id', element: h(Feedback) })),
+    {}, { pathname: '/feedback/saved', state: { result } })
+  assert.match(html, /Loading feedback/)
+  assert.doesNotMatch(html, /Previous account/)
+})
+
+test('partial reports escape transcript text and do not invent scores', () => {
+  const html = report({ report: { partial: true, reason: 'Interrupted' } })
+  assert.match(html, /Interrupted/)
+  assert.match(html, /&lt;script&gt;/)
+  assert.doesNotMatch(html, /<script>|0\/10/)
+})
+
+test('stored feedback and legacy scores remain readable', () => {
+  assert.match(report({ legacy: true }), /Saved score: 6/)
+  const html = report({ overallScore: 8, report: { questionScores: [{ seq: 1, feedback: 'Evidence', score: 7 }] } })
+  assert.match(html, /Evidence/)
+  assert.match(html, /8\/10/)
+})
+
+test('typed answers remain available without browser speech support', t => {
+  globalThis.window = {}
+  t.after(() => { delete globalThis.window })
+  const fallback = render(h(Answer, { turn }))
+  assert.match(fallback, /textarea/)
+  assert.doesNotMatch(fallback, /Use microphone/)
+  globalThis.window.SpeechRecognition = class {}
+  assert.match(render(h(Answer, { turn })), /Use microphone/)
+})
+
+test('development rejects remote API targets without changing production routing', () => {
+  const remote = 'https://service.invalid/api'
+  assert.equal(apiTarget(true, remote), '/api')
+  assert.equal(apiTarget(true, '//service.invalid'), '/api')
+  assert.equal(apiTarget(true, 'http://localhost:5800/api'), 'http://localhost:5800/api')
+  assert.equal(apiTarget(false, remote), remote)
+})
+
+test('checkout requires a sandbox identifier', () => {
+  const key = 'rzp_test_fixture'
+  assert.ok(testCheckoutKey(key))
+  assert.ok(!testCheckoutKey(undefined))
+  assert.ok(!testCheckoutKey('other'))
+})
+
+async function mount(t, child, entry = '/') {
+  const dom = new JSDOM('<main></main>', { url: 'https://fixture.invalid/' })
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document,
+    localStorage: dom.window.localStorage, IS_REACT_ACT_ENVIRONMENT: true })
+  const { createRoot } = await import('react-dom/client')
+  const host = document.querySelector('main')
+  const root = createRoot(host)
+  t.after(async () => {
+    await act(async () => root.unmount())
+    dom.window.close()
+    for (const key of ['window', 'document', 'localStorage', 'IS_REACT_ACT_ENVIRONMENT']) delete globalThis[key]
+    for (const api of [sessionAPI, authAPI, interviewAPI, planAPI, paymentAPI]) {
+      for (const key of Object.keys(api)) delete api[key]
+    }
+  })
+  await act(async () => root.render(h(MemoryRouter, { initialEntries: [entry] }, child)))
+  return host
+}
+
+test('checkout opens the stub only for the matching test account', async t => {
+  const plan = { name: 'Fixture', planId: 'fixture', features: [], cta: 'Select fixture' }
+  planAPI.getPlans = async () => ({ data: { plans: [plan] } })
+  let keyId = 'rzp_test_different'
+  paymentAPI.createOrder = async () => ({ data: { keyId, order: { id: 'fixture' }, plan } })
+  const host = await mount(t, h(Auth.Provider, { value: { user: { name: 'Student' } } }, h(Premium)))
+  const open = t.mock.fn()
+  window.Razorpay = class {
+    constructor(options) { this.open = () => open(options) }
+    on() {}
+  }
+  const select = () => [...host.querySelectorAll('button')].find(b => b.textContent === plan.cta).click()
+  await act(async () => select())
+  assert.equal(open.mock.callCount(), 0)
+  keyId = 'rzp_test_fixture'
+  await act(async () => select())
+  assert.equal(open.mock.callCount(), 1)
+  assert.equal(open.mock.calls[0].arguments[0].prefill.name, 'Student')
+})
+
+test('login refreshes profile and logout clears persisted state', async t => {
+  let auth
+  authAPI.getMe = async () => ({ data: { user: { name: 'Verified' } } })
+  await mount(t, h(AuthProvider, null, h(Auth.Consumer, null, value => { auth = value; return null })))
+  await act(async () => auth.login('fixture', { name: 'Student' }))
+  assert.equal(auth.user.name, 'Verified')
+  assert.equal(localStorage.getItem('mm_token'), 'fixture')
+  await act(async () => auth.logout())
+  assert.equal(auth.user, null)
+  assert.equal(localStorage.length, 0)
+})
+
+test('late profile response cannot replace a different signed-in account', async t => {
+  let auth
+  const pending = Promise.withResolvers()
+  authAPI.getMe = () => pending.promise
+  await mount(t, h(AuthProvider, null, h(Auth.Consumer, null, value => { auth = value; return null })))
+  await act(async () => auth.login('first', { name: 'First' }))
+  authAPI.getMe = async () => ({ data: { user: { name: 'Second' } } })
+  await act(async () => auth.login('second', { name: 'Second' }))
+  await act(async () => pending.resolve({ data: { user: { name: 'First' } } }))
+  assert.equal(auth.user.name, 'Second')
+})
+
+const otpRoutes = () => h(Routes, null, h(Route, { path: '/', element: h(VerifyOtp) }),
+  h(Route, { path: '/register', element: 'Registration' }))
+
+test('missing OTP email redirects to registration', async t => {
+  assert.equal((await mount(t, otpRoutes())).textContent, 'Registration')
+})
+
+test('OTP countdown advances with the clock', async t => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const host = await mount(t, otpRoutes(), { pathname: '/', state: { email: 'fixture@example.invalid' } })
+  assert.match(host.textContent, /10:00/)
+  await act(async () => t.mock.timers.tick(1000))
+  assert.match(host.textContent, /09:59/)
+})
+
+for (const fail of [false, true]) {
+  test('feedback owner read ' + (fail ? 'handles errors' : 'renders deadline grading'), async t => {
+    sessionAPI.getSession = async () => {
+      if (fail) throw Error('private fixture')
+      return { data: { session: { completedAt: '2026-01-01', finalizedBy: 'deadline',
+        questions: [{ isCorrect: true, userAnswer: 'A' }, {}], overallScore: 5 } } }
+    }
+    const host = await mount(t, h(Auth.Provider, { value: { user: {} } }, h(Feedback)))
+    assert.match(host.textContent, fail ? /Unable to load feedback/ : /Time expired.*50%/)
+    assert.doesNotMatch(host.textContent, /private fixture/)
+  })
+}
+
+for (const expiry of [false, true]) {
+  test('MCQ autosave, reconnect and ' + (expiry ? 'server expiry' : 'manual submit'), async t => {
+    let current, saved = [], revision = 0, expired = false
+    const attempt = { kind: 'mcq', serverNow: new Date(0), deadlineAt: new Date(60000) }
+    sessionAPI.getSession = async () => ({ data: { session: {
+      ...attempt, answerRevision: revision, answers: saved, completedAt: expired ? new Date() : null,
+    } } })
+    sessionAPI.saveAnswers = async (id, choices, version) => {
+      assert.equal(version, revision)
+      saved = choices
+      return { data: { answerRevision: ++revision } }
+    }
+    sessionAPI.submitSession = t.mock.fn(async () => ({}))
+    function Probe() {
+      current = useMcqAttempt('fixture')
+      return null
+    }
+    t.mock.timers.enable({ apis: ['setInterval'] })
+    const host = await mount(t, h(Routes, null, h(Route, { path: '/', element: h(Probe) }),
+      h(Route, { path: '/feedback/fixture', element: 'Report' })))
+    await act(async () => current.choose('q1', 'A'))
+    assert.deepEqual(saved, [{ questionId: 'q1', userAnswer: 'A' }])
+    saved = [{ questionId: 'q1', userAnswer: 'B' }]
+    revision++
+    await act(async () => window.dispatchEvent(new window.Event('online')))
+    assert.equal(current.answers.q1, 'B')
+    if (expiry) {
+      expired = true
+      t.mock.method(performance, 'now', () => 1e9)
+      await act(async () => t.mock.timers.tick(250))
+      assert.equal(sessionAPI.submitSession.mock.callCount(), 0)
+    } else {
+      await act(async () => current.submit())
+      assert.deepEqual(sessionAPI.submitSession.mock.calls[0].arguments, ['fixture', saved, revision])
+    }
+    assert.equal(host.textContent, 'Report')
+  })
+}
+
+test('resumed interview retries only the saved answer and finishes by version', async t => {
+  const session = { kind: 'voice', state: 'evaluating', count: 5, version: 3,
+    pendingKey: 'fixture-key', turns: [{ ...turn, answerMode: 'text' }],
+    serverNow: new Date(0), deadlineAt: new Date(60000) }
+  sessionAPI.getSession = async () => ({ data: { session } })
+  interviewAPI.respond = t.mock.fn(async () => ({ data: { session: { ...session, state: 'ready', version: 5 } } }))
+  interviewAPI.finish = t.mock.fn(async () => ({ data: { session: { ...session, completedAt: new Date() } } }))
+  const host = await mount(t, h(Routes, null, h(Route, { path: '/:id', element: h(Live) }),
+    h(Route, { path: '/feedback/item', element: 'Report' })), '/item')
+  await act(async () => host.querySelector('button').click())
+  assert.deepEqual(interviewAPI.respond.mock.calls[0].arguments, ['item',
+    { seq: 1, answer: 'Example', answerMode: 'text', requestKey: 'fixture-key' }])
+  await act(async () => host.querySelector('button').click())
+  assert.deepEqual(interviewAPI.finish.mock.calls[0].arguments, ['item', { version: 5 }])
+  assert.equal(host.textContent, 'Report')
+})
