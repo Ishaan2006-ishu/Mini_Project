@@ -18,7 +18,7 @@ const VerifyOtp = () => {
     inputs.current[0]?.focus()
     const id = setInterval(() => setTimer(t => t > 0 ? t - 1 : 0), 1000)
     return () => clearInterval(id)
-  }, [])
+  }, [email, navigate])
 
   const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 

@@ -7,24 +7,29 @@ import Loader from '../components/Loader';
 const FeedBack = () => {
   const { id } = useParams();
   const { state } = useLocation();
+  return <FeedbackView key={id} id={id} initialResult={state?.result} />;
+};
+
+const FeedbackView = ({ id, initialResult }) => {
   const navigate = useNavigate();
 
-  const [result, setResult] = useState(state?.result || null);
-  const [loading, setLoading] = useState(!state?.result);
+  const [result, setResult] = useState(initialResult || null);
+  const [loading, setLoading] = useState(!initialResult);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(null);
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'questions'
 
   // ── Fetch from API if no state (refresh-safe) ──────────────────────────────
   useEffect(() => {
-    if (result) return;
-    setLoading(true);
+    if (initialResult) return;
+    let active = true;
     sessionAPI
       .getSession(id)
-      .then((r) => setResult(r.data.session))
-      .catch(() => setError('Session not found or you are not authorised.'))
-      .finally(() => setLoading(false));
-  }, [id]); // eslint-disable-line
+      .then((r) => { if (active) setResult(r.data.session); })
+      .catch(() => { if (active) setError('Session not found or you are not authorised.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [id, initialResult]);
 
   if (loading) return <Loader text="Loading feedback..." />;
 

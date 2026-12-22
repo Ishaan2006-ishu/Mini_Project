@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import { sessionAPI } from '../services/api'
 import Navbar from '../components/Navbar'
@@ -7,8 +7,12 @@ import toast from 'react-hot-toast'
 
 const Session = () => {
   const { id } = useParams()
-  const navigate = useNavigate()
   const { state } = useLocation()
+  return <SessionView key={id} id={id} state={state} />
+}
+
+const SessionView = ({ id, state }) => {
+  const navigate = useNavigate()
   const session = state?.session
 
   // ── existing state ──────────────────────────────────────────────────────────
@@ -19,8 +23,8 @@ const Session = () => {
   const [securityViolations, setSecurityViolations] = useState(0)
 
   // ── FIX 5: timer state ──────────────────────────────────────────────────────
-  const [timeLeft, setTimeLeft]         = useState(null)
-  const [timerStarted, setTimerStarted] = useState(false)
+  const duration = session?.durationMinutes || state?.selectedDuration || 20
+  const [timeLeft, setTimeLeft] = useState(duration * 60)
   const timerRef = useRef(null)
 
   // ── FIX 6: confirm dialog ───────────────────────────────────────────────────
@@ -67,38 +71,6 @@ const Session = () => {
   useEffect(() => {
     if (!session) navigate('/role-select')
   }, [session, navigate])
-
-
-  // ── FIX 5: set timer when session loads ─────────────────────────────────────
-  useEffect(() => {
-    if (!session) return
-    const mins = session?.durationMinutes || state?.selectedDuration || 20
-    setTimeLeft(mins * 60)
-    setTimerStarted(true)
-  }, [session]) // eslint-disable-line react-hooks/exhaustive-deps
-
-
-  // ── FIX 5: countdown — auto-submit at 0:00 ─────────────────────────────────
-  useEffect(() => {
-    if (!timerStarted || timeLeft === null) return
-
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current)
-          if (!autoSubmittedRef.current) {
-            autoSubmittedRef.current = true
-            toast.error('⏰ Time is up! Submitting your test automatically.')
-            handleSubmit(true)
-          }
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-
-    return () => clearInterval(timerRef.current)
-  }, [timerStarted]) // runs only once when timer starts
 
 
   // ── fullscreen & tab-switch violation listeners ────────────────────────────
@@ -155,6 +127,27 @@ const Session = () => {
     }
   }, [qs, answers, id, navigate])
 
+
+  // Read the latest answers without restarting the interval on every selection.
+  const tick = useEffectEvent(() => {
+    if (timeLeft > 1) {
+      setTimeLeft(timeLeft - 1)
+      return
+    }
+    clearInterval(timerRef.current)
+    setTimeLeft(0)
+    if (submitting || autoSubmittedRef.current) return
+    autoSubmittedRef.current = true
+    toast.error('⏰ Time is up! Submitting your test automatically.')
+    handleSubmit(true)
+  })
+
+  useEffect(() => {
+    if (!session) return
+    const timer = setInterval(() => tick(), 1000)
+    timerRef.current = timer
+    return () => clearInterval(timer)
+  }, [session])
 
   // ── auto-submit on max violations ──────────────────────────────────────────
   useEffect(() => {

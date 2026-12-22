@@ -42,7 +42,7 @@ Read-only audit of develop-v1 at 919b3fd delivered in chat. Reviewed R01–R10 a
 
 ## Open decisions / blockers
 - Deployment branch confirmations for Vercel and Render remain pending.
-- Existing frontend lint findings remain open.
+- Frontend lint is clean after the M0-02 follow-up. The Browserslist data freshness warning remains.
 - Final prices/credits, existing entitlement migration, budget/model/provider, judge vendor, retention/refunds, content sources/review, hosting/monitoring and staged rollout before public release.
 - No public launch or real purchase approved.
 
@@ -65,3 +65,12 @@ Read-only audit of develop-v1 at 919b3fd delivered in chat. Reviewed R01–R10 a
 - npm.cmd --prefix backend test passed 5/5 with network denied. npm.cmd --prefix client run build passed with a Browserslist freshness warning. Used existing dependencies.
 - npm.cmd --prefix client run lint failed on unchanged files. Errors in AuthContext.jsx (unused variable and Fast Refresh), Feedback.jsx (effect state update), Login.jsx (unused variable) and vite.config.js (process global). Hook dependency warnings in Session.jsx and VerifyOtp.jsx.
 - Review the offline commands in DEVELOPMENT.md. Await owner approval before integration. Next planned task is M0-03 authentication hardening.
+
+## M0-02 frontend lint follow-up - 22 December 2026 - ready for review
+
+- Local branch chore/m0-baseline. Reproduced five errors and two warnings at c3583fa. No ESLint configuration changes. Removed two existing hook dependency suppressions.
+- AuthContext.jsx and Login.jsx had unused exception bindings. Retained both fallback paths. Moved the context and hook to context/useAuth.js and updated consumers so the provider module exports only a component for Fast Refresh.
+- Feedback.jsx redundantly set loading in an effect. Initialize from navigation data per session ID and ignore obsolete requests. Session.jsx captured old answers in its interval. Initialize the timer per attempt and use React's useEffectEvent for current answers at expiry. VerifyOtp.jsx now tracks email and navigation dependencies.
+- vite.config.js now imports the Node process module explicitly because browser globals exclude process. Proxy behavior is unchanged.
+- npm.cmd --prefix client run lint -- --max-warnings 0 passed with zero errors and warnings. npm.cmd --prefix client run build passed with the existing nine-month-old Browserslist caniuse-lite data warning. npm.cmd --prefix backend test passed 5/5 offline. No dependency changes or live browser checks.
+- Await owner review before integration or M0-03. No push or merge.

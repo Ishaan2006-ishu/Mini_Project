@@ -1,9 +1,9 @@
 
 // client/src/context/AuthContext.jsx
-import { createContext, useContext, useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { authAPI } from '../services/api'
 
-const AuthContext = createContext(null)
+import AuthContext from './useAuth'
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }) => {
         } else {
           logout()
         }
-      } catch (err) {
+      } catch {
         // Token might be invalid or expired
         logout()
       } finally {
@@ -67,11 +67,3 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   )
 }
-
-export const useAuth = () => {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>')
-  return ctx
-}
-
-export default AuthContext
