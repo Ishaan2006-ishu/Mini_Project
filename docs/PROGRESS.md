@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally, M0-04 integrated locally, M0-05 in review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally, M0-04 integrated locally, M0-05 integrated locally | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -122,3 +122,7 @@ Production release remains blocked on actual MongoDB replica-set atomicity, roll
 - Temporary network-denied jsdom checks passed for auth, OTP, feedback, MCQ autosave, refresh, reconnect, manual submission and timeout. These are separate from the committed backend suite. No shared data, real AI, payments or migrations.
 - See DEVELOPMENT.md for limits, API behavior and open database and browser validation. Real MongoDB atomicity and clock behavior remain unverified. M0-04 payment database and Razorpay interoperability blockers remain open.
 - Review with git diff develop-v1...HEAD and the offline checks above. Await approval before integration. M0-06 is next on the roadmap.
+
+## M0-05 approved local integration - 22 December 2026
+
+Fast-forwarded develop-v1 from 91c2788 to 69d31c7 after owner approval. All 50 network-denied backend cases passed after integration. Strict frontend lint and production build passed with only the existing Browserslist freshness warning. MongoDB deadline races, browser recovery and earlier release blockers remain open. No push.
