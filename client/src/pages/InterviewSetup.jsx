@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { interviewAPI, sessionAPI } from '../services/api';
@@ -43,6 +43,7 @@ const InterviewSetup = () => {
   const [role, setRole]         = useState('');
   const [level, setLevel]       = useState('');
   const [loading, setLoading]   = useState(true);
+  const startRequest = useRef(null);
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
@@ -55,14 +56,19 @@ const InterviewSetup = () => {
   const handleStart = async () => {
     if (!role)  return toast.error('Please select a role');
     if (!level) return toast.error('Please select your experience level');
+    if (startRequest.current?.role !== role || startRequest.current?.level !== level) {
+      startRequest.current = { role, level, requestKey: crypto.randomUUID() };
+    }
     setStarting(true);
     try {
-      const { data } = await interviewAPI.start({ role, level });
+      const { data } = await interviewAPI.start(startRequest.current);
       if (!data?.success) throw new Error(data?.message || 'Failed to start interview');
-      navigate(`/live-interview/${data.session.id}`, {
-        state: { session: data.session, firstQuestion: data.firstQuestion },
-      });
+      navigate('/live-interview/' + data.session.id);
     } catch (err) {
+      if (err.response?.data?.sessionId) {
+        navigate('/live-interview/' + err.response.data.sessionId);
+        return;
+      }
       toast.error(err.response?.data?.message || err.message || 'Failed to start interview');
     } finally {
       setStarting(false);
@@ -171,7 +177,7 @@ const InterviewSetup = () => {
             {[
               '🎤 AI asks a question — you speak your answer aloud (or type)',
               '🔊 AI listens, understands, and asks a smart follow-up',
-              '🧠 AI remembers everything said — just like a real interviewer',
+              '🧠 Confirmed answers are saved so you can resume after refreshing',
               '📊 At the end, get a detailed score with category-wise feedback',
             ].map(tip => (
               <li key={tip} className="flex items-start gap-1.5">

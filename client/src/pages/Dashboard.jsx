@@ -60,22 +60,23 @@ const Dashboard = () => {
   if (loading) return <Loader />;
 
   const completed = history.filter((s) => s.completedAt);
+  const scored = completed.filter((s) => Number.isFinite(s.overallScore));
   const total = completed.length;
 
-  const avgScore = total
+  const avgScore = scored.length
     ? (
-        completed.reduce((acc, s) => acc + (s.overallScore || 0), 0) / total
+        scored.reduce((acc, s) => acc + s.overallScore, 0) / scored.length
       ).toFixed(1)
     : null;
 
-  const bestScore = total
-    ? Math.max(...completed.map((s) => s.overallScore || 0))
+  const bestScore = scored.length
+    ? Math.max(...scored.map((s) => s.overallScore))
     : null;
 
   const uniqueRoles = [...new Set(history.map((s) => s.role))].length;
 
   const scoreDist = { excellent: 0, good: 0, average: 0, poor: 0 };
-  completed.forEach((s) => {
+  scored.forEach((s) => {
     const pct = (s.overallScore || 0) * 10;
     if (pct >= 80) scoreDist.excellent++;
     else if (pct >= 60) scoreDist.good++;
@@ -244,8 +245,8 @@ const Dashboard = () => {
                 Score Distribution
               </h3>
 
-              {total === 0 ? (
-                <p className="text-sm text-gray-400 italic">No sessions yet.</p>
+              {scored.length === 0 ? (
+                <p className="text-sm text-gray-400 italic">No scored sessions yet.</p>
               ) : (
                 <div className="space-y-3">
                   {[
@@ -278,7 +279,7 @@ const Dashboard = () => {
                       <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                         <div
                           className={'h-full rounded-full transition-all duration-700 ' + color}
-                          style={{ width: total ? (count / total) * 100 + '%' : '0%' }}
+                          style={{ width: (count / scored.length) * 100 + '%' }}
                         />
                       </div>
                     </div>
@@ -419,7 +420,7 @@ const Dashboard = () => {
                 {recentSessions.map((s) => (
                   <div
                     key={s._id}
-                    onClick={() => navigate((s.kind === 'mcq' && !s.completedAt ? '/session/' : '/feedback/') + s._id)}
+                    onClick={() => navigate((s.completedAt ? '/feedback/' : s.kind === 'voice' ? '/live-interview/' : s.kind === 'mcq' ? '/session/' : '/feedback/') + s._id)}
                     className="card p-4 cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all flex items-center gap-4"
                   >
                     <div
@@ -429,7 +430,7 @@ const Dashboard = () => {
                       }
                     >
                       <span className="text-base leading-none">
-                        {s.completedAt ? s.overallScore : '—'}
+                        {s.completedAt ? (s.overallScore ?? '—') : '—'}
                       </span>
                       <span className="text-xs opacity-70">/10</span>
                     </div>

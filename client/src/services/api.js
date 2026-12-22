@@ -62,9 +62,9 @@ export const paymentAPI = {
 }
 
 export const interviewAPI = {
-  start: (data) => api.post('/interview/start', data),
-  respond: (id, data) => api.post(`/interview/${id}/respond`, data),
-  finish: (id, data) => api.post(`/interview/${id}/finish`, data),
+  start: (data) => api.post('/interview/start', data, { timeout: 35000 }),
+  respond: (id, data) => api.post(`/interview/${id}/respond`, data, { timeout: 35000 }),
+  finish: (id, data) => api.post(`/interview/${id}/finish`, data, { timeout: 35000 }),
 }
 
 export default api

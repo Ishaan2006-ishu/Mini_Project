@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { sessionAPI } from '../services/api';
 import Navbar from '../components/Navbar';
+import InterviewReport from '../components/InterviewReport';
 import Loader from '../components/Loader';
 
 const FeedBack = () => {
@@ -28,8 +29,9 @@ const FeedbackView = ({ id, initialResult }) => {
       .getSession(id)
       .then(({ data }) => {
         if (!active) return;
-        if (!data.session.completedAt) {
-          navigate('/session/' + id, { replace: true });
+        if (!data.session.completedAt && !data.session.legacy) {
+          const route = data.session.kind === 'voice' ? '/live-interview/' : '/session/';
+          navigate(route + id, { replace: true });
           return;
         }
         setResult(data.session);
@@ -57,6 +59,7 @@ const FeedbackView = ({ id, initialResult }) => {
     );
 
   if (!result) return null;
+  if (result.kind === 'voice') return <InterviewReport session={result} />;
 
   // ── Derived values ─────────────────────────────────────────────────────────
   const score = Number(result.overallScore ?? 0);
