@@ -1,0 +1,39 @@
+name: M0 regression
+
+on:
+  pull_request:
+    branches: [develop-v1]
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies without running project code
+        run: |
+          set -eu
+          for dir in backend client; do
+            mkdir -p "$dir/node_modules"
+            docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -w /work \
+              -v "$PWD/$dir/package.json:/work/package.json:ro" \
+              -v "$PWD/$dir/package-lock.json:/work/package-lock.json:ro" \
+              -v "$PWD/$dir/node_modules:/work/node_modules" \
+              node:26.13.1-bookworm npm ci --ignore-scripts --no-audit --no-fund
+          done
+      - name: Run synthetic regressions, strict lint and production build offline
+        run: |
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -w /work \
+            -v "$PWD/backend:/work/backend:ro" -v "$PWD/client:/work/client" \
+            node:26.13.1-bookworm sh -ec '
+              npm --prefix backend test
+              npm --prefix client test
+              npm --prefix client run lint -- --max-warnings 0
+              npm --prefix client run build
+            '
