@@ -1,25 +1,15 @@
-// Global Express error handler — must have exactly 4 params
-const errorHandler = (err, req, res, next) => {
-  console.error(err.stack);
-
-  // Mongoose validation error
-  if (err.name === 'ValidationError') {
-    const messages = Object.values(err.errors).map((e) => e.message);
-    return res.status(400).json({ success: false, message: messages.join(', ') });
+// Parser messages, validation errors and database stacks can contain private input.
+module.exports = (err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const fail = (status, message) => res.status(status).json({ success: false, message });
+  if (err.type === 'entity.too.large') return fail(413, 'Request too large.');
+  if (err.type === 'encoding.unsupported' || err.type === 'charset.unsupported') {
+    return fail(415, 'Unsupported request encoding.');
   }
-
-  // Mongoose duplicate key
-  if (err.code === 11000) {
-    return res.status(409).json({
-      success: false,
-      message: 'Duplicate field value — email already exists',
-    });
+  if (err.type === 'entity.parse.failed' || err.name === 'ValidationError' || err.name === 'CastError') {
+    return fail(400, 'Invalid request.');
   }
-
-  res.status(err.statusCode || 500).json({
-    success: false,
-    message: err.message || 'Internal Server Error',
-  });
+  if (err.code === 11000) return fail(409, 'Request conflict.');
+  console.error('Unhandled API error', req.method, req.route?.path || 'unknown route');
+  return fail(500, 'Internal server error.');
 };
-
-module.exports = errorHandler;

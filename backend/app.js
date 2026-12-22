@@ -3,6 +3,11 @@ const cors      = require('cors');
 const { APP_CONSTANTS } = require('./utils/constants');
 
 const app = express();
+app.disable('x-powered-by');
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  next();
+});
 
 const corsOrigins = APP_CONSTANTS.CORS_ORIGINS;
 app.use(cors({

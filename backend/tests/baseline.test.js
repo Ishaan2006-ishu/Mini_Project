@@ -81,6 +81,44 @@ require('./payment.cases')(app, gateway);
 require('./mcq.cases')(app, generate);
 require('./interview.cases')(app);
 
+test('shared API error boundary redacts parser, validation and database details', t => {
+  const handle = require('../middleware/error.middleware');
+  const log = t.mock.method(console, 'error', () => {});
+  for (const [properties, expected] of [
+    [{ type: 'entity.parse.failed' }, 400], [{ type: 'entity.too.large' }, 413],
+    [{ type: 'charset.unsupported' }, 415], [{ name: 'ValidationError' }, 400],
+    [{ code: 11000 }, 409], [{ statusCode: 200 }, 500],
+  ]) {
+    const err = Object.assign(Error('private fixture'), properties);
+    const res = {
+      status(value) { assert.equal(value, expected); return this; },
+      json(body) { assert.equal(body.success, false); assert.doesNotMatch(JSON.stringify(body), /private fixture/); },
+    };
+    handle(err, { method: 'POST', url: '/private fixture' }, res, assert.fail);
+  }
+  assert.equal(log.mock.callCount(), 1);
+  assert.doesNotMatch(JSON.stringify(log.mock.calls[0].arguments), /private fixture/);
+});
+
+test('anonymous API calls stop before protected workflows and are never cacheable', async () => {
+  const { IncomingMessage, ServerResponse } = require('node:http');
+  for (const [method, path] of [
+    ['GET', 'auth/me'], ['GET', 'companies'], ['GET', 'sessions/history'],
+    ['POST', 'interview/start'], ['POST', 'payments/create-order'], ['POST', 'sessions/start'],
+  ]) {
+    const req = new IncomingMessage(new (require('node:net').Socket)());
+    req.method = method;
+    req.url = '/api/' + path;
+    const res = new ServerResponse(req);
+    await new Promise((resolve, reject) => {
+      res.end = resolve;
+      app.handle(req, res, reject);
+    });
+    assert.equal(res.statusCode, 401, path);
+    assert.match(res.getHeader('Cache-Control'), /no-store/);
+  }
+});
+
 test('protected catalogue rejects anonymous requests before bootstrap', async t => {
   const plans = require('../models/Plan');
   const count = t.mock.method(plans, 'estimatedDocumentCount', () => assert.fail('Unexpected bootstrap'));

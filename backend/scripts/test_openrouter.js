@@ -1,5 +1,9 @@
 // Small script to test OpenRouter/OpenAI API key and endpoint
-require('dotenv').config();
+if (!process.argv.includes('--allow-provider-call')) {
+  console.error('Skipped external AI check. Use npm test for offline regression.');
+  process.exit(0);
+}
+require('dotenv').config({ quiet: true });
 const { OpenAI } = require('openai');
 
 async function test() {
@@ -12,22 +16,18 @@ async function test() {
     process.exit(2);
   }
 
-  const client = new OpenAI({ apiKey, baseURL });
-
   try {
-    const res = await client.chat.completions.create({
+    const client = new OpenAI({ apiKey, baseURL, maxRetries: 0, timeout: 25000 });
+    await client.chat.completions.create({
       model,
       messages: [{ role: 'user', content: 'Hello' }],
       max_tokens: 5,
     });
 
-    console.log('Request succeeded. Response excerpt:');
-    console.log(JSON.stringify(res.choices?.[0]?.message?.content || res, null, 2));
+    console.log('Request succeeded.');
     process.exit(0);
-  } catch (err) {
+  } catch {
     console.error('Request failed.');
-    console.error('Status:', err?.status || err?.response?.status || 'unknown');
-    console.error('Message:', err?.message || err?.response?.data || err);
     process.exit(1);
   }
 }

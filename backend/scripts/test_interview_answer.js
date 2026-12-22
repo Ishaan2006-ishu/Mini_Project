@@ -1,27 +1,23 @@
-require('dotenv').config();
-const { evaluateInterviewAnswer } = require('./services/interviewAI.service');
+if (!process.argv.includes('--allow-provider-call')) {
+  console.error('Skipped external interview check. Use npm test for offline regression.');
+  process.exit(0);
+}
+require('dotenv').config({ quiet: true });
+const { evaluateInterviewAnswer } = require('../services/interviewAI.service');
 
 (async () => {
   try {
-    const response = await evaluateInterviewAnswer({
+    await evaluateInterviewAnswer({
       role: 'Frontend Developer',
       level: 'Junior',
-      conversationHistory: [
-        { role: 'system', content: 'You are a professional interviewer.' },
-        { role: 'assistant', content: 'What is your experience with React and frontend development?' },
-        { role: 'user', content: 'I have built a few React apps using hooks and context.' },
-      ],
-      userAnswer: 'I have used hooks extensively for state and effects, and I have built reusable components.',
-      questionNumber: 2,
-      totalQuestions: 5,
+      turns: [{ seq: 1, question: 'What is your experience with React?',
+        answer: 'I have built React apps using hooks and context.' }],
+      totalQuestions: 8,
       isLast: false,
     });
-    console.log('AI response:', response);
-  } catch (err) {
-    console.error('ERROR:', err.message);
-    console.error('ERR STATUS:', err.statusCode || err?.status || err?.response?.status);
-    if (err.response?.data) console.error('RESPONSE DATA:', err.response.data);
-    console.error(err.stack);
+    console.log('Interview request succeeded.');
+  } catch {
+    console.error('Interview request failed.');
     process.exit(1);
   }
 })();
