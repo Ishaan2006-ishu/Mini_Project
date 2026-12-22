@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 integrated locally, M0-03 in review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -87,3 +87,13 @@ Owner approved the baseline and lint cleanup. Fast-forwarded develop-v1 from 919
 - npm.cmd --prefix backend test passed 14/14 offline including concurrent verification, expiry, retry limits, token compatibility, reset, profile/session ownership and mail failures. npm.cmd --prefix client run lint -- --max-warnings 0 passed. npm.cmd --prefix client run build passed with the existing Browserslist freshness warning. Repeated all four temporary component checks successfully.
 - No shared data, real provider calls, migrations or live browser checks. The component harness used cached jsdom after npm registry TLS verification failed. No dependency changes. Request counters are process-local. Validate proxy configuration, database behavior and mail delivery in isolation before release.
 - Review with the commands in DEVELOPMENT.md and git diff develop-v1...HEAD. Await owner approval before merging. Next planned task is M0-04 payment integrity.
+
+## M0-03 approved local integration - 22 December 2026
+
+Owner approved M0-03. Fast-forwarded develop-v1 from f665a26 to 80fde20. Post-integration checks passed with 14/14 network-denied backend tests, strict frontend lint and client build. The existing Browserslist warning remains. No push.
+
+Production authentication limitations still open:
+
+- Request budgets are process-local and reset on restart. Validate proxy/IP handling and shared enforcement across instances.
+- Recovery response timing or delivery failures and duplicate registration conflicts can reveal account existence. Validate real delivery, concurrency, TTL/index behavior and rollout in isolation. Legacy pending codes must be requested again.
+- Access tokens remain in browser local storage. Complete short-lived access, secure rotating refresh cookies, logout revocation, verified account linking and role enforcement in M1. Validate HTTPS, CORS, privacy controls and operational isolation before launch.
