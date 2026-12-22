@@ -93,131 +93,34 @@ exports.getSessionConfig = async (req, res, next) => {
   }
 };
 
-const Session = require('../models/Session');
-const { generateMcqQuestions } = require('../services/ai.service');
+const mcq = require('../services/mcq.service');
 
-const toAnswerLetter = (answerValue = '') => {
-  const trimmed = String(answerValue).trim();
-  if (['A', 'B', 'C', 'D'].includes(trimmed)) return trimmed;
-  const match = trimmed.match(/^([A-D])\./i);
-  return match ? match[1].toUpperCase() : trimmed.toUpperCase();
-};
-
-// POST /api/sessions/start
-// In exports.startSession — change this block:
-exports.startSession = async (req, res, next) => {
+// Never serialize a raw session, database validation detail or AI response.
+const endpoint = (handler, status = 200) => async (req, res) => {
   try {
-    const { role, difficulty, count, durationMinutes, type, company } = req.body; // ← added company
-
-    if (!role || !difficulty)
-      return res.status(400).json({ success: false, message: "Role and difficulty are required" });
-
-    const safeCount    = Math.max(1, Math.min(Number(count) || 5, 30));
-    const safeDuration = Number(durationMinutes) || 20;
-    const safeType     = type || "practice";
-    const safeCompany  = company ? String(company).trim() : null; // ← NEW
-
-    const generatedQuestions = await generateMcqQuestions(
-      role, difficulty, safeCount, safeCompany   // ← pass company to AI
-    );
-
-    const session = await Session.create({
-      user: req.user.id, role, difficulty,
-      count: safeCount, durationMinutes: safeDuration,
-      type: safeType,
-      company: safeCompany,  // ← save to DB
-      questions: generatedQuestions.map((q, idx) => ({
-        questionId: q.questionId || `q${idx + 1}`,
-        question: q.questionText, questionText: q.questionText,
-        options: q.options, correctAnswer: q.correctAnswer, explanation: q.explanation,
-      })),
-    });
-
-    res.status(201).json({ success: true, session: {
-      id: session.id, role: session.role, difficulty: session.difficulty,
-      type: session.type, company: session.company,
-      durationMinutes: session.durationMinutes, questions: session.questions,
-    }});
-  } catch (err) { next(err); }
-};
-
-// GET /api/sessions/history
-exports.getHistory = async (req, res, next) => {
-  try {
-    const sessions = await Session.find({ user: req.user.id })
-      .sort('-createdAt')
-      .limit(20);
-    
-    res.status(200).json({
-      success: true,
-      sessions
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
-// GET /api/sessions/:id
-exports.getSession = async (req, res, next) => {
-  try {
-    const session = await Session.findOne({ _id: req.params.id, user: req.user.id });
-    if (!session) {
-      return res.status(404).json({ success: false, message: 'Session not found' });
+    const data = await handler(req);
+    res.set('Cache-Control', 'private, no-store');
+    res.status(status).json({ success: true, ...data });
+  } catch (error) {
+    if (error instanceof mcq.AttemptError) {
+      return res.status(error.status).json({ success: false, message: error.message });
     }
-    res.status(200).json({ success: true, session });
-  } catch (err) {
-    next(err);
+    res.status(503).json({ success: false, message: 'Session unavailable. Please retry.' });
   }
 };
 
-// POST /api/sessions/:id/submit
-exports.submitSession = async (req, res, next) => {
-  try {
-    const { answers } = req.body;
-    
-    const session = await Session.findOne({ _id: req.params.id, user: req.user.id });
-    if (!session) {
-      return res.status(404).json({ success: false, message: 'Session not found' });
-    }
+exports.startSession = endpoint(async req => ({
+  session: await mcq.start(req.user.id, req.body),
+}), 201);
 
-    const answerMap = new Map(
-      Array.isArray(answers)
-        ? answers.map((item) => [String(item.questionId), item.userAnswer])
-        : []
-    );
+exports.getHistory = endpoint(async req => ({ sessions: await mcq.history(req.user.id) }));
 
-    let correctCount = 0;
+exports.getSession = endpoint(async req => ({
+  session: await mcq.readOrSubmit(req.user.id, req.params.id),
+}));
 
-    session.questions = session.questions.map((questionDoc, idx) => {
-      const question = questionDoc.toObject();
-      const fallbackId = question.questionId || `q${idx + 1}`;
-      const incomingAnswer = answerMap.get(String(fallbackId)) || '';
-      const selected = toAnswerLetter(incomingAnswer);
-      const correct = toAnswerLetter(question.correctAnswer);
-      const isCorrect = selected === correct;
+exports.saveAnswers = endpoint(req => mcq.save(req.user.id, req.params.id, req.body));
 
-      if (isCorrect) correctCount += 1;
-
-      return {
-        ...question,
-        questionId: fallbackId,
-        userAnswer: selected,
-        isCorrect,
-        score: isCorrect ? 10 : 0,
-        feedback: isCorrect
-          ? `Correct. ${question.explanation || ''}`.trim()
-          : `Incorrect. Correct answer: ${correct}. ${question.explanation || ''}`.trim(),
-      };
-    });
-
-    session.overallScore = session.questions.length
-      ? Number(((correctCount / session.questions.length) * 10).toFixed(1))
-      : 0;
-    session.completedAt = new Date();
-    await session.save();
-
-    res.status(200).json({ success: true, result: session });
-  } catch (err) {
-    next(err);
-  }
-};
+exports.submitSession = endpoint(async req => ({
+  result: await mcq.readOrSubmit(req.user.id, req.params.id, req.body, true),
+}));

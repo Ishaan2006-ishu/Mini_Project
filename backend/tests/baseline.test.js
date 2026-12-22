@@ -16,8 +16,8 @@ const connect = mock.method(mongoose, 'connect', () => assert.fail('Unexpected c
 
 // Install doubles before controllers import the provider functions.
 const mail = mock.method(require('../utils/sendEmail'), 'sendOtpEmail', async () => {});
-const question = { questionText: 'Choose A', options: ['A', 'B', 'C', 'D'], correctAnswer: 'A' };
-mock.method(require('../services/ai.service'), 'generateMcqQuestions', async () => [question]);
+const question = { questionText: 'Choose A', options: ['A. One', 'B. Two', 'C. Three', 'D. Four'], correctAnswer: 'A', explanation: 'First option.' };
+const generate = mock.method(require('../services/ai.service'), 'generateMcqQuestions', async () => [question]);
 const order = mock.fn(async input => ({ ...input, id: 'order_fixture', status: 'created' }));
 const gateway = { orders: { create: order, fetch: mock.fn() }, payments: { fetch: mock.fn() } };
 require.cache[require.resolve('razorpay')] = {
@@ -46,6 +46,7 @@ function store(t, model) {
 
 async function invoke(handler, body) {
   const res = {
+    set() {},
     status(code) { this.code = code; return this; },
     json(data) { this.data = data; },
   };
@@ -77,6 +78,7 @@ test('checkout records a pending synthetic order in minor units', async t => {
 });
 
 require('./payment.cases')(app, gateway);
+require('./mcq.cases')(app, generate);
 
 test('protected catalogue rejects anonymous requests before bootstrap', async t => {
   const plans = require('../models/Plan');

@@ -43,6 +43,11 @@ const SessionSchema = new mongoose.Schema({
     enum: ['interview', 'practice'],
     default: 'interview'
   },
+  // No defaults for legacy attempts: neither timing nor mode can be inferred.
+  kind: { type: String, enum: ['mcq', 'voice'], immutable: true },
+  deadlineAt: { type: Date, immutable: true },
+  answerRevision: { type: Number, min: 0 },
+  finalizedBy: { type: String, enum: ['submit', 'deadline'] },
   overallScore: {
     type: Number,
     default: 0

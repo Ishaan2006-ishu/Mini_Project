@@ -1,6 +1,12 @@
 const Session = require('../models/Session');
 const { generateInterviewQuestion, evaluateInterviewAnswer } = require('../services/interviewAI.service');
 
+// Only the voice workflow starts with an empty question list.
+const activeVoice = req => Session.findOne({
+  _id: req.params.id, user: req.user.id, type: 'interview', completedAt: null,
+  $or: [{ kind: 'voice' }, { kind: { $exists: false }, 'questions.0': { $exists: false } }],
+});
+
 // POST /api/interview/start
 exports.startInterview = async (req, res, next) => {
   try {
@@ -37,7 +43,7 @@ exports.startInterview = async (req, res, next) => {
       difficulty: config.difficulty,
       count: config.questionCount,
       durationMinutes: config.questionCount * 3,
-      type: 'interview',
+      type: 'interview', kind: 'voice',
       questions: [],            // filled on submit
     });
 
@@ -62,7 +68,7 @@ exports.startInterview = async (req, res, next) => {
 exports.respondToAnswer = async (req, res, next) => {
   try {
     const { userAnswer, conversationHistory, questionNumber, totalQuestions } = req.body;
-    const session = await Session.findOne({ _id: req.params.id, user: req.user.id });
+    const session = await activeVoice(req);
     if (!session) return res.status(404).json({ success: false, message: 'Session not found' });
 
     const isLast = questionNumber >= totalQuestions;
@@ -94,7 +100,7 @@ exports.respondToAnswer = async (req, res, next) => {
 exports.finishInterview = async (req, res, next) => {
   try {
     const { conversationHistory, level } = req.body;
-    const session = await Session.findOne({ _id: req.params.id, user: req.user.id });
+    const session = await activeVoice(req);
     if (!session) return res.status(404).json({ success: false, message: 'Session not found' });
 
     const { OpenAI } = require('openai');

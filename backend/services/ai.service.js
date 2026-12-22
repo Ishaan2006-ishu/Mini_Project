@@ -28,7 +28,7 @@ const buildPrompt = (role, difficulty, count, company = null) => {
 You are an expert technical interviewer.
 ${companyLine}
 
-Generate unique ${count} multiple-choice questions for role: "${role}" at difficulty: "${difficulty}".
+Generate ${count} unique multiple-choice questions for role: "${role}" at difficulty: "${difficulty}".
 
 Return ONLY valid JSON in this exact shape — no markdown, no code fences:
 {
@@ -46,6 +46,7 @@ Rules:
 - Exactly ${count} questions.
 - 4 options per question labelled A, B, C, D.
 - correctAnswer must be exactly one of: A, B, C, D.
+- Do not mark answers or include explanations in questionText or options.
 - No markdown. ONLY raw JSON.
 `.trim();
 };
@@ -80,37 +81,8 @@ const toQuestionObjects = (parsed) => {
   return [];
 };
 
-const normalizeQuestion = (q, idx) => {
-  const options = Array.isArray(q.options) ? q.options.slice(0, 4) : [];
-  const normalizedOptions = options.map((opt, i) => {
-    const label = String.fromCharCode(65 + i);
-    const value = String(opt).trim();
-    return /^[A-D]\./.test(value) ? value : `${label}. ${value}`;
-  });
-  while (normalizedOptions.length < 4) {
-    const label = String.fromCharCode(65 + normalizedOptions.length);
-    normalizedOptions.push(`${label}. Option ${label}`);
-  }
-  const raw = String(q.correctAnswer || 'A').trim().toUpperCase();
-  const correctAnswer = ['A', 'B', 'C', 'D'].includes(raw) ? raw : 'A';
-  return {
-    questionId:   q.questionId || `q${idx + 1}`,
-    questionText: q.questionText || q.question || `Question ${idx + 1}`,
-    options:      normalizedOptions,
-    correctAnswer,
-    explanation:  q.explanation || 'No explanation provided.',
-  };
-};
-
-const logProviderError = (scope, err) => {
-  const status = err?.status || err?.response?.status || 'unknown';
-  const message = err?.message || 'Unknown provider error';
-  console.error(`[AI:${scope}] Provider error (${status}): ${message}`);
-};
-
 const requestQuestionsBatch = async ({ client, role, difficulty, count, company }) => {
   const modelName = process.env.OPENROUTER_MODEL || 'gpt-4o-mini';
-  console.debug(`[AI] requestQuestionsBatch using model: ${modelName}`);
 
   const completion = await client.chat.completions.create({
     model: modelName,
@@ -122,7 +94,7 @@ const requestQuestionsBatch = async ({ client, role, difficulty, count, company 
   const rawText = completion?.choices?.[0]?.message?.content || '';
   const parsed = parseJsonResponse(rawText);
   const rawQs = toQuestionObjects(parsed);
-  if (!rawQs.length) throw new Error('AI returned no questions.');
+  if (rawQs.length !== count) throw new Error('Unexpected question count.');
   return rawQs;
 };
 
@@ -159,7 +131,6 @@ const generateMcqQuestions = async (role, difficulty, count = 5, company = null)
         lastErr = null;
         break;
       } catch (err) {
-        logProviderError(`requestQuestionsBatch/attempt-${attempt}`, err);
         lastErr = err;
       }
     }
@@ -173,19 +144,7 @@ const generateMcqQuestions = async (role, difficulty, count = 5, company = null)
     allQuestions.push(...batchQuestions.slice(0, currentBatchSize));
   }
 
-  // Ensure unique question IDs across the full session even if upstream returns duplicates.
-  return allQuestions.slice(0, safeCount).map((q, idx) => {
-    const normalized = normalizeQuestion(q, idx);
-    return {
-      ...normalized,
-      questionId: `q${idx + 1}`,
-    };
-  });
+  return allQuestions;
 };
-
-
-
-
-
 
 module.exports = { generateMcqQuestions };
