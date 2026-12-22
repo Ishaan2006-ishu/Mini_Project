@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 ready for review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 integrated locally | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -74,3 +74,7 @@ Read-only audit of develop-v1 at 919b3fd delivered in chat. Reviewed R01–R10 a
 - vite.config.js now imports the Node process module explicitly because browser globals exclude process. Proxy behavior is unchanged.
 - npm.cmd --prefix client run lint -- --max-warnings 0 passed with zero errors and warnings. npm.cmd --prefix client run build passed with the existing nine-month-old Browserslist caniuse-lite data warning. npm.cmd --prefix backend test passed 5/5 offline. No dependency changes or live browser checks.
 - Await owner review before integration or M0-03. No push or merge.
+
+## M0-02 local integration - 22 December 2026
+
+Owner approved the baseline and lint cleanup. Fast-forwarded develop-v1 from 919b3fd to 4f34f82. Backend 5/5, strict lint and client build passed after integration with only the existing Browserslist data warning. Temporary network-denied jsdom checks passed for auth login/logout, OTP countdown and missing-email redirect, feedback navigation/fetch/error and MCQ timeout using the latest answer. These component checks were run separately from the committed suite. No push. Owner authorized M0-03.
