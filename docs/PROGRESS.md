@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 through M0-06 integrated locally, M0-07 awaiting owner review | Offline stabilization baseline complete. See RELEASE_BLOCKERS.md for outstanding validation. |
+| M0 | Completed and integrated locally on develop-v1 | M0-01 through M0-07 approved. Public release remains blocked. See RELEASE_BLOCKERS.md. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -151,3 +151,11 @@ Ready for owner review. Local commits on feature/m0-regression-ci only.
 - Clean temporary export of the staged files without local environment files passed both npm ci installs with scripts disabled, 69/69 backend and 17/17 frontend tests, strict lint and production build. Exact commands and native compiler warning are in DEVELOPMENT.md. Manual AI script syntax and default skip paths passed with network denied. No shared data, live providers or payments used.
 - npm audit initially reported 22 backend and 19 client findings. Compatible fixes and removal of the unused dependency left zero runtime findings and two moderate backend dev findings. No force or major upgrade. See RELEASE_BLOCKERS.md for the M0 acceptance review and open gates.
 - Review git diff develop-v1...HEAD and repeat the offline commands. No push, PR, M0-07 integration or deployment. Recommend M1-01 only after owner acceptance and local integration with checks. Deployment mapping remains a push gate.
+
+## M0 completed and integrated locally, 22 December 2026
+
+After owner approval, develop-v1 fast-forwarded from 009c70e to d06ead2 on feature/m0-regression-ci. The integrated tree matched the approved feature exactly.
+
+- npm.cmd --prefix backend test passed 69/69 and npm.cmd --prefix client test passed 17/17. No failures or skips. The existing Node native-addon permission warning remains.
+- npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed. No regression was detected in the covered flows.
+- All public-release blockers in RELEASE_BLOCKERS.md remain open. No push or deployment. M1 has not started.

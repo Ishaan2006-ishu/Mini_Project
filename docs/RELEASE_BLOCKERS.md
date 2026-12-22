@@ -1,6 +1,6 @@
 # M0 review and public-release blockers
 
-22 December 2026 · Local feature branch review · Public release blocked
+22 December 2026 · M0 integrated locally · Public release blocked
 
 Checked items describe offline evidence only. An unchecked item requires separate validation or an explicit owner decision.
 
@@ -14,9 +14,9 @@ Checked items describe offline evidence only. An unchecked item requires separat
 - [x] M0-06 · Tested owner-scoped turns, retries, competing answers, limits, partial and completed reports, refresh and legacy data. Local integration approved and checked.
 - [x] M0-07 · Redacted generic errors and database logs, prevented API caching and removed report data from navigation state. Persisted synthetic regression checks. Added a pull-request workflow and reviewed its configuration.
 
-## Pending before push and M0 closure
+## Local integration and publication checks
 
-- [ ] Owner approves M0-07. Integrate locally and rerun all four checks in DEVELOPMENT.md. Start M1-01 only after acceptance.
+- [x] Owner approved M0-07. Integrated locally at d06ead2. All 86 tests, strict lint and production build passed.
 - [ ] Before any push, owner confirms Vercel and Render production tracking is main only. Check preview environments for production credentials and independent hosting hooks.
 - [ ] After push authorization, verify the first hosted PR run, container availability, locked Linux installs and network isolation. Keep deployment permissions and production secrets out of CI.
 
