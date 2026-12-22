@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 in progress | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 ready for review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -41,13 +41,13 @@ Main commit 919b3fd (reviewed in the original planning documents): OTP/JWT, MCQ 
 Read-only audit of develop-v1 at 919b3fd delivered in chat. Reviewed R01–R10 and prioritized payment ownership, OTP controls, MCQ answer secrecy and finalization, interview turn authority and report persistence. No changes or runtime tests. Owner authorized M0-02.
 
 ## Open decisions / blockers
-- Deployment branch confirmations, local Git status/commits, stash review.
-- Local test strategy that cannot write to shared MongoDB or real services.
+- Deployment branch confirmations for Vercel and Render remain pending.
+- Existing frontend lint findings remain open.
 - Final prices/credits, existing entitlement migration, budget/model/provider, judge vendor, retention/refunds, content sources/review, hosting/monitoring and staged rollout before public release.
 - No public launch or real purchase approved.
 
 ## Update template (append for each task)
-- Date / task ID / owner acceptance: 
+- Date / task ID / owner acceptance:
 - State (planned | in progress | blocked | review | merged):
 - Branch / commits / PR:
 - Scope and files changed:
@@ -55,3 +55,13 @@ Read-only audit of develop-v1 at 919b3fd delivered in chat. Reviewed R01–R10 a
 - Manual review steps:
 - Compatibility / security / external service checks:
 - Blockers / next task:
+
+## M0-02 - 22 December 2026 - ready for owner review
+
+- Branch chore/m0-baseline from develop-v1 at 919b3fd. Local commits c777262 (approved documents and audit acceptance) and 172fb18 (application split and offline tests). No push, PR or merge. Deployment mapping remains unconfirmed.
+- Added AGENTS.md and the four planning files under docs/. See docs/DEVELOPMENT.md for reproduction and database side effects. Preserved the existing stash.
+- Split backend/app.js from backend/server.js. Updated backend/package.json and added backend/tests/baseline.test.js. Existing routes and runtime catalogue initialization retained.
+- Verified local development API on port 5800 via configuration, CORS for port 3000, ignored env files, required settings present and matching test-mode Razorpay key IDs. No server or shared database started. No provider requests, payments or migrations. Runtime connectivity remains unverified.
+- npm.cmd --prefix backend test passed 5/5 with network denied. npm.cmd --prefix client run build passed with a Browserslist freshness warning. Used existing dependencies.
+- npm.cmd --prefix client run lint failed on unchanged files. Errors in AuthContext.jsx (unused variable and Fast Refresh), Feedback.jsx (effect state update), Login.jsx (unused variable) and vite.config.js (process global). Hook dependency warnings in Session.jsx and VerifyOtp.jsx.
+- Review the offline commands in DEVELOPMENT.md. Await owner approval before integration. Next planned task is M0-03 authentication hardening.
