@@ -1,33 +1,24 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { useNavigate, useLocation, useParams } from 'react-router-dom'
-import { sessionAPI } from '../services/api'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useMcqAttempt } from './useMcqAttempt'
+import Loader from '../components/Loader'
 import Navbar from '../components/Navbar'
 import toast from 'react-hot-toast'
 
 
 const Session = () => {
   const { id } = useParams()
-  const { state } = useLocation()
-  return <SessionView key={id} id={id} state={state} />
+  return <SessionView key={id} id={id} />
 }
 
-const SessionView = ({ id, state }) => {
-  const navigate = useNavigate()
-  const session = state?.session
+const SessionView = ({ id }) => {
+  const { session, answers, timeLeft, submitting, saving, error, reload, choose, submit } = useMcqAttempt(id)
 
   // ── existing state ──────────────────────────────────────────────────────────
   const [current, setCurrent]                       = useState(0)
-  const [answers, setAnswers]                       = useState({})
-  const [submitting, setSub]                        = useState(false)
   const [isSecureMode, setIsSecureMode]             = useState(Boolean(document.fullscreenElement))
   const [securityViolations, setSecurityViolations] = useState(0)
 
-  // ── FIX 5: timer state ──────────────────────────────────────────────────────
-  const duration = session?.durationMinutes || state?.selectedDuration || 20
-  const [timeLeft, setTimeLeft] = useState(duration * 60)
-  const timerRef = useRef(null)
-
-  // ── FIX 6: confirm dialog ───────────────────────────────────────────────────
   const [showConfirm, setShowConfirm] = useState(false)
 
   // ── existing refs ───────────────────────────────────────────────────────────
@@ -67,12 +58,6 @@ const SessionView = ({ id, state }) => {
   }
 
 
-  // ── redirect if no session ──────────────────────────────────────────────────
-  useEffect(() => {
-    if (!session) navigate('/role-select')
-  }, [session, navigate])
-
-
   // ── fullscreen & tab-switch violation listeners ────────────────────────────
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -100,55 +85,6 @@ const SessionView = ({ id, state }) => {
   }, [qs.length])
 
 
-  // ── submit handler ──────────────────────────────────────────────────────────
-  const handleSubmit = useCallback(async (forceSubmit = false) => {
-    const allDone = qs.every((question) => {
-      const questionId = question?.questionId || question?._id
-      return questionId && answers[questionId]
-    })
-    if (!forceSubmit && !allDone) {
-      toast.error('Please answer all questions before submitting')
-      return
-    }
-    setSub(true)
-    clearInterval(timerRef.current)  // stop timer on submit
-    try {
-      const arr = qs.map((question) => {
-        const questionId = question?.questionId || question?._id
-        return { questionId, userAnswer: answers[questionId] || '' }
-      })
-      const res = await sessionAPI.submitSession(id, arr)
-      toast.success('AI is evaluating your answers...')
-      navigate(`/feedback/${id}`, { state: { result: res.data.result } })
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Submission failed')
-    } finally {
-      setSub(false)
-    }
-  }, [qs, answers, id, navigate])
-
-
-  // Read the latest answers without restarting the interval on every selection.
-  const tick = useEffectEvent(() => {
-    if (timeLeft > 1) {
-      setTimeLeft(timeLeft - 1)
-      return
-    }
-    clearInterval(timerRef.current)
-    setTimeLeft(0)
-    if (submitting || autoSubmittedRef.current) return
-    autoSubmittedRef.current = true
-    toast.error('⏰ Time is up! Submitting your test automatically.')
-    handleSubmit(true)
-  })
-
-  useEffect(() => {
-    if (!session) return
-    const timer = setInterval(() => tick(), 1000)
-    timerRef.current = timer
-    return () => clearInterval(timer)
-  }, [session])
-
   // ── auto-submit on max violations ──────────────────────────────────────────
   useEffect(() => {
     if (
@@ -159,11 +95,21 @@ const SessionView = ({ id, state }) => {
     ) return
     autoSubmittedRef.current = true
     toast.error('Too many security violations. Submitting your test automatically.')
-    handleSubmit(true)
-  }, [securityViolations, submitting, qs.length, handleSubmit])
+    submit()
+  }, [securityViolations, submitting, qs.length, submit])
 
 
-  if (!session) return null
+  if (!session && !error) return <Loader text="Loading saved test..." />
+  const retry = error && (
+    <div role="alert" className="card mb-4 text-sm text-red-700">
+      <p>{error}</p>
+      <button className="btn-secondary mt-2" onClick={reload}>Reload saved test</button>
+      <Link className="ml-4 text-indigo-600" to="/practice-select">New test</Link>
+    </div>
+  )
+  if (!session || timeLeft === 0) {
+    return retry || <Loader text="Time is up. Loading your result..." />
+  }
 
   const answeredCount = qs.filter((question) => {
     const questionId = getQuestionId(question)
@@ -198,6 +144,7 @@ const SessionView = ({ id, state }) => {
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-6">
           <div>
 
+            {retry}
             {/* ── Header ────────────────────────────────────────────────────── */}
             <div className="flex items-center justify-between mb-3">
               <div>
@@ -222,7 +169,7 @@ const SessionView = ({ id, state }) => {
                 )}
 
                 <p className="text-xs text-gray-500 mt-1">
-                  Answered: {answeredCount}/{qs.length}
+                  Answered: {answeredCount}/{qs.length} {saving && ' · Saving…'}
                 </p>
               </div>
 
@@ -281,12 +228,14 @@ const SessionView = ({ id, state }) => {
                 <div className="space-y-2.5">
                   {getOptions(q).map((option, optionIdx) => {
                     const qid        = getQuestionId(q)
-                    const isSelected = answers[qid] === option
+                    const letter = 'ABCD'[optionIdx]
+                    const isSelected = answers[qid] === letter
                     return (
                       <button
                         key={`${option}-${optionIdx}`}
                         type="button"
-                        onClick={() => setAnswers({ ...answers, [qid]: option })}
+                        disabled={submitting}
+                        onClick={() => choose(qid, letter)}
                         className={`w-full text-left px-3.5 py-3 rounded-xl border text-sm transition-all ${
                           isSelected
                             ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
@@ -414,7 +363,8 @@ const SessionView = ({ id, state }) => {
               </button>
               <button
                 type="button"
-                onClick={() => { setShowConfirm(false); handleSubmit(true) }}
+                disabled={submitting}
+                onClick={() => { setShowConfirm(false); submit() }}
                 className="flex-1 bg-indigo-600 text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-indigo-700 transition"
               >
                 Yes, Submit

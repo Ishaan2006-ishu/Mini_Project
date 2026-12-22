@@ -82,7 +82,7 @@ const History = () => {
             <h1 className="text-xl font-bold text-gray-900">History</h1>
             <p className="text-sm text-gray-500 mt-0.5">
               {activeTab === 'sessions' 
-                ? `${sessions.length} completed sessions` 
+                ? `${sessions.length} sessions`
                 : `${transactions.length} transactions`}
             </p>
           </div>
@@ -139,13 +139,13 @@ const History = () => {
             ) : (
               <div className="space-y-3">
                 {filtered.map(s => (
-                  <div key={s._id} onClick={() => navigate(`/feedback/${s._id}`)}
+                  <div key={s._id} onClick={() => navigate((s.kind === 'mcq' && !s.completedAt ? '/session/' : '/feedback/') + s._id)}
                     className="card p-4 cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all flex items-center gap-4">
                     <div className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center font-bold flex-shrink-0 ${
                       s.overallScore >= 7 ? 'bg-green-100 text-green-700' : s.overallScore >= 5 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-600'
                     }`}>
-                      <span className="text-base leading-none">{s.overallScore}</span>
-                      <span className="text-xs opacity-70">/10</span>
+                      <span className="text-base leading-none">{s.completedAt ? s.overallScore : '—'}</span>
+                      <span className="text-xs opacity-70">{s.completedAt ? '/10' : 'Open'}</span>
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-gray-900 text-sm capitalize">{s.role}</p>
@@ -153,7 +153,7 @@ const History = () => {
                         <span className={`badge capitalize ${dc[s.difficulty] || 'bg-gray-100 text-gray-600'}`}>{s.difficulty}</span>
                         <span className={`badge capitalize ${tc[getSessionType(s)]}`}>{getSessionType(s)}</span>
                         <span className="text-xs text-gray-400">
-                          {formatDate(s.completedAt)}
+                          {formatDate(s.completedAt || s.createdAt)}
                         </span>
                       </div>
                     </div>

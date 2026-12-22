@@ -419,7 +419,7 @@ const Dashboard = () => {
                 {recentSessions.map((s) => (
                   <div
                     key={s._id}
-                    onClick={() => navigate('/feedback/' + s._id)}
+                    onClick={() => navigate((s.kind === 'mcq' && !s.completedAt ? '/session/' : '/feedback/') + s._id)}
                     className="card p-4 cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all flex items-center gap-4"
                   >
                     <div
@@ -429,7 +429,7 @@ const Dashboard = () => {
                       }
                     >
                       <span className="text-base leading-none">
-                        {s.overallScore || 0}
+                        {s.completedAt ? s.overallScore : '—'}
                       </span>
                       <span className="text-xs opacity-70">/10</span>
                     </div>

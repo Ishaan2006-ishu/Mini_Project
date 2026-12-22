@@ -40,9 +40,10 @@ export const sessionAPI = {
   getRoles:      ()            => api.get('/sessions/roles'),
   getConfig:     ()            => api.get('/sessions/config'),
   getHistory:    ()            => api.get('/sessions/history'),
-  getSession:    (id)          => api.get(`/sessions/${id}`),
+  getSession:    (id)          => api.get(`/sessions/${id}`, { timeout: 15000 }),
   startSession:  (data)        => api.post('/sessions/start', data),
-  submitSession: (id, answers) => api.post(`/sessions/${id}/submit`, { answers }),
+  saveAnswers: (id, answers, revision) => api.put(`/sessions/${id}/answers`, { answers, revision }, { timeout: 15000 }),
+  submitSession: (id, answers, revision) => api.post(`/sessions/${id}/submit`, { answers, revision }, { timeout: 15000 }),
 }
 
 export const planAPI = {

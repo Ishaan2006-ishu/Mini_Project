@@ -7,7 +7,8 @@ import Loader from '../components/Loader';
 const FeedBack = () => {
   const { id } = useParams();
   const { state } = useLocation();
-  return <FeedbackView key={id} id={id} initialResult={state?.result} />;
+  const initialResult = state?.result?.completedAt && state.result._id === id ? state.result : null;
+  return <FeedbackView key={id} id={id} initialResult={initialResult} />;
 };
 
 const FeedbackView = ({ id, initialResult }) => {
@@ -25,11 +26,18 @@ const FeedbackView = ({ id, initialResult }) => {
     let active = true;
     sessionAPI
       .getSession(id)
-      .then((r) => { if (active) setResult(r.data.session); })
-      .catch(() => { if (active) setError('Session not found or you are not authorised.'); })
+      .then(({ data }) => {
+        if (!active) return;
+        if (!data.session.completedAt) {
+          navigate('/session/' + id, { replace: true });
+          return;
+        }
+        setResult(data.session);
+      })
+      .catch(err => { if (active) setError(err.response?.data?.message || 'Unable to retrieve this report. Please retry.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [id, initialResult]);
+  }, [id, initialResult, navigate]);
 
   if (loading) return <Loader text="Loading feedback..." />;
 
@@ -55,8 +63,8 @@ const FeedbackView = ({ id, initialResult }) => {
   const questions = Array.isArray(result.questions) ? result.questions : [];
   const total = questions.length;
   const correct = questions.filter((q) => q.isCorrect).length;
-  const incorrect = total - correct;
   const unanswered = questions.filter((q) => !q.userAnswer).length;
+  const incorrect = Math.max(0, total - correct - unanswered);
   const percentage = total ? Math.round((correct / total) * 100) : 0;
 
   const getGrade = (pct) => {
@@ -135,6 +143,9 @@ const FeedbackView = ({ id, initialResult }) => {
         </div>
 
         {/* ── Score hero card ── */}
+        {result.finalizedBy === 'deadline' && (
+          <p className="mb-4 text-sm text-gray-600">Time expired. Only answers saved before the deadline were graded.</p>
+        )}
         <div className={`card border-2 ${scoreStyle.ring} ${scoreStyle.bg} mb-6 text-center py-8`}>
           <div className="text-5xl mb-2">{emoji}</div>
           <div className={`text-6xl font-black ${scoreStyle.text} mb-1`}>{percentage}%</div>
