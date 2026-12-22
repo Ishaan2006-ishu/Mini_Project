@@ -21,7 +21,16 @@ npm.cmd --prefix client run build
 
 The backend suite needs no .env. The npm script explicitly selects tests/*.test.js and uses Node permissions without network, subprocess or filesystem write grants. Keep the permission flags. Running bare node --test risks discovering backend/scripts/test_*.js, which use real AI services. The baseline checks network denial before loading app code, uses a synthetic process environment, disables Mongoose buffering and automatic index/collection creation, and replaces database writes and provider calls with in-memory doubles. Tests share one runner process. Provider replacements last for that process and per-test model mocks are restored after each test.
 
-Expect 50 passing tests including the auth, payment and MCQ cases loaded by backend/tests/baseline.test.js. The client build writes ignored client/dist assets. Use -- --max-warnings 0 after the lint command for the strict integration check.
+Expect 67 passing tests including auth, payment, MCQ and interview cases. The client build writes ignored client/dist assets. Use -- --max-warnings 0 after the lint command for the strict integration check.
+
+### M0-06 interview recovery
+
+Use synthetic fixtures for review. The ordinary backend connects to shared data and interview actions can incur provider charges.
+
+- Keep the existing interview routes. Start with role, level and a stable requestKey. Read GET /api/sessions/:id after reload or an uncertain response. Only the owner can retrieve the saved session.
+- Respond with seq, answer, answerMode and requestKey. The server persists the answer before evaluation. An evaluating session exposes pendingKey for retrying that exact answer. A generating session exposes startKey. Wait for busyUntil before reclaiming interrupted work.
+- Finish with the current version. Finalizing freezes the transcript. After three failed provider attempts, opening fails, evaluation advances to report preparation, or reporting completes without a score, respectively. A report can be partial after early finish or expiry. Legacy interviews are read-only.
+- Single-document conditional updates guard stored results. A lost provider response may still cost another provider call. Offline mocks do not validate MongoDB concurrency, microphone behavior or provider interoperability.
 
 ## Local development
 

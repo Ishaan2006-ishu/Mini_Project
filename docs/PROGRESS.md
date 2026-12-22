@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally, M0-04 integrated locally, M0-05 integrated locally | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 through M0-05 integrated locally, M0-06 ready for owner review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -126,3 +126,12 @@ Production release remains blocked on actual MongoDB replica-set atomicity, roll
 ## M0-05 approved local integration - 22 December 2026
 
 Fast-forwarded develop-v1 from 91c2788 to 69d31c7 after owner approval. All 50 network-denied backend cases passed after integration. Strict frontend lint and production build passed with only the existing Browserslist freshness warning. MongoDB deadline races, browser recovery and earlier release blockers remain open. No push.
+
+## M0-06 - 22 December 2026 - ready for owner review
+
+- Resumed the authorized work on feature/m0-interview-reliability from develop-v1 at 03a5e05. Local commits only. No merge, push, PR or deployment.
+- f414636 covers interviewController, Session, interview, interviewAI, interviewReport and mcq services, baseline.test and interview.cases. Conditional versioned writes protect owner-scoped answers and final reports. Retries use the saved transcript. Legacy interviews remain read-only.
+- 646e23f covers InterviewAnswer, InterviewReport, InterviewSetup, LiveInterview, Feedback, Dashboard, History and services/api. The live page reloads by ID, offers typed or spoken answers, and requires explicit finish to generate the report. See DEVELOPMENT.md for request and recovery details.
+- Passed npm.cmd --prefix backend test (67/67 network-denied, including 17 interview cases), npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build (existing Browserslist warning). One-off Node React static render checks passed for scored, partial and legacy feedback, escaping, microphone availability and text fallback.
+- No real browser interaction, MongoDB concurrency or provider checks. Validate refresh, two-tab submission, microphone denial and report recovery with disposable data and mocked providers before release. Earlier release blockers remain open.
+- Review git diff develop-v1...HEAD and rerun offline checks. Await owner acceptance before integration. M0-07 is next and has not started.
