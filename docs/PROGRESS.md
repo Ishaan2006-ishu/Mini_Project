@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 integrated locally | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 integrated locally, M0-03 in review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -78,3 +78,12 @@ Read-only audit of develop-v1 at 919b3fd delivered in chat. Reviewed R01–R10 a
 ## M0-02 local integration - 22 December 2026
 
 Owner approved the baseline and lint cleanup. Fast-forwarded develop-v1 from 919b3fd to 4f34f82. Backend 5/5, strict lint and client build passed after integration with only the existing Browserslist data warning. Temporary network-denied jsdom checks passed for auth login/logout, OTP countdown and missing-email redirect, feedback navigation/fetch/error and MCQ timeout using the latest answer. These component checks were run separately from the committed suite. No push. Owner authorized M0-03.
+
+## M0-03 - 22 December 2026 - ready for owner review
+
+- Local feature/m0-auth-hardening from develop-v1 f665a26. Implementation and tests in a37b642. No push, PR or integration of M0-03. Deployment mapping is pending.
+- Updated backend auth controller, routes, middleware, User and Otp models, constants, email utility and client ForgotPassword.jsx. Added services/otp.service.js, middleware/authLimits.js and tests/auth.cases.js wired into baseline.test.js.
+- Cryptographic, purpose-bound hashed OTPs, explicit expiry, atomic attempt and single-use checks, account/IP limits, neutral recovery messaging, safe auth errors and reset token revocation. Existing users require no migration. See DEVELOPMENT.md for chosen limits and legacy challenge behavior.
+- npm.cmd --prefix backend test passed 14/14 offline including concurrent verification, expiry, retry limits, token compatibility, reset, profile/session ownership and mail failures. npm.cmd --prefix client run lint -- --max-warnings 0 passed. npm.cmd --prefix client run build passed with the existing Browserslist freshness warning. Repeated all four temporary component checks successfully.
+- No shared data, real provider calls, migrations or live browser checks. The component harness used cached jsdom after npm registry TLS verification failed. No dependency changes. Request counters are process-local. Validate proxy configuration, database behavior and mail delivery in isolation before release.
+- Review with the commands in DEVELOPMENT.md and git diff develop-v1...HEAD. Await owner approval before merging. Next planned task is M0-04 payment integrity.
