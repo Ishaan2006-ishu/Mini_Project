@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { sessionAPI, paymentAPI } from '../services/api'
 import Navbar from '../components/Navbar'
+import toast from 'react-hot-toast'
 import Loader from '../components/Loader'
 
 const History = () => {
@@ -18,8 +19,8 @@ const History = () => {
     try {
       const transactionsRes = await paymentAPI.getTransactionHistory()
       setTransactions(transactionsRes.data.transactions || [])
-    } catch (error) {
-      console.error('Error fetching transactions:', error)
+    } catch {
+      toast.error('Unable to load transactions. Please try again.')
     }
   }
 
@@ -38,8 +39,8 @@ const History = () => {
         ])
         setSessions(sessionsRes.data.sessions || [])
         setTransactions(transactionsRes.data.transactions || [])
-      } catch (error) {
-        console.error('Error fetching history:', error)
+      } catch {
+        toast.error('Unable to load history. Please try again.')
       } finally {
         setLoading(false)
       }
@@ -215,11 +216,6 @@ const History = () => {
                             <p className="text-xs">{formatDate(t.createdAt)} {formatTime(t.createdAt)}</p>
                           </div>
                         </div>
-                        {t.errorMessage && (
-                          <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-                            Error: {t.errorMessage}
-                          </div>
-                        )}
                         <div className="mt-2 pt-2 border-t border-gray-200">
                           <p className="text-xs text-gray-500">Order ID: <span className="font-mono text-gray-700">{t.razorpayOrderId}</span></p>
                           
@@ -232,7 +228,7 @@ const History = () => {
                                     await paymentAPI.cancelTransaction(t._id)
                                     await handleRefreshTransactions()
                                   } catch (err) {
-                                    console.error('Error cancelling transaction:', err)
+                                    toast.error(err.response?.data?.message || 'Unable to cancel transaction.')
                                   }
                                 }}
                                 className="flex-1 px-2 py-1.5 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors"

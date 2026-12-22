@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 assert.equal(process.permission?.has('net'), false, 'Use npm test');
 process.env = {
   NODE_ENV: 'test', JWT_SECRET: require('node:crypto').randomBytes(32).toString('hex'), BCRYPT_SALT_ROUNDS: '4',
-  RAZORPAY_KEY_ID: 'fixture', RAZORPAY_KEY_SECRET: 'fixture',
+  RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'fixture',
 };
 
 const mongoose = require('mongoose');
@@ -18,10 +18,11 @@ const connect = mock.method(mongoose, 'connect', () => assert.fail('Unexpected c
 const mail = mock.method(require('../utils/sendEmail'), 'sendOtpEmail', async () => {});
 const question = { questionText: 'Choose A', options: ['A', 'B', 'C', 'D'], correctAnswer: 'A' };
 mock.method(require('../services/ai.service'), 'generateMcqQuestions', async () => [question]);
-const order = mock.fn(async () => ({ id: 'fixture-order' }));
+const order = mock.fn(async input => ({ ...input, id: 'order_fixture', status: 'created' }));
+const gateway = { orders: { create: order, fetch: mock.fn() }, payments: { fetch: mock.fn() } };
 require.cache[require.resolve('razorpay')] = {
   loaded: true,
-  exports: class { orders = { create: order }; },
+  exports: class { constructor() { return gateway; } },
 };
 
 require('../server');
@@ -66,14 +67,16 @@ test('practice stores the mocked question under the authenticated owner', async 
 
 test('checkout records a pending synthetic order in minor units', async t => {
   const rows = store(t, require('../models/Transaction'));
-  const plan = { planId: 'fixture', name: 'Fixture', price: '12.50' };
+  const plan = { planId: 'fixture', name: 'Fixture', price: '12.50', period: '/month' };
   t.mock.method(require('../models/Plan'), 'findOne', async () => plan);
   const res = await invoke(require('../controllers/payment.controller').createOrder, plan);
   assert.equal(res.code, 200);
   assert.equal(order.mock.calls[0].arguments[0].amount, 1250);
-  assert.equal(rows[0].razorpayOrderId, 'fixture-order');
+  assert.equal(rows[0].razorpayOrderId, 'order_fixture');
   assert.equal(rows[0].status, 'pending');
 });
+
+require('./payment.cases')(app, gateway);
 
 test('protected catalogue rejects anonymous requests before bootstrap', async t => {
   const plans = require('../models/Plan');

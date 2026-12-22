@@ -78,7 +78,7 @@ const Premium = () => {
         amount: order.amount,
         currency: order.currency,
         name: 'MockMate Pro',
-        description: `${plan.name} plan`,
+        description: `${data.plan.name} plan`,
         order_id: order.id,
         prefill: {
           name: JSON.parse(localStorage.getItem('mm_user') || '{}')?.name || '',
@@ -89,55 +89,34 @@ const Premium = () => {
         },
         handler: async (response) => {
           try {
-            console.log('🔍 Razorpay Response received:', response)
-            
             // Validate response has required fields
             if (!response?.razorpay_order_id || !response?.razorpay_payment_id || !response?.razorpay_signature) {
-              console.error('❌ Missing required fields in response:', response)
               toast.error('Payment response incomplete. Missing payment ID or signature.')
               return
             }
 
-            console.log('📤 Calling verifyPayment with:', {
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-              planId: plan.planId,
-            })
-            
             const verifyRes = await paymentAPI.verifyPayment({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
-              planId: plan.planId,
             })
-
-            console.log('✅ Verify Response:', verifyRes?.data)
 
             if (verifyRes?.data?.success) {
               // Update user context with premium status
               if (verifyRes.data?.user) {
-                console.log('📝 Updating user context:', verifyRes.data.user)
                 updateUser(verifyRes.data.user)
               }
-              
-              toast.success(`${plan.name} purchased successfully! 🎉`)
-              
+
+              toast.success(`${verifyRes.data.plan.name} purchased successfully! 🎉`)
+
               // Redirect to History to see the successful transaction
               setTimeout(() => {
                 navigate('/history', { state: { tab: 'transactions' } })
               }, 1500)
             } else {
-              console.error('❌ Verification returned success: false', verifyRes?.data)
               toast.error('Payment verification failed. Please check your transaction history.')
             }
           } catch (verifyErr) {
-            console.error('❌ Payment verification error:', {
-              message: verifyErr?.message,
-              response: verifyErr?.response?.data,
-              status: verifyErr?.response?.status,
-              fullError: verifyErr
-            })
             toast.error(verifyErr?.response?.data?.message || 'Payment verification failed. Check transaction history.')
           }
         },
@@ -148,30 +127,21 @@ const Premium = () => {
                 await paymentAPI.cancelTransaction(transactionId)
               }
               toast('Payment cancelled')
-            } catch (err) {
-              console.error('Error cancelling transaction:', err)
-              toast('Payment cancelled')
+            } catch {
+              toast.error('Cancellation unconfirmed. Check transaction history.')
             }
           },
         },
       }
 
       const razorpay = new window.Razorpay(options)
-      
-      razorpay.on('payment.failed', (response) => {
-        console.error('❌ Payment failed event triggered:', response)
-        toast.error(response?.error?.description || 'Payment failed. Please try again.')
-      })
-      
-      razorpay.on('payment.success', (response) => {
-        console.log('✅ Payment success event triggered:', response)
-        // This shouldn't normally fire, the handler callback should be used instead
-      })
 
-      console.log('🎯 Opening Razorpay modal...')
+      razorpay.on('payment.failed', () => {
+        toast.error('Payment failed. Check your transaction history before retrying.')
+      })
       razorpay.open()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to start payment')
+      toast.error(err.response?.data?.message || 'Failed to start payment')
     } finally {
       setProcessingPlanId('')
     }
