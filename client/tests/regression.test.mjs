@@ -16,7 +16,7 @@ const { transformWithOxc } = await import('vite')
 const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
   'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
-  'context/AuthContext', 'pages/LiveInterview', 'pages/VerifyOtp', 'pages/Premium']) {
+  'context/AuthContext', 'pages/LiveInterview', 'pages/Register', 'pages/Premium']) {
   const url = new URL('../src/' + name + '.jsx', import.meta.url)
   const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
     { jsx: { runtime: 'automatic' } })
@@ -45,7 +45,7 @@ const { default: Report } = await import('../src/components/InterviewReport.jsx'
 const { default: Answer } = await import('../src/components/InterviewAnswer.jsx')
 const { default: Live } = await import('../src/pages/LiveInterview.jsx')
 const { default: Premium } = await import('../src/pages/Premium.jsx')
-const { default: VerifyOtp } = await import('../src/pages/VerifyOtp.jsx')
+const { default: Register } = await import('../src/pages/Register.jsx')
 const { AuthProvider } = await import('../src/context/AuthContext.jsx')
 const { useMcqAttempt } = await import('../src/pages/useMcqAttempt.js')
 const { sessionAPI, authAPI, interviewAPI, planAPI, paymentAPI } = await import('../services/api')
@@ -173,20 +173,27 @@ test('late profile response cannot replace a different signed-in account', async
   assert.equal(auth.user.name, 'Second')
 })
 
-const otpRoutes = () => h(Routes, null, h(Route, { path: '/', element: h(VerifyOtp) }),
-  h(Route, { path: '/register', element: 'Registration' }))
-
-test('missing OTP email redirects to registration', async t => {
-  assert.equal((await mount(t, otpRoutes())).textContent, 'Registration')
-})
-
-test('OTP countdown advances with the clock', async t => {
-  t.mock.timers.enable({ apis: ['setInterval'] })
-  const host = await mount(t, otpRoutes(), { pathname: '/', state: { email: 'fixture@example.invalid' } })
-  assert.match(host.textContent, /10:00/)
-  await act(async () => t.mock.timers.tick(1000))
-  assert.match(host.textContent, /09:59/)
-})
+for (const duplicate of [false, true]) {
+  test('direct signup ' + (duplicate ? 'keeps duplicate on form' : 'opens login'), async t => {
+    authAPI.register = t.mock.fn(async () => {
+      if (duplicate) throw Error('duplicate')
+    })
+    const host = await mount(t, h(Routes, null, h(Route, { path: '/', element: h(Register) }),
+      h(Route, { path: '/login', element: 'Sign in here' })))
+    const values = ['Student', 'student@example.invalid', 'fixture-only', 'fixture-only']
+    const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+    for (const [i, input] of [...host.querySelectorAll('input')].entries()) {
+      await act(async () => {
+        set.call(input, values[i])
+        input.dispatchEvent(new window.Event('input', { bubbles: true }))
+      })
+    }
+    await act(async () => host.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })))
+    assert.equal(authAPI.register.mock.callCount(), 1)
+    if (duplicate) assert.ok(host.querySelector('form'))
+    else assert.equal(host.textContent, 'Sign in here')
+  })
+}
 
 for (const fail of [false, true]) {
   test('feedback owner read ' + (fail ? 'handles errors' : 'renders deadline grading'), async t => {

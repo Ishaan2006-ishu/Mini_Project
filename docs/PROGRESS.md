@@ -159,3 +159,7 @@ After owner approval, develop-v1 fast-forwarded from 009c70e to d06ead2 on featu
 - npm.cmd --prefix backend test passed 69/69 and npm.cmd --prefix client test passed 17/17. No failures or skips. The existing Node native-addon permission warning remains.
 - npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed. No regression was detected in the covered flows.
 - All public-release blockers in RELEASE_BLOCKERS.md remain open. No push or deployment. M1 has not started.
+
+## Direct signup ? owner change after M0
+
+On fix/direct-signup from 71044c7, the owner superseded registration verification. The auth controller and routes now create the user immediately. Register redirects to Login. Removed the verification page, route and API helpers. Password recovery still requires email proof. Signup does not establish email ownership. Updated DEVELOPMENT.md and both auth regression suites. Backend 69/69, client 17/17, strict lint and build passed. Both local roots returned 200. No shared registration or real mail test. Local commit for owner review, no integration or push. M1 remains paused.

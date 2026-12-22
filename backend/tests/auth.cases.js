@@ -63,55 +63,42 @@ module.exports = (app, mail) => {
     t.mock.method(Otp.collection, 'deleteOne', remove);
     t.mock.method(User.collection, 'findOne', async q => users.find(u =>
       q.email ? q.email === u.email : String(q._id) === String(u._id)) || null);
-    t.mock.method(User, 'create', async row => users.push(row));
+    t.mock.method(User, 'create', async row => users.push({ ...row, _id: student }));
     return { email, post, register, lastCode, slots, users };
   }
 
-  test('registration hashes both secrets and concurrent verification creates one account', async t => {
-    const { email, register, lastCode, slots, post, users } = fixture(t, 'signup');
-    assert.equal((await register()).status, 200);
-    const code = lastCode();
-    assert.match(code, /^\d{6}$/);
-    const [row] = slots.values();
-    assert.equal(row.email, email);
-    assert.equal(row.otp, undefined);
-    assert.match(row.otpHash, /^[a-f0-9]{64}$/);
-    assert.ok(await bcrypt.compare(password, row.password));
-    const verify = () => post('verify-otp', { otp: code });
-    const results = await Promise.all([verify(), verify()]);
-    assert.deepEqual(results.map(r => r.status).sort(), [201, 400]);
-    assert.equal(users.length, 1);
-    assert.equal(users[0].password, row.password);
-    assert.equal((await verify()).status, 400);
+  test('signup creates a hashed account and allows immediate login without mail', async t => {
+    const { register, post, users, slots } = fixture(t, 'signup');
+    const before = mail.mock.callCount();
+    const response = await register();
+    assert.equal(response.status, 201);
+    assert.equal(response.data.password, undefined);
+    assert.ok(await bcrypt.compare(password, users[0].password));
+    assert.equal((await post('login', { password })).status, 200);
     assert.equal((await register()).status, 409);
+    assert.equal(users.length, 1);
+    assert.equal(slots.size, 0);
+    assert.equal(mail.mock.callCount(), before);
   });
 
-  test('resend rotates challenge and preserves failed attempts through lockout', async t => {
+  test('reset codes lock after five incorrect attempts', async t => {
     const { register, lastCode, slots, post } = fixture(t, 'lockout');
     await register();
-    const wrong = () => post('verify-otp', { otp: '000000' });
-    const [first] = slots.values();
-    await wrong();
-    assert.equal((await post('resend-otp')).status, 200);
-    const [second] = slots.values();
-    assert.notEqual(first.nonce, second.nonce);
-    assert.equal(second.attempts, 1);
+    await post('forgot-password');
+    const wrong = () => post('reset-password', { otp: '000000', password });
     await Promise.all(Array.from({ length: 5 }, wrong));
     assert.equal([...slots.values()][0].attempts, 5);
-    assert.equal((await post('verify-otp', { otp: lastCode() })).status, 400);
-    assert.equal((await post('resend-otp')).status, 400);
+    assert.equal((await post('reset-password', { otp: lastCode(), password })).status, 400);
   });
 
-  test('expiry is enforced before TTL cleanup and purpose cannot be swapped', async t => {
+  test('reset expiry is enforced before TTL cleanup', async t => {
     const { register, lastCode, slots, post } = fixture(t, 'expired');
     await register();
-    const otp = lastCode();
-    assert.equal((await post('reset-password', { otp, password })).status, 400);
+    await post('forgot-password');
     const [row] = slots.values();
+    assert.match(row.otpHash, /^[a-f0-9]{64}$/);
     row.createdAt = new Date(Date.now() - 600000);
-    assert.equal((await post('verify-otp', { otp })).status, 400);
-    assert.equal((await post('resend-otp')).status, 400);
-    assert.equal(slots.size, 1);
+    assert.equal((await post('reset-password', { otp: lastCode(), password })).status, 400);
   });
 
   test('legacy account login, reset privacy, single-use reset and token revocation', async t => {
@@ -174,7 +161,7 @@ module.exports = (app, mail) => {
         { ip: '192.0.2.' + n });
       assert.equal(result.status, 200);
     }
-    assert.equal((await post('resend-otp')).status, 429);
+    assert.equal((await post('register', { name: 'Student', password })).status, 429);
     assert.equal((await post('login', { email: {} })).status, 400);
   });
 
@@ -182,7 +169,7 @@ module.exports = (app, mail) => {
     const { post } = fixture(t, 'budgets');
     for (let i = 0; i < 10; i++) {
       assert.equal((await post('login', { password })).status, 401);
-      assert.equal((await post('verify-otp', { otp: '000000' })).status, 400);
+      assert.equal((await post('reset-password', { password, otp: '000000' })).status, 400);
     }
     assert.equal((await post('login', { password })).status, 429);
     assert.equal((await post('reset-password', { password, otp: '000000' })).status, 429);
@@ -208,9 +195,10 @@ module.exports = (app, mail) => {
   });
 
   test('failed mail delivery removes the challenge and hides provider details', async t => {
-    const { register, slots } = fixture(t, 'delivery');
+    const { register, slots, post } = fixture(t, 'delivery');
+    await register();
     mail.mock.mockImplementationOnce(async () => { throw Error('private fixture'); });
-    const result = await register();
+    const result = await post('forgot-password');
     assert.equal(result.status, 500);
     assert.doesNotMatch(result.data.message, /private fixture/);
     assert.equal(slots.size, 0);

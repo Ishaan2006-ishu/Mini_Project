@@ -29,8 +29,6 @@ api.interceptors.response.use(
 
 export const authAPI = {
   register:  (data)  => api.post('/auth/register', data),
-  verifyOtp: (data)  => api.post('/auth/verify-otp', data),
-  resendOtp: (email) => api.post('/auth/resend-otp', { email }),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (data) => api.post('/auth/reset-password', data),
   login:     (data)  => api.post('/auth/login', data),

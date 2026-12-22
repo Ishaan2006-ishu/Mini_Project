@@ -2,8 +2,6 @@ const express = require('express');
 const router  = express.Router();
 const {
   register,
-  verifyOtp,
-  resendOtp,
   forgotPassword,
   resetPassword,
   login,
@@ -17,8 +15,6 @@ const send = limits('send', 5, 30);
 const verify = limits('verify', 10, 60);
 
 router.post('/register', send, register);
-router.post('/verify-otp', verify, verifyOtp);
-router.post('/resend-otp', send, resendOtp);
 router.post('/forgot-password', send, forgotPassword);
 router.post('/reset-password', verify, resetPassword);
 router.post('/login', limits('login', 10, 60), login);

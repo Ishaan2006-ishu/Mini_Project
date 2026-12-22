@@ -21,26 +21,11 @@ exports.register = async (req, res) => {
     return fail(res, 409, 'This email is already registered. Please login.');
   }
 
-  await otp.issue(email, 'registration', {
-    name: name.trim(),
+  await User.create({
+    name: name.trim(), email,
     password: await bcrypt.hash(password, AUTH_CONSTANTS.BCRYPT_SALT_ROUNDS),
   });
-  res.status(200).json({ success: true, message: 'OTP sent. Please verify to complete registration.' });
-};
-
-exports.verifyOtp = async (req, res) => {
-  const { email, otp: code } = req.body;
-  const record = await otp.consume(email, 'registration', code);
-  if (!record) return invalidCode(res);
-
-  await User.create({ email, name: record.name, password: record.password });
-  res.status(201).json({ success: true, message: 'Email verified! Please login to continue.' });
-};
-
-exports.resendOtp = async (req, res) => {
-  const sent = await otp.issue(req.body.email, 'registration');
-  if (!sent) return fail(res, 400, 'No active registration. Please register again.');
-  res.status(200).json({ success: true, message: 'New OTP sent.' });
+  res.status(201).json({ success: true, message: 'Account created. Please sign in.' });
 };
 
 exports.forgotPassword = async (req, res) => {

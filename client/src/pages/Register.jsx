@@ -27,8 +27,8 @@ const Register = () => {
     setLoading(true)
     try {
       await authAPI.register({ name: form.name.trim(), email: form.email, password: form.password })
-      toast.success('OTP sent to your email!')
-      navigate('/verify-otp', { state: { email: form.email } })
+      toast.success('Account created! Please sign in.')
+      navigate('/login', { replace: true })
     } catch (err) {
       toast.error(err.response?.data?.message || 'Registration failed')
     } finally { setLoading(false) }

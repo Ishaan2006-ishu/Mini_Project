@@ -346,7 +346,7 @@ import { useAuth } from '../context/useAuth'
 import toast from 'react-hot-toast'
 
 const FEATURES = [
-  'Secure JWT authentication with email OTP verification',
+  'Sign in with your email and password',
   'Role-based questions across easy, medium, hard levels',
   'Real-time feedback with performance analytics dashboard',
   'Secure subscription payments powered by Razorpay',

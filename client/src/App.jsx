@@ -7,7 +7,6 @@
 // import Login         from './pages/Login'
 // import ForgotPassword from './pages/ForgotPassword'
 // import Register      from './pages/Register'
-// import VerifyOtp     from './pages/VerifyOtp'
 // import Dashboard     from './pages/Dashboard'
 // import RoleSelect    from './pages/RoleSelect'
 // import PracticeSelect from './pages/PracticeSelect'
@@ -29,7 +28,6 @@
 //       <Route path="/login"          element={<Login />} />
 //       <Route path="/forgot-password" element={<ForgotPassword />} />
 //       <Route path="/register"       element={<Register />} />
-//       <Route path="/verify-otp"     element={<VerifyOtp />} />
 //       <Route path="/dashboard"      element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
 //       <Route path="/role-select"    element={<ProtectedRoute><RoleSelect /></ProtectedRoute>} />
 //       <Route path="/practice-select" element={<ProtectedRoute><PracticeSelect /></ProtectedRoute>} />
@@ -68,7 +66,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Login          from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import Register       from './pages/Register';
-import VerifyOtp      from './pages/VerifyOtp';
 import Dashboard      from './pages/Dashboard';
 import RoleSelect     from './pages/RoleSelect';
 import PracticeSelect from './pages/PracticeSelect';
@@ -97,7 +94,6 @@ const App = () => (
       <Route path="/login"           element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/register"        element={<Register />} />
-      <Route path="/verify-otp"      element={<VerifyOtp />} />
 
       <Route path="/dashboard"       element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/role-select"     element={<ProtectedRoute><RoleSelect /></ProtectedRoute>} />
