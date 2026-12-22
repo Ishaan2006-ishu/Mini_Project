@@ -7,21 +7,30 @@ Run from the repository root. Verified with Node 26.13.1 and npm 11.20.0 on Wind
 On a fresh checkout with registry access, install the locked dependencies once.
 
 ```powershell
-npm.cmd --prefix backend ci
-npm.cmd --prefix client ci
+npm.cmd --prefix backend ci --ignore-scripts --no-audit --no-fund
+npm.cmd --prefix client ci --ignore-scripts --no-audit --no-fund
 ```
 
 With dependencies installed, run these without starting either server.
 
 ```powershell
 npm.cmd --prefix backend test
-npm.cmd --prefix client run lint
+npm.cmd --prefix client test
+npm.cmd --prefix client run lint -- --max-warnings 0
 npm.cmd --prefix client run build
 ```
 
-The backend suite needs no .env. The npm script explicitly selects tests/*.test.js and uses Node permissions without network, subprocess or filesystem write grants. Keep the permission flags. Running bare node --test risks discovering backend/scripts/test_*.js, which use real AI services. The baseline checks network denial before loading app code, uses a synthetic process environment, disables Mongoose buffering and automatic index/collection creation, and replaces database writes and provider calls with in-memory doubles. Tests share one runner process. Provider replacements last for that process and per-test model mocks are restored after each test.
+The backend suite needs no .env. The npm script explicitly selects tests/*.test.js and uses Node permissions without network, subprocess or filesystem write grants. Keep the permission flags. The baseline checks network denial before loading app code, uses a synthetic process environment, disables Mongoose buffering and automatic index/collection creation, and replaces database writes and provider calls with in-memory doubles. Tests share one runner process. Provider replacements last for that process and per-test model mocks are restored after each test. The two manual AI scripts now exit before loading credentials unless explicitly opted in. Keep them out of regression runs.
 
-Expect 67 passing tests including auth, payment, MCQ and interview cases. The client build writes ignored client/dist assets. Use -- --max-warnings 0 after the lint command for the strict integration check.
+### M0-07 regression baseline
+
+The clean Windows run passed 69 backend and 17 frontend cases, strict lint and production build. The build writes ignored client/dist assets. The backend covers access control, authentication, checkout, MCQ, interviews, error redaction and caching. Feedback now fetches the owner's saved result on every visit, including immediately after submission.
+
+The client runner uses React rendering, jsdom, controlled timers and an in-memory API replacement. It checks account changes, OTP, checkout, report navigation, interview recovery, MCQ autosave, reconnect and deadline handling. It loads JSX through Vite's native compiler. Node warns that native addons can bypass its permission model. Run only trusted locked code locally. Tests check for denied Node network access and require no environment files. Real-browser checks remain open.
+
+The regression workflow runs on pull requests targeting develop-v1 only. Checkout uses read-only contents permission without persisted credentials. Dependency installation uses networked containers with only manifests, lockfiles and module directories mounted and install scripts disabled. Tests, lint and build run in a separate container with networking disabled. No secrets, hosting environment, services, publishing or deployment steps are configured. Docker execution and the hosted workflow still need verification. Hosting auto-deployment is independent of CI.
+
+Run npm.cmd --prefix backend audit and npm.cmd --prefix client audit separately with trusted registry access. Add --omit=dev to check runtime dependencies. Avoid forced fixes. See [release blockers](RELEASE_BLOCKERS.md) for the recorded findings and limits.
 
 ### M0-06 interview recovery
 
@@ -34,7 +43,7 @@ Use synthetic fixtures for review. The ordinary backend connects to shared data 
 
 ## Local development
 
-Use backend/.env.example and client/.env.example as configuration references. Preserve existing local overrides. Never put secrets in VITE_* variables, which are public. Set client/.env.development.local to use VITE_API_BASE_URL=http://localhost:5800/api. A shell override takes precedence. The alternative /api path uses the Vite proxy with a default target of http://localhost:5800. Check shell overrides before relying on that default.
+Use backend/.env.example and client/.env.example as configuration references. Preserve existing local overrides. Never put secrets in VITE_* variables, which are public. Use VITE_API_BASE_URL=http://localhost:5800/api in client/.env.development.local. In Vite development mode only localhost or 127.0.0.1 on HTTP port 5800 with the /api path are accepted directly. Other values fall back to /api through the fixed local proxy. Production builds retain the configured API URL. Do not use a production preview to test shared services.
 
 For backend/.env use PORT=5800 and allow http://localhost:3000 in CORS_ORIGIN. Verify MONGO_URI and JWT_SECRET privately. Provider settings include OPENROUTER_API_KEY, RESEND_API_KEY, sender settings and RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET. Only use matching test-mode public checkout IDs in development. Keep production settings separate.
 

@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 through M0-05 integrated locally, M0-06 ready for owner review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 through M0-06 integrated locally, M0-07 awaiting owner review | Offline stabilization baseline complete. See RELEASE_BLOCKERS.md for outstanding validation. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -42,7 +42,7 @@ Read-only audit of develop-v1 at 919b3fd delivered in chat. Reviewed R01–R10 a
 
 ## Open decisions / blockers
 - Deployment branch confirmations for Vercel and Render remain pending.
-- Frontend lint is clean after the M0-02 follow-up. The Browserslist data freshness warning remains.
+- Strict frontend lint is clean. The earlier Browserslist warning did not recur in the M0-07 clean build.
 - Final prices/credits, existing entitlement migration, budget/model/provider, judge vendor, retention/refunds, content sources/review, hosting/monitoring and staged rollout before public release.
 - No public launch or real purchase approved.
 
@@ -135,3 +135,19 @@ Fast-forwarded develop-v1 from 91c2788 to 69d31c7 after owner approval. All 50 n
 - Passed npm.cmd --prefix backend test (67/67 network-denied, including 17 interview cases), npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build (existing Browserslist warning). One-off Node React static render checks passed for scored, partial and legacy feedback, escaping, microphone availability and text fallback.
 - No real browser interaction, MongoDB concurrency or provider checks. Validate refresh, two-tab submission, microphone denial and report recovery with disposable data and mocked providers before release. Earlier release blockers remain open.
 - Review git diff develop-v1...HEAD and rerun offline checks. Await owner acceptance before integration. M0-07 is next and has not started.
+
+## M0-06 approved local integration, 22 December 2026
+
+Fast-forwarded develop-v1 from 03a5e05 to 009c70e. All 67 backend tests, strict client lint and production build passed on integration. No push. Created feature/m0-regression-ci at 009c70e.
+
+## M0-07 regression and CI baseline, 22 December 2026
+
+Ready for owner review. Local commits on feature/m0-regression-ci only.
+
+- 3cb45c8 updates root ignore rules, API cache policy, database and error logging, manual provider scripts and backend baseline tests.
+- f4ae4d4 updates auth context, Feedback, Premium, useMcqAttempt, API client, localConfig and Vite proxy. It prevents stale profile updates and history-based report disclosure, restricts development API routing and checks test checkout identifiers.
+- 51024c2 updates manifests and locks, removes unused Nodemailer and adds the persistent client/tests/regression.test.mjs suite with jsdom as a dev dependency. The active Resend path is unchanged.
+- 821c880 adds .github/workflows/regression.yml. Static YAML checks passed for target, permissions, absence of deployment and secret references, and offline execution settings. Docker was unavailable locally. Hosted execution awaits an authorized PR.
+- Clean temporary export of the staged files without local environment files passed both npm ci installs with scripts disabled, 69/69 backend and 17/17 frontend tests, strict lint and production build. Exact commands and native compiler warning are in DEVELOPMENT.md. Manual AI script syntax and default skip paths passed with network denied. No shared data, live providers or payments used.
+- npm audit initially reported 22 backend and 19 client findings. Compatible fixes and removal of the unused dependency left zero runtime findings and two moderate backend dev findings. No force or major upgrade. See RELEASE_BLOCKERS.md for the M0 acceptance review and open gates.
+- Review git diff develop-v1...HEAD and repeat the offline commands. No push, PR, M0-07 integration or deployment. Recommend M1-01 only after owner acceptance and local integration with checks. Deployment mapping remains a push gate.

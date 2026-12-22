@@ -1,0 +1,33 @@
+# M0 review and public-release blockers
+
+22 December 2026 · Local feature branch review · Public release blocked
+
+Checked items describe offline evidence only. An unchecked item requires separate validation or an explicit owner decision.
+
+## M0 acceptance review
+
+- [x] M0-01 · Reviewed inventory and Git history against the roadmap. The approved priority fixes cover auth, payments, MCQ and interview integrity.
+- [x] M0-02 · Reproduced installation, tests, lint and production build without local environment files. Verified local API routing, Git exclusions and documented startup and catalogue writes.
+- [x] M0-03 · Synthetic registration, OTP expiry and reuse, throttling, reset revocation, profile ownership and account changes passed. Profile reads ignore stale responses.
+- [x] M0-04 · Mocked owner, snapshot, amount, capture, replay, cancellation and settlement cases passed. The checkout stub rejects mismatched test accounts. No real orders were created.
+- [x] M0-05 · Tested answer secrecy, revisions, expiry, grading and repeated submission. Client checks cover saved choices, reconnect and manual or deadline completion.
+- [x] M0-06 · Tested owner-scoped turns, retries, competing answers, limits, partial and completed reports, refresh and legacy data. Local integration approved and checked.
+- [x] M0-07 · Redacted generic errors and database logs, prevented API caching and removed report data from navigation state. Persisted synthetic regression checks. Added a pull-request workflow and reviewed its configuration.
+
+## Pending before push and M0 closure
+
+- [ ] Owner approves M0-07. Integrate locally and rerun all four checks in DEVELOPMENT.md. Start M1-01 only after acceptance.
+- [ ] Before any push, owner confirms Vercel and Render production tracking is main only. Check preview environments for production credentials and independent hosting hooks.
+- [ ] After push authorization, verify the first hosted PR run, container availability, locked Linux installs and network isolation. Keep deployment permissions and production secrets out of CI.
+
+## Critical and high-priority release gates
+
+- [ ] Validate OTP races, MCQ deadline and revision races, interview claim recovery and payment transaction rollback on disposable MongoDB infrastructure with appropriate replica-set support. Include competing writes and ambiguous acknowledgements.
+- [ ] Verify Razorpay test-mode interoperability, browser checkout, late capture, reconciliation, replay and entitlement consistency. Keep live charging disabled. Confirm pricing and legacy entitlement policy with the owner.
+- [ ] Run real-browser auth, expiry, refresh, two-tab submission, lost-network recovery, microphone denial and history checks. Verify Resend and AI timeouts, output validation, budget limits and delivery using approved isolated providers.
+- [ ] Complete M1 identity controls including token storage and revocation, role boundaries and proxy-aware limits. Validate production CORS, TLS, privacy, retention and logging. Review historical credential exposure privately and rotate any confirmed secrets.
+- [ ] Restore staging and environment isolation before public release. Verify backup restoration, migration dry runs, startup index and catalogue effects, rollback, monitoring, incident response and the PRD load and release gates.
+
+## Dependency follow-up
+
+Registry review found no remaining critical or high advisories in either lockfile. Backend runtime and all client dependencies reported zero findings. Backend development still reports two moderate entries for minimatch and its parent Nodemon. npm suggested a forced downgrade outside the declared range. Recheck for a compatible patch before release. Keep development tooling out of production. A clean advisory result cannot establish application security.
