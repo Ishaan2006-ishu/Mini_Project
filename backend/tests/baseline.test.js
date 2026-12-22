@@ -79,6 +79,7 @@ test('checkout records a pending synthetic order in minor units', async t => {
 
 require('./payment.cases')(app, gateway);
 require('./mcq.cases')(app, generate);
+require('./interview.cases')(app);
 
 test('protected catalogue rejects anonymous requests before bootstrap', async t => {
   const plans = require('../models/Plan');

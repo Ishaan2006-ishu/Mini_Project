@@ -1,4 +1,5 @@
 const Session = require('../models/Session');
+const interviews = require('./interview.service');
 const { generateMcqQuestions } = require('./ai.service');
 
 class AttemptError extends Error {
@@ -51,6 +52,11 @@ function summary(row) {
     createdAt, deadlineAt, completedAt } = row;
   const data = { _id, id: _id, role, type, kind, difficulty, company, count,
     durationMinutes, createdAt, deadlineAt, completedAt };
+  if (kind === 'voice') {
+    data.state = row.interview?.state;
+    data.partial = row.interview?.report?.partial;
+    data.legacy = !row.interview;
+  }
   if (completedAt) data.overallScore = row.overallScore;
   return data;
 }
@@ -103,7 +109,7 @@ async function start(user, body) {
 
 async function history(user) {
   const rows = await Session.find({ user })
-    .select('role type kind difficulty company count durationMinutes createdAt deadlineAt completedAt overallScore')
+    .select('role type kind difficulty company count durationMinutes createdAt deadlineAt completedAt overallScore interview.state interview.report.partial')
     .sort('-createdAt').limit(20).lean();
   return rows.map(summary);
 }
@@ -192,6 +198,16 @@ function grade(row, answers, expired) {
 async function readOrSubmit(user, id, body, submit = false) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const row = await load(user, id);
+    if (!submit && row.type === 'interview' && row.kind === 'voice' && row.interview) {
+      return interviews.view(row);
+    }
+    if (!submit && row.type === 'interview' && (row.kind === 'voice' ||
+        (!row.kind && row.questions.every(q => !q.options?.length)))) {
+      return { ...summary(row), kind: 'voice', legacy: true, turns: row.questions.map((q, index) => ({
+        seq: index + 1, question: q.questionText || q.question, answer: q.userAnswer,
+        quickFeedback: q.feedback || q.explanation, score: q.score,
+      })) };
+    }
     if (!submit && row.completedAt) return view(row);
     requireMcq(row);
     const answers = submit ? parseAnswers(row, body) : null;

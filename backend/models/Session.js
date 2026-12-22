@@ -13,6 +13,31 @@ const QuestionSchema = new mongoose.Schema({
   score: { type: Number, default: 0 }
 });
 
+// Embedded interview data keeps each turn transition in one document.
+const TurnSchema = new mongoose.Schema({
+  seq: { type: Number, required: true, min: 1, max: 10 },
+  question: { type: String, required: true, maxlength: 2000 },
+  answer: { type: String, maxlength: 4000 },
+  answerMode: { type: String, enum: ['voice', 'text'] },
+  requestKey: String,
+  answeredAt: Date,
+  quickFeedback: String,
+}, { _id: false });
+
+const score = { type: Number, min: 0, max: 10 };
+const ReportSchema = new mongoose.Schema({
+  partial: Boolean, reason: String, overallScore: score, technicalScore: score,
+  communicationScore: score, confidenceScore: score, summary: String,
+  strengths: [String], weaknesses: [String], improvements: [String],
+  questionScores: [{ _id: false, seq: Number, score, feedback: String, suggestedAnswer: String }],
+}, { _id: false });
+
+const InterviewSchema = new mongoose.Schema({
+  state: { type: String, enum: ['generating', 'active', 'evaluating', 'ready', 'finalizing', 'completed', 'failed'] },
+  level: String, startKey: String, version: Number, attempts: Number,
+  leaseUntil: Date, turns: [TurnSchema], report: ReportSchema,
+}, { _id: false });
+
 const SessionSchema = new mongoose.Schema({
   user: {
     type: mongoose.Schema.Types.ObjectId,
@@ -46,6 +71,7 @@ const SessionSchema = new mongoose.Schema({
   // No defaults for legacy attempts: neither timing nor mode can be inferred.
   kind: { type: String, enum: ['mcq', 'voice'], immutable: true },
   deadlineAt: { type: Date, immutable: true },
+  interview: InterviewSchema,
   answerRevision: { type: Number, min: 0 },
   finalizedBy: { type: String, enum: ['submit', 'deadline'] },
   overallScore: {
