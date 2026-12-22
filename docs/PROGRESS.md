@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally, M0-04 in review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -97,3 +97,12 @@ Production authentication limitations still open:
 - Request budgets are process-local and reset on restart. Validate proxy/IP handling and shared enforcement across instances.
 - Recovery response timing or delivery failures and duplicate registration conflicts can reveal account existence. Validate real delivery, concurrency, TTL/index behavior and rollout in isolation. Legacy pending codes must be requested again.
 - Access tokens remain in browser local storage. Complete short-lived access, secure rotating refresh cookies, logout revocation, verified account linking and role enforcement in M1. Validate HTTPS, CORS, privacy controls and operational isolation before launch.
+
+## M0-04 - 22 December 2026 - ready for owner review
+
+- Local feature/m0-payment-integrity based on develop-v1 at 0eb5272. Implementation and regression tests in 4a9ca72. No push, PR, deployment or M0-04 merge.
+- Updated payment controller, routes, Transaction model and Premium/History pages. Added backend/services/payment.service.js and backend/models/PaymentClaim.js. Checkout now uses server snapshots, owner checks, signature and provider evidence, conditional transitions and transactional premium activation. Removed debug route and sensitive logs. History uses an allowlist. Existing accounts and historical records remain untouched.
+- Legacy orders lacking evidence require manual review. Test-mode keys only. Cancellation is local and late provider events need reconciliation. No new subscription, credit or wallet behavior.
+- npm.cmd --prefix backend test passed 36/36 including 22 additional payment cases. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed. Existing Browserslist freshness warning remains. Git diff checks passed.
+- Mocked provider and isolated persistence only. No shared data, real Razorpay calls or migrations. Database-level atomicity, actual replica-set retries, provider interoperability and browser checkout remain unverified. See DEVELOPMENT.md for required validation before release.
+- Review git diff develop-v1...HEAD and run the offline checks above. Await approval before integration. M0-05 is next in the roadmap.

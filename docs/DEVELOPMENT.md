@@ -21,7 +21,7 @@ npm.cmd --prefix client run build
 
 The backend suite needs no .env. The npm script explicitly selects tests/*.test.js and uses Node permissions without network, subprocess or filesystem write grants. Keep the permission flags. Running bare node --test risks discovering backend/scripts/test_*.js, which use real AI services. The baseline checks network denial before loading app code, uses a synthetic process environment, disables Mongoose buffering and automatic index/collection creation, and replaces database writes and provider calls with in-memory doubles. Tests share one runner process. Provider replacements last for that process and per-test model mocks are restored after each test.
 
-Expect 14 passing tests including the auth cases loaded from backend/tests/auth.cases.js. The client build writes ignored client/dist assets. Use -- --max-warnings 0 after the lint command for the strict integration check.
+Expect 36 passing tests including the auth and payment cases loaded by backend/tests/baseline.test.js. The client build writes ignored client/dist assets. Use -- --max-warnings 0 after the lint command for the strict integration check.
 
 ## Local development
 
@@ -61,3 +61,13 @@ Excess requests return 429. The bounded counters are per process and reset on re
 Existing bcrypt accounts and legacy signed token ID formats remain supported. Password reset increments the account token version and invalidates earlier tokens. New passwords require six or more characters and at most 72 UTF-8 bytes. No migration is required. Refresh cookies, account linking and admin roles remain M1 work.
 
 Run the complete network-denied backend suite for review. It exercises Express routes with synthetic requests, mocked delivery and isolated storage. MongoDB concurrency and real mail delivery still require separate isolated validation before release.
+
+## Payment integrity (M0-04)
+
+Review with npm.cmd --prefix backend test. The network-denied runner injects a fake Razorpay client before importing the application. backend/tests/payment.cases.js exercises Express and Mongoose queries with synthetic users, orders, provider responses and in-memory records. No provider account or database is needed.
+
+- The existing create-order route accepts an active plan ID as a selector. The server snapshots the catalogue fields, integer paise amount, INR currency, authenticated owner, receipt and provider order ID in immutable Transaction fields with snapshotVersion 1. Only test-mode key IDs are accepted.
+- Verification ignores client pricing and plan fields. It requires an owner match, signature over the stored order ID and payment ID, paid provider order with matching notes and receipt, and a matching captured, unrefunded payment. Unconfirmed or malformed callbacks never change status. Provider outages leave pending orders retryable.
+- Settlement conditionally changes pending to success, inserts a PaymentClaim keyed by provider payment ID and sets the existing premium flag using one MongoDB session. Exact signed replays return the existing result without another grant. Legacy transactions without a complete versioned snapshot are read-only history and require manual review. Never infer missing evidence from current catalogue data.
+- Cancellation changes only a pending local record after the provider reports an unattempted created order. It does not cancel or refund the provider order. A late capture, abandoned checkout or ambiguous result needs reconciliation. Do not advise a duplicate purchase. Webhooks, automated reconciliation, wallet and entitlement lifecycle remain future work.
+- Before any approved sandbox validation, use an isolated transaction-capable MongoDB replica set. Verify the unique order index and the paymentclaims collection with its unique _id index. Automatic collection creation for PaymentClaim is disabled at startup. Verify collection availability, competing commits, retry behavior and rollback after each write against that isolated database. The offline suite serializes simulated transactions and cannot establish database-level guarantees. Missing transaction support fails closed.
