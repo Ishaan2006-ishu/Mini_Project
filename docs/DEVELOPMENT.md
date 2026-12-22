@@ -21,7 +21,7 @@ npm.cmd --prefix client run build
 
 The backend suite needs no .env. The npm script explicitly selects tests/*.test.js and uses Node permissions without network, subprocess or filesystem write grants. Keep the permission flags. Running bare node --test risks discovering backend/scripts/test_*.js, which use real AI services. The baseline checks network denial before loading app code, uses a synthetic process environment, disables Mongoose buffering and automatic index/collection creation, and replaces database writes and provider calls with in-memory doubles. Tests share one runner process. Provider replacements last for that process and per-test model mocks are restored after each test.
 
-Expect 36 passing tests including the auth and payment cases loaded by backend/tests/baseline.test.js. The client build writes ignored client/dist assets. Use -- --max-warnings 0 after the lint command for the strict integration check.
+Expect 50 passing tests including the auth, payment and MCQ cases loaded by backend/tests/baseline.test.js. The client build writes ignored client/dist assets. Use -- --max-warnings 0 after the lint command for the strict integration check.
 
 ## Local development
 
@@ -71,3 +71,20 @@ Review with npm.cmd --prefix backend test. The network-denied runner injects a f
 - Settlement conditionally changes pending to success, inserts a PaymentClaim keyed by provider payment ID and sets the existing premium flag using one MongoDB session. Exact signed replays return the existing result without another grant. Legacy transactions without a complete versioned snapshot are read-only history and require manual review. Never infer missing evidence from current catalogue data.
 - Cancellation changes only a pending local record after the provider reports an unattempted created order. It does not cancel or refund the provider order. A late capture, abandoned checkout or ambiguous result needs reconciliation. Do not advise a duplicate purchase. Webhooks, automated reconciliation, wallet and entitlement lifecycle remain future work.
 - Before any approved sandbox validation, use an isolated transaction-capable MongoDB replica set. Verify the unique order index and the paymentclaims collection with its unique _id index. Automatic collection creation for PaymentClaim is disabled at startup. Verify collection availability, competing commits, retry behavior and rollback after each write against that isolated database. The offline suite serializes simulated transactions and cannot establish database-level guarantees. Missing transaction support fails closed.
+
+## MCQ integrity (M0-05)
+
+Run npm.cmd --prefix backend test. The runner includes backend/tests/mcq.cases.js with a controlled clock, mocked generation and an in-memory collection double. No online generation is needed.
+
+### Attempt contract
+
+- POST /api/sessions/start accepts the existing practice and role-based interview selectors. New multiple-choice attempts use kind mcq. Voice interviews have a separate kind. The default remains 20 minutes. The server accepts whole minutes from 1 through 20 and 1 through 30 questions. It sets the immutable deadline after validating the generated set. No late extension is available.
+- GET /api/sessions/:id requires ownership. The active view contains prompts, labelled options, the student's own saved choices, revision, deadline and server time. The client refreshes from this view on mount, reconnect and return to the tab. History contains summaries only. Neither route returns answer keys for open attempts.
+- PUT /api/sessions/:id/answers replaces the full draft with an answers array and the current revision. Each item contains questionId and userAnswer. Select A through D or the exact labelled option. Blank or omitted choices are skipped. A successful save advances answerRevision. A stale draft returns 409. Reload saved choices after a conflict. Unconfirmed local selections can be lost on reconnect or refresh.
+- POST /api/sessions/:id/submit accepts the same full answer snapshot. Before expiry the revision must match. Omission is compatible only with revision zero. Each correct answer earns ten points and the overall score is the mean across all questions rounded to one decimal. Skipped choices earn zero and are counted separately. The first successful conditional write freezes the report. Subsequent valid submissions return that report even if their choices differ.
+- At or after the deadline, late edits are rejected. The next authorized detail read or valid submission grades only the saved draft, with no saved answers scoring zero. The UI requests this read on timeout. **Opening an expired attempt can write a completed result.** History listing alone does not finalize attempts. There is no background worker in M0. Completion time for expiry is the stored deadline.
+- Completed legacy reports remain readable. No deadlines are inferred for pre-existing unfinished attempts. Start a fresh test when a session cannot be resumed. No migration is performed.
+
+### Remaining validation
+
+Test concurrent saves, submissions, deadline races, clock synchronization and retry after a lost acknowledgement on isolated MongoDB before release. The suite checks generated conditional updates including the database time expression, but simulates the collection and concurrency. It does not verify actual MongoDB atomicity or deployment clock drift. Question schema checks and rejection of explicit answer annotations cannot establish factual accuracy or detect every semantic hint in generated prose. Validate provider quality separately. Use an isolated browser and synthetic accounts to verify reload, disconnected saves and recovery before release.

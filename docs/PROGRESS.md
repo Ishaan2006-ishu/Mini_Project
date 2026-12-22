@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally, M0-04 integrated locally | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally, M0-04 integrated locally, M0-05 in review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -112,3 +112,13 @@ Production authentication limitations still open:
 Owner approved local integration. Fast-forwarded develop-v1 from 0eb5272 to a916e2d. All 36 isolated backend tests, strict lint and client build passed after integration. Existing Browserslist data warning remains. No push.
 
 Production release remains blocked on actual MongoDB replica-set atomicity, rollback and competing commit tests, and approved isolated Razorpay interoperability and browser checkout validation. Mock success does not clear these gates. Late captures and ambiguous results still require reconciliation.
+
+## M0-05 - 22 December 2026 - ready for owner review
+
+- Branch feature/m0-mcq-integrity from develop-v1 at 91c2788. Backend and tests 79dffc8. Frontend 42e89f3. No M0-05 merge, push, PR or deployment.
+- Updated Session model, session and interview controllers, routes, AI generation, API client, Session, Feedback, Dashboard and History. Added backend/services/mcq.service.js, backend/tests/mcq.cases.js and client/src/pages/useMcqAttempt.js.
+- Public response allowlists, owner and kind checks, validated options and generated questions, persisted deadline, versioned draft saves and conditional single-document finalization. Manual submissions grade the submitted snapshot. Expiry grades the last persisted draft on the next authorized detail read or valid submit. Completed legacy history remains accessible. Unfinished legacy attempts without timing evidence cannot resume.
+- npm.cmd --prefix backend test passed 50/50 with 14 new MCQ cases. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed. Existing Browserslist data warning remains. Git diff checks passed.
+- Temporary network-denied jsdom checks passed for auth, OTP, feedback, MCQ autosave, refresh, reconnect, manual submission and timeout. These are separate from the committed backend suite. No shared data, real AI, payments or migrations.
+- See DEVELOPMENT.md for limits, API behavior and open database and browser validation. Real MongoDB atomicity and clock behavior remain unverified. M0-04 payment database and Razorpay interoperability blockers remain open.
+- Review with git diff develop-v1...HEAD and the offline checks above. Await approval before integration. M0-06 is next on the roadmap.
