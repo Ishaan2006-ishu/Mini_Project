@@ -11,6 +11,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
     const fetchUser = async () => {
       if (!token) {
         setUser(null)
@@ -19,6 +20,7 @@ export const AuthProvider = ({ children }) => {
       }
       try {
         const res = await authAPI.getMe()
+        if (!active) return
         if (res?.data?.user) {
           setUser(res.data.user)
         } else {
@@ -26,12 +28,13 @@ export const AuthProvider = ({ children }) => {
         }
       } catch {
         // Token might be invalid or expired
-        logout()
+        if (active) logout()
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
     fetchUser()
+    return () => { active = false }
   }, [token])
 
   const login = (newToken, userData) => {

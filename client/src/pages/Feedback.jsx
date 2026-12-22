@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useLocation, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { sessionAPI } from '../services/api';
 import Navbar from '../components/Navbar';
 import InterviewReport from '../components/InterviewReport';
@@ -7,23 +7,20 @@ import Loader from '../components/Loader';
 
 const FeedBack = () => {
   const { id } = useParams();
-  const { state } = useLocation();
-  const initialResult = state?.result?.completedAt && state.result._id === id ? state.result : null;
-  return <FeedbackView key={id} id={id} initialResult={initialResult} />;
+  return <FeedbackView key={id} id={id} />;
 };
 
-const FeedbackView = ({ id, initialResult }) => {
+const FeedbackView = ({ id }) => {
   const navigate = useNavigate();
 
-  const [result, setResult] = useState(initialResult || null);
-  const [loading, setLoading] = useState(!initialResult);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(null);
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'questions'
 
-  // ── Fetch from API if no state (refresh-safe) ──────────────────────────────
+  // Browser history can survive a change of account. Always verify ownership.
   useEffect(() => {
-    if (initialResult) return;
     let active = true;
     sessionAPI
       .getSession(id)
@@ -39,7 +36,7 @@ const FeedbackView = ({ id, initialResult }) => {
       .catch(err => { if (active) setError(err.response?.data?.message || 'Unable to retrieve this report. Please retry.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [id, initialResult, navigate]);
+  }, [id, navigate]);
 
   if (loading) return <Loader text="Loading feedback..." />;
 

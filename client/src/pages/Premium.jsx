@@ -4,11 +4,12 @@ import Navbar from '../components/Navbar'
 import toast from 'react-hot-toast'
 import { planAPI, paymentAPI } from '../services/api'
 import { useAuth } from '../context/useAuth'
+import { testCheckoutKey } from '../services/localConfig'
 
 const Premium = () => {
   const navigate = useNavigate()
   const location = useLocation()
-  const { updateUser } = useAuth()
+  const { user, updateUser } = useAuth()
   const { company, role } = location.state || {}
   const [plans, setPlans] = useState([])
   const [loading, setLoading] = useState(true)
@@ -52,8 +53,8 @@ const Premium = () => {
 
   const handleUpgrade = async (plan) => {
     const key = import.meta.env.VITE_RAZORPAY_KEY_ID
-    if (!key) {
-      toast.error('Razorpay key is missing. Set VITE_RAZORPAY_KEY_ID in client .env.')
+    if (!testCheckoutKey(key)) {
+      toast.error('Test checkout is unavailable.')
       return
     }
 
@@ -69,20 +70,20 @@ const Premium = () => {
       const order = data?.order
       const transactionId = data?.transactionId
 
-      if (!order?.id) {
+      if (!order?.id || data.keyId !== key) {
         throw new Error('Order was not created')
       }
 
       const options = {
-        key: data.keyId || key,
+        key,
         amount: order.amount,
         currency: order.currency,
         name: 'MockMate Pro',
         description: `${data.plan.name} plan`,
         order_id: order.id,
         prefill: {
-          name: JSON.parse(localStorage.getItem('mm_user') || '{}')?.name || '',
-          email: JSON.parse(localStorage.getItem('mm_user') || '{}')?.email || '',
+          name: user?.name || '',
+          email: user?.email || '',
         },
         theme: {
           color: '#4f46e5',

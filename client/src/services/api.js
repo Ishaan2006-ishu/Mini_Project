@@ -1,6 +1,7 @@
 import axios from 'axios'
+import { apiTarget } from './localConfig'
 
-const apiBaseURL = import.meta.env.VITE_API_BASE_URL || '/api'
+const apiBaseURL = apiTarget(import.meta.env.DEV, import.meta.env.VITE_API_BASE_URL)
 
 const api = axios.create({
   baseURL: apiBaseURL,
@@ -16,7 +17,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    const token = localStorage.getItem('mm_token')
+    if (err.response?.status === 401 && token && err.config?.headers?.Authorization === `Bearer ${token}`) {
       localStorage.removeItem('mm_token')
       localStorage.removeItem('mm_user')
       window.location.href = '/login'

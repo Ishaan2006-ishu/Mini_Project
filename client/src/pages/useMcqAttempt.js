@@ -21,8 +21,8 @@ export function useMcqAttempt(id) {
   const syncing = useRef(false)
   const deadline = useRef(null)
 
-  const showReport = useCallback(result => {
-    if (mounted.current) navigate('/feedback/' + id, { replace: true, state: { result } })
+  const showReport = useCallback(() => {
+    if (mounted.current) navigate('/feedback/' + id, { replace: true })
   }, [id, navigate])
 
   // Navigation state and the local wall clock cannot establish a deadline.
@@ -36,7 +36,7 @@ export function useMcqAttempt(id) {
       const { data } = await sessionAPI.getSession(id)
       if (!mounted.current) return
       const attempt = data.session
-      if (attempt.completedAt) return showReport(attempt)
+      if (attempt.completedAt) return showReport()
       const remaining = Date.parse(attempt.deadlineAt) - Date.parse(attempt.serverNow)
       if (!Number.isFinite(remaining) || attempt.kind !== 'mcq') throw new Error()
       revision.current = attempt.answerRevision
@@ -108,8 +108,8 @@ export function useMcqAttempt(id) {
     try {
       await pending.current
       if (!mounted.current) return
-      const { data } = await sessionAPI.submitSession(id, payload(answers), revision.current)
-      showReport(data.result)
+      await sessionAPI.submitSession(id, payload(answers), revision.current)
+      showReport()
     } catch (err) {
       if (mounted.current) setError(err.response?.data?.message || 'Submission unconfirmed. Retry or reload the saved test.')
     } finally {
