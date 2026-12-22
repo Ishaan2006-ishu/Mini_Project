@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 // Fail closed if invoked outside the network-restricted runner.
 assert.equal(process.permission?.has('net'), false, 'Use npm test');
 process.env = {
-  NODE_ENV: 'test', BCRYPT_SALT_ROUNDS: '4',
+  NODE_ENV: 'test', JWT_SECRET: require('node:crypto').randomBytes(32).toString('hex'), BCRYPT_SALT_ROUNDS: '4',
   RAZORPAY_KEY_ID: 'fixture', RAZORPAY_KEY_SECRET: 'fixture',
 };
 
@@ -53,17 +53,7 @@ async function invoke(handler, body) {
   return res;
 }
 
-test('registration sends the synthetic challenge to the fixture mailbox', async t => {
-  const Otp = require('../models/Otp');
-  const rows = store(t, Otp);
-  t.mock.method(require('../models/User'), 'findOne', async () => null);
-  t.mock.method(Otp, 'deleteMany', async () => {});
-  const email = 'student@example.invalid';
-  const res = await invoke(require('../controllers/auth.controller').register,
-    { name: 'Student', email, password: 'fixture-only' });
-  assert.equal(res.code, 200);
-  assert.deepEqual(mail.mock.calls[0].arguments, [email, 'Student', rows[0].otp]);
-});
+require('./auth.cases')(app, mail);
 
 test('practice stores the mocked question under the authenticated owner', async t => {
   const rows = store(t, require('../models/Session'));

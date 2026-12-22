@@ -71,7 +71,10 @@ const sendWithResend = (payload) =>
     request.end();
   });
 
-const sendOtpEmail = async (toEmail, toName, otp) => {
+const sendOtpEmail = async (toEmail, toName, otp, purpose) => {
+  const reset = purpose === 'reset_password';
+  const safeName = toName.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const { OTP_EXPIRY_SECONDS } = require('./constants').AUTH_CONSTANTS;
   if (!getResendApiKey()) {
     throw new Error('RESEND_API_KEY is missing in environment variables');
   }
@@ -96,11 +99,11 @@ const sendOtpEmail = async (toEmail, toName, otp) => {
         <!-- Body -->
         <div style="padding: 32px;">
           <p style="font-size: 16px; color: #28251d; margin: 0 0 8px;">
-            Hi <strong>${toName}</strong>,
+            Hi <strong>${safeName}</strong>,
           </p>
           <p style="font-size: 14px; color: #7a7974; margin: 0 0 24px; line-height: 1.6;">
-            Use the OTP below to verify your email address and complete your registration.
-            This code expires in <strong>10 minutes</strong>.
+            Use the OTP below to ${reset ? 'reset your password' : 'complete your registration'}.
+            This code expires in <strong>${OTP_EXPIRY_SECONDS} seconds</strong>.
           </p>
 
           <!-- OTP Box -->
@@ -118,7 +121,7 @@ const sendOtpEmail = async (toEmail, toName, otp) => {
 
           <p style="font-size: 13px; color: #bab9b4; margin: 0; line-height: 1.6;">
             If you did not request this, please ignore this email.
-            Your account will not be created without OTP verification.
+            Never share this code with anyone.
           </p>
         </div>
 

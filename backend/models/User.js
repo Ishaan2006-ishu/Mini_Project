@@ -21,6 +21,7 @@ const UserSchema = new mongoose.Schema(
       required: [true, 'Password is required'],
       select: false,
     },
+    tokenVersion: { type: Number, default: 0 },
     isPremium: {
       type: Boolean,
       default: false,

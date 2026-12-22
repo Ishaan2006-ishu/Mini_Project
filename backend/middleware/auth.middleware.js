@@ -20,11 +20,11 @@ const protect = async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     // Support old and new token payload formats: { id }, { userId }, { _id }
     const userId = decoded?.id || decoded?.userId || decoded?._id;
 
-    if (!userId) {
+    if (typeof userId !== 'string' || !/^[a-f0-9]{24}$/i.test(userId)) {
       return res.status(401).json({
         success: false,
         message: 'Invalid token payload',
@@ -33,10 +33,10 @@ const protect = async (req, res, next) => {
 
     req.user = await User.findById(userId).select('-password');
 
-    if (!req.user) {
+    if (!req.user || (decoded.version ?? 0) !== (req.user.tokenVersion ?? 0)) {
       return res.status(401).json({
         success: false,
-        message: 'User not found',
+        message: 'Invalid or expired token',
       });
     }
     next();

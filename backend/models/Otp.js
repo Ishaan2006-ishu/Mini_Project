@@ -12,14 +12,9 @@ const OtpSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-  password: {
-    type: String,       // stores the already-hashed password temporarily
-    required: true,
-  },
-  otp: {
-    type: String,
-    required: true,
-  },
+  password: { type: String, required() { return this.purpose === 'registration'; } },
+  nonce: { type: String, required: true },
+  otpHash: { type: String, required: true },
   purpose: {
     type: String,
     enum: ['registration', 'reset_password'],

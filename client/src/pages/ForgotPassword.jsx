@@ -19,8 +19,8 @@ const ForgotPassword = () => {
     }
     try {
       setLoading(true)
-      await authAPI.forgotPassword(email)
-      toast.success('Reset OTP sent to your email')
+      const { data } = await authAPI.forgotPassword(email)
+      toast.success(data.message)
       setStep(2)
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to send reset OTP')
@@ -55,8 +55,8 @@ const ForgotPassword = () => {
   const resendOtp = async () => {
     try {
       setResending(true)
-      await authAPI.forgotPassword(email)
-      toast.success('New reset OTP sent')
+      const { data } = await authAPI.forgotPassword(email)
+      toast.success(data.message)
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to resend OTP')
     } finally {
