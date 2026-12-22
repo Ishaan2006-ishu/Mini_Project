@@ -25,7 +25,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 ## Release milestones
 | ID | Status | Notes |
 | --- | --- | --- |
-| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally, M0-04 in review | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
+| M0 | M0-01 approved, M0-02 integrated locally, M0-03 integrated locally, M0-04 integrated locally | Codebase gap audit against PRD + architecture; then safe reproducible baseline and priority fixes. |
 | M1 | Planned | Identity and credits. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
@@ -106,3 +106,9 @@ Production authentication limitations still open:
 - npm.cmd --prefix backend test passed 36/36 including 22 additional payment cases. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed. Existing Browserslist freshness warning remains. Git diff checks passed.
 - Mocked provider and isolated persistence only. No shared data, real Razorpay calls or migrations. Database-level atomicity, actual replica-set retries, provider interoperability and browser checkout remain unverified. See DEVELOPMENT.md for required validation before release.
 - Review git diff develop-v1...HEAD and run the offline checks above. Await approval before integration. M0-05 is next in the roadmap.
+
+## M0-04 approved local integration - 22 December 2026
+
+Owner approved local integration. Fast-forwarded develop-v1 from 0eb5272 to a916e2d. All 36 isolated backend tests, strict lint and client build passed after integration. Existing Browserslist data warning remains. No push.
+
+Production release remains blocked on actual MongoDB replica-set atomicity, rollback and competing commit tests, and approved isolated Razorpay interoperability and browser checkout validation. Mock success does not clear these gates. Late captures and ambiguous results still require reconciliation.
