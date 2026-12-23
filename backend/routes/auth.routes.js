@@ -4,7 +4,7 @@ const {
   register,
   forgotPassword,
   resetPassword,
-  login,
+  login, google, exportMe, deleteRequest,
   getMe,
   updateMe,
 } = require('../controllers/auth.controller');
@@ -13,6 +13,16 @@ const protect = require('../middleware/auth.middleware');
 const limits = require('../middleware/authLimits');
 const send = limits('send', 5, 30);
 const verify = limits('verify', 10, 60);
+
+const { browserOrigin } = require('../middleware/browserOrigin');
+const sessions = require('../services/authSession');
+router.use(browserOrigin);
+router.post('/google', limits('google', null, 30),
+  (req, res, next) => req.body?.link === true ? protect(req, res, next) : next(), google);
+router.post('/refresh', sessions.refresh);
+router.post('/logout', sessions.logout);
+router.post('/me/export', protect, exportMe);
+router.post('/me/delete-request', protect, deleteRequest);
 
 router.post('/register', send, register);
 router.post('/forgot-password', send, forgotPassword);

@@ -28,6 +28,7 @@ module.exports = function authLimits(group, perAccount, perIp) {
       success: false, message: 'Too many requests. Please try again later.',
     });
     if (!allow(group + ':ip:' + req.ip, perIp, now)) return blocked();
+    if (!perAccount) return next();
     const email = req.body?.email;
     if (typeof email !== 'string' || email.length > 254 ||
         !/^[\w.-]+@[\w.-]+\.[\w]+$/.test(email.trim())) {

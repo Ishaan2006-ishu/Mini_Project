@@ -13,17 +13,19 @@ const password = 'synthetic-only';
 
 module.exports = (app, mail) => {
   // Feed requests into Express directly. No listening server or network transport.
-  function request(path, body, { token, ip = '192.0.2.1', method = 'POST' } = {}) {
+  function request(path, body, { token, cookie, origin, ip = '192.0.2.1', method = 'POST' } = {}) {
     const socket = new Socket();
     Object.defineProperty(socket, 'remoteAddress', { value: ip });
     const req = new IncomingMessage(socket);
     req.method = method;
     req.url = '/api/' + path;
     req.body = body;
+    if (origin) req.headers.origin = origin;
+    if (cookie) req.headers.cookie = cookie;
     if (token) req.headers.authorization = 'Bearer ' + token;
     const res = new ServerResponse(req);
     return new Promise((resolve, reject) => {
-      res.end = data => resolve({ status: res.statusCode, data: JSON.parse(data) });
+      res.end = data => resolve({ status: res.statusCode, cookie: res.getHeader('set-cookie'), data: JSON.parse(data) });
       app.handle(req, res, reject);
     });
   }
@@ -62,10 +64,29 @@ module.exports = (app, mail) => {
     t.mock.method(Otp.collection, 'findOneAndDelete', remove);
     t.mock.method(Otp.collection, 'deleteOne', remove);
     t.mock.method(User.collection, 'findOne', async q => users.find(u =>
-      q.email ? q.email === u.email : String(q._id) === String(u._id)) || null);
-    t.mock.method(User, 'create', async row => users.push({ ...row, _id: student }));
+      q.email ? q.email === u.email : q.googleSub ? q.googleSub === u.googleSub : String(q._id) === String(u._id)) || null);
+    t.mock.method(User, 'create', async row => {
+      const user = { ...row, _id: student };
+      users.push(user);
+      return user;
+    });
+    function updateUser(q, update) {
+      const user = users.find(u => q.email ? q.email === u.email : String(q._id) === String(u._id));
+      if (!user || (q.refreshFamily && user.refreshFamily !== q.refreshFamily) ||
+          (q.refreshHash && user.refreshHash !== q.refreshHash) ||
+          (q.refreshExpires && !(user.refreshExpires > q.refreshExpires.$gt)) ||
+          (q.deletionRequestedAt === null && user.deletionRequestedAt)) return null;
+      Object.assign(user, update.$set);
+      for (const key of Object.keys(update.$unset || {})) delete user[key];
+      if (update.$inc) user.tokenVersion = (user.tokenVersion || 0) + update.$inc.tokenVersion;
+      return { ...user };
+    }
+    t.mock.method(User.collection, 'findOneAndUpdate', updateUser);
+    t.mock.method(User.collection, 'updateOne', updateUser);
     return { email, post, register, lastCode, slots, users };
   }
+
+  require('./identity.cases')({ fixture, request, student, password });
 
   test('signup creates a hashed account and allows immediate login without mail', async t => {
     const { register, post, users, slots } = fixture(t, 'signup');
@@ -116,12 +137,7 @@ module.exports = (app, mail) => {
     assert.deepEqual(await post('forgot-password'), unknown);
     assert.equal([...slots.values()][0].password, undefined);
     const otp = lastCode();
-    t.mock.method(User.collection, 'findOneAndUpdate', async (q, update) => {
-      assert.equal(q.email, email);
-      user.password = update.$set.password;
-      user.tokenVersion = update.$inc.tokenVersion;
-      return user;
-    });
+
     const reset = () => post('reset-password', { otp, password: 'new-password' });
     assert.equal((await reset()).status, 200);
     assert.equal((await reset()).status, 400);

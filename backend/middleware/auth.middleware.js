@@ -21,6 +21,7 @@ const protect = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    if (decoded.kind && decoded.kind !== 'access') return res.status(401).json({ message: 'Access token required.' });
     // Support old and new token payload formats: { id }, { userId }, { _id }
     const userId = decoded?.id || decoded?.userId || decoded?._id;
 
@@ -49,3 +50,7 @@ const protect = async (req, res, next) => {
 };
 
 module.exports = protect;
+module.exports.requireRole = role => (req, res, next) => {
+  if (req.user?.role !== role) return res.status(403).json({ message: 'Insufficient permissions.' });
+  next();
+};

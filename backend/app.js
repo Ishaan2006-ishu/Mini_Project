@@ -1,6 +1,6 @@
 const express   = require('express');
 const cors      = require('cors');
-const { APP_CONSTANTS } = require('./utils/constants');
+const protect = require('./middleware/auth.middleware');
 
 const app = express();
 app.disable('x-powered-by');
@@ -9,10 +9,10 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-const corsOrigins = APP_CONSTANTS.CORS_ORIGINS;
+const corsOrigins = require('./middleware/browserOrigin').origins;
 app.use(cors({
   origin: corsOrigins,
-  credentials: corsOrigins !== '*',
+  credentials: true,
 }));
 app.use(express.json());
 
@@ -22,6 +22,13 @@ app.use('/api/plans', require('./routes/plan.routes'));
 app.use('/api/companies', require('./routes/company.routes'));
 app.use('/api/payments', require('./routes/payment.routes'));
 app.use('/api/interview',require('./routes/interview.routes'));
+
+app.get('/api/admin/users/:id', protect, protect.requireRole('admin'), async (req, res) => {
+  if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.sendStatus(400);
+  const user = await require('./models/User').findById(req.params.id);
+  if (!user) return res.sendStatus(404);
+  res.json({ id: user.id, role: user.role, deletionRequestedAt: user.deletionRequestedAt || null });
+});
 
 app.get('/', (req, res) =>
   res.json({ message: 'MockMate Pro API ✅' })
