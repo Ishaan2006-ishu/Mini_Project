@@ -72,6 +72,7 @@ const Navbar = () => {
     { to: '/dashboard',     label: 'Dashboard' },
     { to: '/interview-setup',   label: 'New Interview' },
     { to: '/company-prep',  label: 'Company Prep' },
+    { to: '/premium',       label: 'Credits' },
     { to: '/history',       label: 'History' },
   ]
 

@@ -73,12 +73,12 @@ function Profile({ onboarding = false }) {
                   {user?.isPremium ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2.5 py-1 text-xs font-semibold border border-amber-200">
                       <span>⭐</span>
-                      Premium Member
+                      Legacy Premium Member
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 text-gray-700 px-2.5 py-1 text-xs font-semibold border border-gray-200">
                       <span>•</span>
-                      Free Profile
+                      Account Profile
                     </span>
                   )}
                 </div>
@@ -127,14 +127,14 @@ function Profile({ onboarding = false }) {
                   <span className="font-medium text-gray-900 text-right break-all">{user?.email}</span>
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-gray-500">Plan</span>
+                  <span className="text-gray-500">Legacy plan</span>
                   {user?.isPremium ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-xs font-semibold border border-amber-200">
                       ⭐ Premium
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 text-gray-700 px-2 py-0.5 text-xs font-semibold border border-gray-200">
-                      Free
+                      None
                     </span>
                   )}
                 </div>

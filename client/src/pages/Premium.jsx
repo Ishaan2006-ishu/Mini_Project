@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import Wallet from '../components/Wallet'
 import Navbar from '../components/Navbar'
 import toast from 'react-hot-toast'
 import { planAPI, paymentAPI } from '../services/api'
@@ -7,9 +8,10 @@ import { useAuth } from '../context/useAuth'
 import { testCheckoutKey } from '../services/localConfig'
 
 const Premium = () => {
+  const orders = useRef(new Map())
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, updateUser } = useAuth()
+  const { user } = useAuth()
   const { company, role } = location.state || {}
   const [plans, setPlans] = useState([])
   const [loading, setLoading] = useState(true)
@@ -66,7 +68,10 @@ const Premium = () => {
         throw new Error('Failed to load Razorpay checkout script')
       }
 
-      const { data } = await paymentAPI.createOrder({ planId: plan.planId })
+      if (!orders.current.has(plan.version)) orders.current.set(plan.version, crypto.randomUUID())
+      const { data } = await paymentAPI.createOrder({
+        planId: plan.planId, version: plan.version, requestKey: orders.current.get(plan.version),
+      })
       const order = data?.order
       const transactionId = data?.transactionId
 
@@ -103,11 +108,6 @@ const Premium = () => {
             })
 
             if (verifyRes?.data?.success) {
-              // Update user context with premium status
-              if (verifyRes.data?.user) {
-                updateUser(verifyRes.data.user)
-              }
-
               toast.success(`${verifyRes.data.plan.name} purchased successfully! 🎉`)
 
               // Redirect to History to see the successful transaction
@@ -119,6 +119,8 @@ const Premium = () => {
             }
           } catch (verifyErr) {
             toast.error(verifyErr?.response?.data?.message || 'Payment verification failed. Check transaction history.')
+          } finally {
+            setProcessingPlanId('')
           }
         },
         modal: {
@@ -130,6 +132,8 @@ const Premium = () => {
               toast('Payment cancelled')
             } catch {
               toast.error('Cancellation unconfirmed. Check transaction history.')
+            } finally {
+              setProcessingPlanId('')
             }
           },
         },
@@ -141,9 +145,9 @@ const Premium = () => {
         toast.error('Payment failed. Check your transaction history before retrying.')
       })
       razorpay.open()
+      orders.current.delete(plan.version)
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to start payment')
-    } finally {
       setProcessingPlanId('')
     }
   }
@@ -175,10 +179,10 @@ const Premium = () => {
             </div>
             <div>
               <p className="text-sm font-semibold text-indigo-800">
-                You're scheduling: <span className="text-indigo-600">{role}</span> at <span className="text-indigo-600">{company}</span>
+                Selected role: <span className="text-indigo-600">{role}</span> at <span className="text-indigo-600">{company}</span>
               </p>
               <p className="text-xs text-indigo-500 mt-0.5">
-                Upgrade to Premium to unlock this scheduled interview session.
+                Only the sessions listed in each offer are included.
               </p>
             </div>
           </div>
@@ -189,12 +193,13 @@ const Premium = () => {
           <div className="inline-flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
             ⭐ MockMate Premium
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Unlock Your Interview Potential</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">Credits and plans</h1>
           <p className="text-sm text-gray-500 max-w-md mx-auto">
-            Get company-targeted AI questions, schedule mock interviews, and land your dream job faster.
+            Test checkout only. No real payments or automatic renewals.
           </p>
         </div>
 
+        <Wallet />
         {error && (
           <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
@@ -206,7 +211,7 @@ const Premium = () => {
           {loading ? (
             <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">Loading plans...</div>
           ) : plans.length === 0 ? (
-            <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">No premium plans available.</div>
+            <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">No test offers configured.</div>
           ) : plans.map(plan => (
             <div
               key={plan.planId}
@@ -246,7 +251,7 @@ const Premium = () => {
 
               <button
                 onClick={() => handleUpgrade(plan)}
-                disabled={processingPlanId === plan.planId}
+                disabled={Boolean(processingPlanId)}
                 className={`w-full py-2.5 rounded-xl text-sm font-bold transition-colors
                   disabled:opacity-60 disabled:cursor-not-allowed
                   ${plan.highlight
@@ -259,12 +264,7 @@ const Premium = () => {
           ))}
         </div>
 
-        {/* Trust badges */}
-        <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-gray-400">
-          {['🔒 Secure payments via Razorpay', '↩️ 7-day money-back guarantee', '⚡ Instant activation', '🎯 Cancel anytime'].map(t => (
-            <span key={t}>{t}</span>
-          ))}
-        </div>
+
       </div>
     </div>
   )

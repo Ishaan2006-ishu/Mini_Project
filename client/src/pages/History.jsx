@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { sessionAPI, paymentAPI } from '../services/api'
+import { useAuth } from '../context/useAuth'
 import Navbar from '../components/Navbar'
 import toast from 'react-hot-toast'
 import Loader from '../components/Loader'
 
 const History = () => {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [sessions, setSessions] = useState([])
@@ -168,7 +170,21 @@ const History = () => {
         {/* Transactions Tab */}
         {activeTab === 'transactions' && (
           <>
-            <div className="mb-5 flex justify-end">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <button className="text-sm text-indigo-700" onClick={() => navigate('/premium')}>View credit balance and plans</button>
+              {user?.role === 'admin' && <form onSubmit={async event => {
+                event.preventDefault()
+                const id = event.currentTarget.elements.transaction.value.trim()
+                if (!/^[a-f0-9]{24}$/i.test(id)) return toast.error('Enter a transaction ID')
+                try {
+                  const { data } = await paymentAPI.reconcile(id)
+                  toast.success('Provider status: ' + data.outcome)
+                  await fetchTransactions()
+                } catch { toast.error('Unable to reconcile this payment.') }
+              }}>
+                <input className="border rounded p-2" name="transaction" aria-label="Transaction ID" placeholder="Transaction ID" required />
+                <button className="ml-2 text-sm text-indigo-700">Recheck provider</button>
+              </form>}
               <button
                 onClick={handleRefreshTransactions}
                 disabled={refreshing}
@@ -195,17 +211,17 @@ const History = () => {
                         <div className="flex items-center gap-2 mb-2">
                           <h3 className="font-semibold text-gray-900">{t.planName}</h3>
                           <span className={`badge capitalize text-xs font-medium px-2 py-0.5 rounded-full ${getStatusColor(t.status)}`}>
-                            {t.status}
+                            {t.status}{t.reviewRequired && " - support review needed"}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-sm text-gray-600">
                           <div>
                             <p className="text-xs text-gray-500 mb-0.5">Transaction ID</p>
-                            <p className="font-mono text-xs font-semibold">{t.razorpayPaymentId || 'Pending'}</p>
+                            <p className="font-mono text-xs font-semibold">{t._id}</p>
                           </div>
                           <div>
                             <p className="text-xs text-gray-500 mb-0.5">Amount</p>
-                            <p className="font-semibold">{t.planPrice}</p>
+                            <p className="font-semibold">{t.planPrice || (t.amount / 100).toFixed(2) + " " + t.currency}</p>
                           </div>
                           <div>
                             <p className="text-xs text-gray-500 mb-0.5">Plan Period</p>
@@ -219,7 +235,9 @@ const History = () => {
                         <div className="mt-2 pt-2 border-t border-gray-200">
                           <p className="text-xs text-gray-500">Order ID: <span className="font-mono text-gray-700">{t.razorpayOrderId}</span></p>
                           
-                          {/* Action Buttons */}
+                          {t.razorpayPaymentId && <p className="text-xs text-gray-500">Payment ID {t.razorpayPaymentId}</p>}
+                          {t.reviewRequired && <p className="text-sm text-amber-700">Share the transaction ID with support before retrying.</p>}
+
                           {t.status === 'pending' && (
                             <div className="mt-3 flex gap-2">
                               <button
@@ -252,9 +270,9 @@ const History = () => {
                         </div>
                       </div>
                       <div className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-lg ${
-                        t.status === 'success' ? 'bg-green-100' : t.status === 'failed' ? 'bg-red-100' : 'bg-yellow-100'
+                        ['success', 'refunded'].includes(t.status) ? 'bg-green-100' : ['failed', 'expired', 'cancelled'].includes(t.status) ? 'bg-red-100' : 'bg-yellow-100'
                       }`}>
-                        {t.status === 'success' ? '✓' : t.status === 'failed' ? '✕' : '⏳'}
+                        {['success', 'refunded'].includes(t.status) ? '✓' : ['failed', 'cancelled', 'expired'].includes(t.status) ? '✕' : '⏳'}
                       </div>
                     </div>
                   </div>

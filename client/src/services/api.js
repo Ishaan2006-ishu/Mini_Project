@@ -37,8 +37,13 @@ export const sessionAPI = {
   submitSession: (id, answers, revision) => api.post(`/sessions/${id}/submit`, { answers, revision }, { timeout: 15000 }),
 }
 
+export const walletAPI = {
+  get: () => api.get('/wallet'),
+  ledger: params => api.get('/wallet/ledger', { params }),
+};
+
 export const planAPI = {
-  getPlans: () => api.get('/plans'),
+  getPlans: () => api.get('/billing/plans'),
 }
 
 export const companyAPI = {
@@ -46,9 +51,10 @@ export const companyAPI = {
 }
 
 export const paymentAPI = {
-  createOrder: (data) => api.post('/payments/create-order', data),
-  verifyPayment: (data) => api.post('/payments/verify', data),
-  getTransactionHistory: () => api.get('/payments/transaction-history'),
+  createOrder: (data) => api.post('/billing/orders', data),
+  verifyPayment: (data) => api.post('/billing/verify', data),
+  getTransactionHistory: () => api.get('/billing/transactions'),
+  reconcile: id => api.post('/admin/payments/' + id + '/reconcile'),
   cancelTransaction: (transactionId) => api.post(`/payments/cancel-transaction/${transactionId}`),
 }
 

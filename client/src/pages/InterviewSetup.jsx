@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import useQuote from '../components/useQuote'
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { interviewAPI, sessionAPI } from '../services/api';
@@ -43,7 +44,6 @@ const InterviewSetup = () => {
   const [role, setRole]         = useState('');
   const [level, setLevel]       = useState('');
   const [loading, setLoading]   = useState(true);
-  const startRequest = useRef(null);
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
@@ -53,15 +53,13 @@ const InterviewSetup = () => {
       .finally(() => setLoading(false));
   }, []);
 
+  const quote = useQuote('technical')
   const handleStart = async () => {
     if (!role)  return toast.error('Please select a role');
     if (!level) return toast.error('Please select your experience level');
-    if (startRequest.current?.role !== role || startRequest.current?.level !== level) {
-      startRequest.current = { role, level, requestKey: crypto.randomUUID() };
-    }
     setStarting(true);
     try {
-      const { data } = await interviewAPI.start(startRequest.current);
+      const { data } = await interviewAPI.start({ role, level, ...quote.request([role, level]) });
       if (!data?.success) throw new Error(data?.message || 'Failed to start interview');
       navigate('/live-interview/' + data.session.id);
     } catch (err) {
@@ -188,9 +186,13 @@ const InterviewSetup = () => {
         </div>
 
         {/* Start Button */}
+        <p className="mb-3 text-sm text-gray-600" aria-live="polite">
+          {quote.message}{' '}
+          <button type="button" disabled={starting} onClick={quote.refresh} className="text-indigo-700">Refresh cost</button>
+        </p>
         <button
           onClick={handleStart}
-          disabled={!role || !level || starting}
+          disabled={!quote.ready || !role || !level || starting}
           className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-base transition-all shadow-lg shadow-indigo-600/20"
         >
           {starting ? (

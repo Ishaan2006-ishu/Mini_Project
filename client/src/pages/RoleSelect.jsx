@@ -1,3 +1,4 @@
+import useQuote from '../components/useQuote'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { sessionAPI } from '../services/api'
@@ -44,11 +45,13 @@ const RoleSelect = () => {
       .finally(() => setLoading(false))
   }, [])
 
+  const quote = useQuote('mcq')
   const handleStart = async () => {
     if (!role) { toast.error('Please select a job role'); return }
     setStart(true)
     try {
       const res = await sessionAPI.startSession({
+        ...quote.request([role, diff, count]),
         role,
         difficulty: diff,
         count: count,
@@ -129,7 +132,11 @@ const RoleSelect = () => {
           </div>
         )}
 
-        <button onClick={handleStart} disabled={!role || starting} className="btn-primary">
+        <p className="mb-3 text-sm text-gray-600" aria-live="polite">
+          {quote.message}{' '}
+          <button type="button" disabled={starting} onClick={quote.refresh} className="text-indigo-700">Refresh cost</button>
+        </p>
+        <button onClick={handleStart} disabled={!quote.ready || !role || starting} className="btn-primary">
           {starting
             ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Generating questions...</>
             : 'Start Interview →'

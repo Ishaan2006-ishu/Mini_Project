@@ -19,7 +19,7 @@ const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
   'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
-  'context/AuthContext', 'pages/LiveInterview', 'pages/Register', 'pages/Premium']) {
+  'context/AuthContext', 'pages/LiveInterview', 'pages/Register', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
   const url = new URL('../src/' + name + '.jsx', import.meta.url)
   const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
     { jsx: { runtime: 'automatic' } })
@@ -28,7 +28,7 @@ for (const name of ['components/Navbar', 'components/Loader', 'components/Protec
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === '../services/api') {
-      return { shortCircuit: true, url: 'data:text/javascript,export const sessionAPI={},authAPI={},interviewAPI={},planAPI={},paymentAPI={}' }
+      return { shortCircuit: true, url: 'data:text/javascript,export const sessionAPI={},authAPI={},interviewAPI={},planAPI={},paymentAPI={},walletAPI={}' }
     }
     if (specifier.startsWith('.') && !specifier.endsWith('.jsx')) {
       const url = new URL(specifier, context.parentURL)
@@ -47,6 +47,7 @@ const { default: Feedback } = await import('../src/pages/Feedback.jsx')
 const { default: Report } = await import('../src/components/InterviewReport.jsx')
 const { default: Answer } = await import('../src/components/InterviewAnswer.jsx')
 const { default: Live } = await import('../src/pages/LiveInterview.jsx')
+const { default: Practice } = await import('../src/pages/PracticeSelect.jsx')
 const { default: Premium } = await import('../src/pages/Premium.jsx')
 const { default: Profile } = await import('../src/pages/Profile.jsx')
 const { default: GoogleButton } = await import('../src/components/GoogleButton.jsx')
@@ -54,7 +55,7 @@ const { default: Login } = await import('../src/pages/Login.jsx')
 const { default: Register } = await import('../src/pages/Register.jsx')
 const { AuthProvider } = await import('../src/context/AuthContext.jsx')
 const { useMcqAttempt } = await import('../src/pages/useMcqAttempt.js')
-const { sessionAPI, authAPI, interviewAPI, planAPI, paymentAPI } = await import('../services/api')
+const { sessionAPI, authAPI, interviewAPI, planAPI, walletAPI, paymentAPI } = await import('../services/api')
 hooks.deregister()
 
 const page = (child, auth = { user: { name: 'Fixture' } }, entry = '/') =>
@@ -127,7 +128,7 @@ async function mount(t, child, entry = '/') {
     await act(async () => root.unmount())
     dom.window.close()
     for (const key of ['window', 'document', 'localStorage', 'IS_REACT_ACT_ENVIRONMENT']) delete globalThis[key]
-    for (const api of [sessionAPI, authAPI, interviewAPI, planAPI, paymentAPI]) {
+    for (const api of [sessionAPI, authAPI, interviewAPI, planAPI, walletAPI, paymentAPI]) {
       for (const key of Object.keys(api)) delete api[key]
     }
   })
@@ -135,12 +136,37 @@ async function mount(t, child, entry = '/') {
   return host
 }
 
+test('activity quote blocks insufficient credit, refreshes and binds retries', async t => {
+  sessionAPI.getRoles = async () => ({ data: { roles: ['Engineer'] } })
+  sessionAPI.getConfig = async () => ({ data: { config: {} } })
+  sessionAPI.startSession = t.mock.fn(async () => { throw Error('offline') })
+  let available = 4
+  walletAPI.get = async () => ({ data: { wallet: { enabled: true, available, quotes: { mcq: { amount: 5, version: 'v1' } } } } })
+  const host = await mount(t, h(Auth.Provider, { value: { user: { name: 'Student' } } }, h(Practice)))
+  const button = label => [...host.querySelectorAll('button')].find(b => b.textContent.includes(label))
+  await act(async () => button('Engineer').click())
+  assert.ok(button('Start Practice').disabled)
+  available = 5
+  await act(async () => button('Refresh cost').click())
+  assert.match(host.textContent, /5 credits/)
+  for (let i = 0; i < 2; i++) await act(async () => button('Start Practice').click())
+  const [first, second] = sessionAPI.startSession.mock.calls.map(call => call.arguments[0])
+  assert.equal(first.quoteVersion, 'v1')
+  assert.ok(first.requestKey)
+  assert.equal(first.requestKey, second.requestKey)
+})
+
 test('checkout opens the stub only for the matching test account', async t => {
-  const plan = { name: 'Fixture', planId: 'fixture', features: [], cta: 'Select fixture' }
+  walletAPI.get = async () => ({ data: { wallet: { enabled: true, available: 13, reserved: 5, plans: [] } } })
+  walletAPI.ledger = async () => ({ data: { entries: [{ _id: 'item', type: 'reserve', available: 13, availableDelta: -5, reservedDelta: 5, createdAt: new Date() }], more: false } })
+  const plan = { version: 'fixture-price', name: 'Fixture', planId: 'fixture', features: [], cta: 'Select fixture' }
   planAPI.getPlans = async () => ({ data: { plans: [plan] } })
   let keyId = 'rzp_test_different'
-  paymentAPI.createOrder = async () => ({ data: { keyId, order: { id: 'fixture' }, plan } })
+  paymentAPI.createOrder = t.mock.fn(async () => ({ data: { keyId, order: { id: 'fixture' }, plan } }))
   const host = await mount(t, h(Auth.Provider, { value: { user: { name: 'Student' } } }, h(Premium)))
+  assert.match(host.textContent, /13Available credits/)
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Show credit history').click())
+  assert.match(host.textContent, /Available -5/)
   const open = t.mock.fn()
   window.Razorpay = class {
     constructor(options) { this.open = () => open(options) }
@@ -152,6 +178,10 @@ test('checkout opens the stub only for the matching test account', async t => {
   keyId = 'rzp_test_fixture'
   await act(async () => select())
   assert.equal(open.mock.callCount(), 1)
+  const [first, second] = paymentAPI.createOrder.mock.calls.map(call => call.arguments[0])
+  assert.equal(first.version, plan.version)
+  assert.ok(first.requestKey)
+  assert.deepEqual(first, second)
   assert.equal(open.mock.calls[0].arguments[0].prefill.name, 'Student')
 })
 
