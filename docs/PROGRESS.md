@@ -26,7 +26,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 | ID | Status | Notes |
 | --- | --- | --- |
 | M0 | Completed and integrated locally on develop-v1 | M0-01 through M0-07 approved. Public release remains blocked. See RELEASE_BLOCKERS.md. |
-| M1 | Planned | Identity and credits. |
+| M1 | M1-01 and M1-02 awaiting owner review | Identity, onboarding and account privacy implemented locally. Credits and billing remain pending. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
 | M4 | Planned | Company Prep and Practice Zone. |
@@ -163,3 +163,13 @@ After owner approval, develop-v1 fast-forwarded from 009c70e to d06ead2 on featu
 ## Direct signup ? owner change after M0
 
 On fix/direct-signup from 71044c7, the owner superseded registration verification. The auth controller and routes now create the user immediately. Register redirects to Login. Removed the verification page, route and API helpers. Password recovery still requires email proof. Signup does not establish email ownership. Updated DEVELOPMENT.md and both auth regression suites. Backend 69/69, client 17/17, strict lint and build passed. Both local roots returned 200. No shared registration or real mail test. Local commit for owner review, no integration or push. M1 remains paused.
+
+## M1-01 and M1-02 · 23 December 2026 · Awaiting owner review
+
+Branch feature/m1-identity-profile includes the owner's direct signup commit a131d19 on top of develop-v1 at 71044c7. No registration code, mandatory email verification or signup mail. Reset codes remain required for recovery. The original M0 local-storage and pending identity notes above are historical.
+
+- a676e90 covers User, Express auth and admin boundaries, account, session and Google services, environment examples, dependencies and offline backend tests. One active seven-day refresh family per account, 15-minute access tokens, replay revocation, subject-based Google sign-in and explicit same-email password-confirmed linking. Export and pending deletion are owner scoped. No deletion job.
+- 9d9f5cd covers the API client, memory-only auth context, Login, Navbar, profile and onboarding routes, Google sign-in, admin status, privacy controls and React tests. Existing accounts default to student. A fresh sign-in may be necessary.
+- Final checks passed. npm.cmd --prefix backend test ran 77 cases and npm.cmd --prefix client test ran 21. No failures or skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed. Existing native-addon permission warning and a Vite timing diagnostic were observed.
+- Review git diff develop-v1...HEAD and follow DEVELOPMENT.md with isolated fixtures. Google client IDs were absent from local files. Google activation requires the client IDs, trusted origin and verified unique indexes. Live Google, cookie behavior across real browsers, database races, email delivery, admin provisioning and actual deletion handling remain unverified. No shared data tests, index changes, migration, merge, push or deployment.
+- Await approval before integration. M1-03 wallet and ledger is next and has not started. Existing release gates remain in RELEASE_BLOCKERS.md.

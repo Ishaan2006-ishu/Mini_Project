@@ -62,9 +62,9 @@ Importing backend/app.js or backend/server.js opens no connection or listener. L
 
 Authenticated GET requests to /api/sessions/roles, /api/sessions/config, /api/companies and /api/plans can insert missing defaults. See backend/controllers/session.controller.js, company.controller.js and plan.controller.js. This behavior remains in normal development for compatibility. Avoid these requests on shared data. Registration writes a user directly. Password recovery may send mail, session generation can call paid AI and checkout can create provider orders. Use the offline tests for routine validation.
 
-## Authentication baseline (M0-03)
+## Authentication, onboarding and privacy (M1-01 and M1-02)
 
-Use the existing auth routes and keep OTP_LENGTH=6 and OTP_EXPIRY_SECONDS=600 for the current six-digit UI and countdown. The default OTP_MAX_ATTEMPTS is 5. The API checks expiry on use independently of TTL cleanup. The existing JWT_SECRET also keys domain-separated OTP hashes. Rotating it invalidates active tokens and challenges. No new secret or database index is required.
+Keep OTP_LENGTH=6 and OTP_EXPIRY_SECONDS=600 for password recovery. The default OTP_MAX_ATTEMPTS is 5. The API checks expiry on use independently of TTL cleanup. The existing JWT_SECRET also keys domain-separated OTP hashes. Rotating it invalidates active tokens and challenges.
 
 Registration creates a password-hashed account immediately (201) without email verification. Treat addresses as unverified for identity linking. Pending registration codes cannot be redeemed. Only password recovery uses a single-use email code.
 
@@ -73,10 +73,27 @@ Registration creates a password-hashed account immediately (201) without email v
 | Register and forgot-password combined | 5 | 30 |
 | Reset password | 10 | 60 |
 | Login | 10 | 60 |
+| Google sign-in and linking | N/A | 30 |
 
 Excess requests return 429. The bounded counters are per process and reset on restart. Verify proxy topology before deployment because Express may see the proxy address. Use shared enforcement before scaling to multiple API instances. Password recovery uses the same normal response for known and unknown emails. Delivery timing and provider failures can still differ. Existing registration conflicts still return 409.
 
-Existing bcrypt accounts and legacy signed token ID formats remain supported. Password reset increments the account token version and invalidates earlier tokens. New passwords require six or more characters and at most 72 UTF-8 bytes. No migration is required. Refresh cookies, account linking and admin roles remain M1 work.
+Existing bcrypt accounts and legacy signed token ID formats remain supported. New passwords require six or more characters and at most 72 UTF-8 bytes. Existing users default to student with optional onboarding. The browser removes the old local-storage entries. Sign in again after updating.
+
+### Session and provider settings
+
+- The current API retains /api/auth. Access tokens live in memory for 15 minutes. One seven-day refresh family per account is stored as a digest, family ID and expiry on User. Refresh replaces the digest conditionally. Replay revokes that family. Login on another device, reset and logout invalidate previous access. No background cleanup runs. Expiry is enforced on use.
+- Set CORS_ORIGIN to explicit trusted frontend origins separated by commas. Use localhost consistently on both local ports. Wildcard configuration falls back to localhost:3000 in development and denies browser origins in production. Refresh/logout require a trusted Origin. Production requires HTTPS and NODE_ENV=production for Secure HttpOnly cookies. Prefer same-site hosting. Only use REFRESH_CROSS_SITE=true for an approved cross-site HTTPS deployment. Browser policies may still block third-party cookies.
+- Google is optional. Configure GOOGLE_CLIENT_ID on the API and the matching public VITE_GOOGLE_CLIENT_ID on the frontend. Register the exact frontend origin with Google Identity Services. Never provide a client secret to Vite. Restart after configuration changes.
+- For Google only, an authorized database owner must first verify the existing unique email index and provision a unique sparse ascending index on users.googleSub in an isolated database after duplicate review. No index is created by this feature. Google is unavailable without its subject index. Password signup needs neither Google nor email credentials.
+- The server checks Google ID tokens using google-auth-library. Returning users are identified by subject. If an existing password account matches only by email, sign in with its password and explicitly link the same Google email from Profile with password confirmation.
+
+### Manual acceptance using disposable data
+
+1. Register and sign in without requesting a code. Skip onboarding, then edit Profile and reload. Verify optional fields can be cleared. Repeat with an existing bcrypt fixture.
+2. Confirm reload restores the session and logout removes access. In isolation check cookie rotation, replay, two tabs, expired cookies, foreign origins and reset revocation. Do not log credentials.
+3. With approved Google fixtures, check a new sign-in, refused silent linking, a wrong password, wrong email, successful linking and subsequent sign-in.
+4. Compare JSON downloads from two fixture accounts. Check that only the signed-in user's profile, sessions and transaction summaries appear. No active answer keys, credential material or payment signatures should be included.
+5. Cancel, then confirm a deletion request. Reload and check the same pending timestamp. This records a request only. No automated erasure is authorized. An existing admin fixture can look up account ID, role and pending date in Profile through GET /api/admin/users/:id. Students must receive 403. No role promotion endpoint exists.
 
 Run the complete network-denied backend suite for review. It exercises Express routes with synthetic requests, mocked delivery and isolated storage. MongoDB concurrency and real mail delivery still require separate isolated validation before release.
 

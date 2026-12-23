@@ -106,7 +106,7 @@ owner; admin uses separate permission guards.
 
 | Module | Target endpoints (relative to /api/v1) |
 | --- | --- |
-| R01 Auth/profile | POST /auth/register, /verify-otp, /resend-otp, /login, /google, /refresh, /logout, /forgot-password, /reset-password; GET/PATCH /me; POST /me/export, /me/delete-request. |
+| R01 Auth/profile | Under /auth use POST /register, /login, /google, /refresh, /logout, /forgot-password, /reset-password. Use GET/PATCH /me and POST /me/export, /me/delete-request under the same prefix. Registration creates an account directly. Only password recovery uses an email challenge. |
 | R02 Resume | POST /resumes; GET /resumes, /resumes/:id; PATCH/DELETE /resumes/:id; POST /resumes/:id/analyze. |
 | R03/R05 Sessions | POST /sessions (kind/mode, config); GET /sessions, /sessions/:id; POST /sessions/:id/turns, /answers, /pause, /resume, /finish, /cancel; GET /sessions/:id/report. |
 | R04 Company | GET /companies, /companies/:slug, /roles, /topics, /interview-config; POST/PATCH /goals. |
@@ -224,7 +224,7 @@ payment modes. Choose hosting vendors after budget/reliability validation.
 | Launch/rollback | Snapshot and restore test before migration; deploy backward-compatible server then client; feature flags for paid/beta modes; rollback application and forward-repair data, never blindly reverse paid ledger. |
 
 Test matrix (must pass)
-Auth OTP/Google linking and old accounts; owner isolation; answer-key leakage;
+Direct registration, recovery codes, Google linking and old accounts; owner isolation; answer-key leakage;
 double-start/submit; stale turns/refresh; mic denial; provider timeout/refund; payment replay,
 amount/owner mismatch; resume delete/scan; judge isolation; admin RBAC; responsive UI and
 export. Unit tests verify scoring and credits; integration tests use replica-set transactions; E2E

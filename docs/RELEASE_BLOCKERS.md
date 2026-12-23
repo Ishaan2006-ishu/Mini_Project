@@ -25,7 +25,7 @@ Checked items describe offline evidence only. An unchecked item requires separat
 - [ ] Validate OTP races, MCQ deadline and revision races, interview claim recovery and payment transaction rollback on disposable MongoDB infrastructure with appropriate replica-set support. Include competing writes and ambiguous acknowledgements.
 - [ ] Verify Razorpay test-mode interoperability, browser checkout, late capture, reconciliation, replay and entitlement consistency. Keep live charging disabled. Confirm pricing and legacy entitlement policy with the owner.
 - [ ] Run real-browser auth, expiry, refresh, two-tab submission, lost-network recovery, microphone denial and history checks. Verify Resend and AI timeouts, output validation, budget limits and delivery using approved isolated providers.
-- [ ] Complete M1 identity controls including token storage and revocation, role boundaries and proxy-aware limits. Validate production CORS, TLS, privacy, retention and logging. Review historical credential exposure privately and rotate any confirmed secrets.
+- [ ] Verify M1 token rotation and revocation, Google subject uniqueness, linking and role boundaries with real browser and disposable database fixtures. Confirm proxy-aware limits, production CORS, TLS, privacy, retention, account export and deletion handling. Review historical credential exposure privately and rotate any confirmed secrets.
 - [ ] Restore staging and environment isolation before public release. Verify backup restoration, migration dry runs, startup index and catalogue effects, rollback, monitoring, incident response and the PRD load and release gates.
 
 ## Dependency follow-up

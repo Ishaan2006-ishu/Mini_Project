@@ -50,7 +50,7 @@ product features informed scope; they are not hands-on competitor test results.
 | R10 Admin & operations | Catalogue, users, usage, payments and moderation. |
 
 The three primary journeys
-- New student: register/verify → complete profile and goal → claim starter credits
+- New student: register and sign in → complete profile and goal → claim starter credits
   automatically → baseline practice → view feedback → select next task.
 - Upcoming interview: choose company/JD → attach selected resume or skip → configure
   round → complete interview → view report → practise weak topics → retake.
@@ -62,11 +62,13 @@ Lab, AI Coach, My Performance, Credits and Profile. Admin routes are separate an
 
 ## 3. Accounts and credit system
 ### R01 — Authentication and onboarding
-Retain registration, email OTP, login and password reset; add Google sign-in with explicit
+Owner decision for Release 1.0: register directly with email and password. Only password
+recovery uses an emailed code. Add Google sign-in with explicit
 verified account linking. Collect display name, optional college and graduation year, skills, target
 role/company and preparation date; resume is optional. Allow editing, logout, data
 export/deletion request and clear privacy controls. Student/admin are distinct roles.
-Acceptance: Valid email verification or verified Google identity permits sign-in. Duplicate
+Acceptance: Valid email/password or a verified Google identity permits sign-in. An email
+address entered during registration is never proof of ownership for linking. Duplicate
 accounts are handled safely. Expired OTPs fail, abuse is limited, unauthorized users cannot
 access protected resources, and a student can skip optional fields. Existing users keep their
 accounts.

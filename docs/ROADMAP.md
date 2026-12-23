@@ -17,7 +17,7 @@ Before modifying app behavior, finish an evidence-based comparison with the curr
 
 ## M1: Identity and credits (R01, R09 foundation)
 Depends on M0.
-- M1-01: Profile, onboarding, Google sign-in and verified linking, OTP/login/reset/refresh/logout, student/admin role boundaries.
+- M1-01: Direct password signup and login without registration OTP, password reset codes, Google sign-in and verified linking, refresh/logout, student/admin role boundaries, profile and onboarding.
 - M1-02: Data export/deletion workflow and owner-safe profile endpoints; preserve accounts.
 - M1-03: Wallet, immutable ledger, starter award, idempotent reservations, settlement/release and concurrency tests; transactions with replica-set support.
 - M1-04: Billing catalogue, sandbox orders, verification/webhook replay protection, entitlement lifecycle/history; legacy premium migration policy remains owner approval-gated.

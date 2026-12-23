@@ -4,12 +4,12 @@ MockMate Pro is a full-stack web application designed to help students prepare f
 
 ## Features
 
-- **User Authentication:** Registration, login, email OTP verification, and protected routes.
+- **User Authentication:** Direct email/password registration and login, optional Google sign-in and protected routes.
 - **AI Mock Interviews:** Interactive interview questions, follow-up questions based on candidate responses, and AI-generated feedback.
 - **MCQ Practice:** AI-generated multiple-choice questions and automatic answer evaluation.
 - **Interview History:** Store and review previous practice sessions and results.
 - **Premium Payments:** Razorpay integration for order creation and payment verification.
-- **Email Verification:** Resend API integration for OTP delivery.
+- **Password recovery:** Resend delivers single-use reset codes. Registration does not require email delivery.
 
 ## Tech Stack
 
@@ -85,7 +85,7 @@ Use the local URL printed by Vite to open the application.
 ## Important Notes
 
 - AI responses depend on the configured OpenRouter model and API availability.
-- Email OTP and payment functionality require valid service credentials.
+- Password recovery, Google sign-in and test payments require service configuration. See [development instructions](docs/DEVELOPMENT.md).
 - Configure the frontend API base URL to point to the running backend.
 
 ## Project Purpose
