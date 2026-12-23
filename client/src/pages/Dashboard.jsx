@@ -183,6 +183,12 @@ const Dashboard = () => {
           ))}
         </div>
 
+        <button onClick={() => navigate('/resumes')}
+          className="mb-6 w-full text-left rounded-2xl border border-indigo-100 bg-white p-5 hover:border-indigo-400">
+          <span className="font-bold text-indigo-700">Resume Studio &rarr;</span>
+          <span className="mt-1 block text-sm text-gray-600">Review your resume, compare a job description and select an interview version.</span>
+        </button>
+
         <div className="relative bg-indigo-600 rounded-2xl p-5 mb-6 overflow-hidden shadow-lg">
           <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/5 pointer-events-none" />
           <div className="absolute right-10 bottom-0 w-24 h-24 rounded-full bg-white/5 pointer-events-none" />

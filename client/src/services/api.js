@@ -37,6 +37,20 @@ export const sessionAPI = {
   submitSession: (id, answers, revision) => api.post(`/sessions/${id}/submit`, { answers, revision }, { timeout: 15000 }),
 }
 
+export const resumeAPI = {
+  list: () => api.get('/resumes'),
+  get: id => api.get('/resumes/' + id),
+  download: id => api.get('/resumes/' + id + '?download=1', { responseType: 'blob' }),
+  upload: (file, retain) => api.post('/resumes', file, { timeout: 60000, headers: {
+    'Content-Type': file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' :
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'X-Resume-Name': encodeURIComponent(file.name), 'X-Retain-Original': String(retain),
+  } }),
+  edit: (id, data) => api.patch('/resumes/' + id, data),
+  remove: (id, revision) => api.delete('/resumes/' + id, { data: { revision } }),
+  analyze: (id, data) => api.post('/resumes/' + id + '/analyze', data, { timeout: 45000 }),
+}
+
 export const walletAPI = {
   get: () => api.get('/wallet'),
   ledger: params => api.get('/wallet/ledger', { params }),

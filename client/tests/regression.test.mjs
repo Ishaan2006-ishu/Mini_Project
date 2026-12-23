@@ -19,7 +19,7 @@ const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
   'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
-  'context/AuthContext', 'pages/LiveInterview', 'pages/Register', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
+  'context/AuthContext', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
   const url = new URL('../src/' + name + '.jsx', import.meta.url)
   const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
     { jsx: { runtime: 'automatic' } })
@@ -28,7 +28,7 @@ for (const name of ['components/Navbar', 'components/Loader', 'components/Protec
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === '../services/api') {
-      return { shortCircuit: true, url: 'data:text/javascript,export const sessionAPI={},authAPI={},interviewAPI={},planAPI={},paymentAPI={},walletAPI={}' }
+      return { shortCircuit: true, url: 'data:text/javascript,export const sessionAPI={},authAPI={},interviewAPI={},planAPI={},resumeAPI={},paymentAPI={},walletAPI={}' }
     }
     if (specifier.startsWith('.') && !specifier.endsWith('.jsx')) {
       const url = new URL(specifier, context.parentURL)
@@ -47,6 +47,7 @@ const { default: Feedback } = await import('../src/pages/Feedback.jsx')
 const { default: Report } = await import('../src/components/InterviewReport.jsx')
 const { default: Answer } = await import('../src/components/InterviewAnswer.jsx')
 const { default: Live } = await import('../src/pages/LiveInterview.jsx')
+const { default: Studio } = await import('../src/pages/ResumeStudio.jsx')
 const { default: Practice } = await import('../src/pages/PracticeSelect.jsx')
 const { default: Premium } = await import('../src/pages/Premium.jsx')
 const { default: Profile } = await import('../src/pages/Profile.jsx')
@@ -55,7 +56,7 @@ const { default: Login } = await import('../src/pages/Login.jsx')
 const { default: Register } = await import('../src/pages/Register.jsx')
 const { AuthProvider } = await import('../src/context/AuthContext.jsx')
 const { useMcqAttempt } = await import('../src/pages/useMcqAttempt.js')
-const { sessionAPI, authAPI, interviewAPI, planAPI, walletAPI, paymentAPI } = await import('../services/api')
+const { sessionAPI, authAPI, interviewAPI, planAPI, resumeAPI, walletAPI, paymentAPI } = await import('../services/api')
 hooks.deregister()
 
 const page = (child, auth = { user: { name: 'Fixture' } }, entry = '/') =>
@@ -128,13 +129,66 @@ async function mount(t, child, entry = '/') {
     await act(async () => root.unmount())
     dom.window.close()
     for (const key of ['window', 'document', 'localStorage', 'IS_REACT_ACT_ENVIRONMENT']) delete globalThis[key]
-    for (const api of [sessionAPI, authAPI, interviewAPI, planAPI, walletAPI, paymentAPI]) {
+    for (const api of [sessionAPI, authAPI, interviewAPI, planAPI, resumeAPI, walletAPI, paymentAPI]) {
       for (const key of Object.keys(api)) delete api[key]
     }
   })
   await act(async () => root.render(h(MemoryRouter, { initialEntries: [entry] }, child)))
   return host
 }
+
+test('resume studio disables uploads without private storage and scanner', async t => {
+  resumeAPI.list = async () => ({ data: { uploads: false, versions: [] } })
+  walletAPI.get = async () => ({ data: { wallet: { enabled: false } } })
+  const host = await mount(t, h(Auth.Provider, { value: { user: { name: 'Student' } } }, h(Studio)))
+  assert.match(host.textContent, /Uploads are disabled/)
+  assert.equal(host.querySelector('input[type=file]'), null)
+})
+
+test('resume studio reviews a manual correction, selects, quotes, compares and deletes', async t => {
+  const fields = { text: '', skills: '', projects: '', experience: '', education: '' }
+  let resume = { id: 'abc', revision: 1, fields, name: 'fixture.pdf', quality: { readable: false, missing: ['skills'] } }
+  resumeAPI.list = async () => ({ data: { versions: [{ _id: resume.id, name: resume.name }], ai: true, uploads: true } })
+  resumeAPI.get = async () => ({ data: { resume } })
+  resumeAPI.edit = async (id, patch) => {
+    if (patch.fields) resume = { ...resume, fields: patch.fields, revision: 2, quality: { readable: true, missing: [] } }
+    return { data: { resume } }
+  }
+  resumeAPI.analyze = t.mock.fn(async () => ({ data: { resume: { ...resume, analysis: {
+    compared: true, compatibility: 71, rationale: '<script>test</script>', strengths: ['Project evidence'],
+  } } } }))
+  resumeAPI.remove = t.mock.fn(async () => ({}))
+  walletAPI.get = async () => ({ data: { wallet: { enabled: true, available: 10, quotes: { resume: { amount: 10, version: 'v2' } } } } })
+  const host = await mount(t, h(Auth.Provider, { value: { user: { name: 'Student' } } }, h(Studio)))
+  const button = label => [...host.querySelectorAll('button')].find(b => b.textContent.includes(label))
+  const change = async (index, value) => {
+    const input = host.querySelectorAll('textarea')[index]
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(input, value)
+      input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    })
+  }
+  assert.ok(button('Analyze resume').disabled)
+  assert.match(host.textContent, /paste the text manually/)
+  await change(0, 'Synthetic resume JavaScript student')
+  await act(async () => button('Save changes').click())
+  await act(async () => button('Select for interviews').click())
+  assert.match(host.textContent, /Interview selection/)
+  await change(5, 'React job')
+  await act(async () => button('Compare with job').click())
+  const payload = resumeAPI.analyze.mock.calls[0].arguments[1]
+  assert.equal(payload.quoteVersion, 'v2')
+  assert.equal(payload.jobDescription, 'React job')
+  assert.equal(payload.revision, 2)
+  assert.ok(payload.requestKey)
+  assert.match(host.textContent, /71% estimated match/)
+  assert.match(host.textContent, /cannot predict ATS/)
+  assert.equal(host.querySelector('script'), null)
+  window.confirm = () => true
+  await act(async () => button('Delete version').click())
+  assert.deepEqual(resumeAPI.remove.mock.calls[0].arguments, ['abc', 2])
+  assert.match(host.textContent, /No version open/)
+})
 
 test('activity quote blocks insufficient credit, refreshes and binds retries', async t => {
   sessionAPI.getRoles = async () => ({ data: { roles: ['Engineer'] } })

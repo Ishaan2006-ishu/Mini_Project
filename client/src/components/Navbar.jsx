@@ -71,6 +71,7 @@ const Navbar = () => {
   const links = [
     { to: '/dashboard',     label: 'Dashboard' },
     { to: '/interview-setup',   label: 'New Interview' },
+    { to: '/resumes', label: 'Resume Studio' },
     { to: '/company-prep',  label: 'Company Prep' },
     { to: '/premium',       label: 'Credits' },
     { to: '/history',       label: 'History' },
@@ -100,7 +101,7 @@ const Navbar = () => {
           <span className="font-bold text-gray-900 text-sm hidden sm:block">MockMate Pro</span>
         </Link>
 
-        <div className="flex items-center gap-1">
+        <div className="hidden lg:flex items-center gap-1">
           {links.map(({ to, label }) => (
             <Link key={to} to={to}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors no-underline ${
@@ -115,6 +116,7 @@ const Navbar = () => {
 
         <div className="relative flex items-center gap-3" ref={menuRef}>
           <button
+            aria-label="Account and navigation" aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
             className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-gray-100 transition-colors"
           >
@@ -132,6 +134,10 @@ const Navbar = () => {
               <div className="px-4 py-2 border-b border-gray-100">
                 <p className="text-sm font-semibold text-gray-900 truncate">{user?.name}</p>
                 <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+              </div>
+              <div className="lg:hidden">
+                {links.map(({ to, label }) => <Link key={to} to={to} onClick={() => setMenuOpen(false)}
+                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">{label}</Link>)}
               </div>
               <button
                 onClick={() => { setMenuOpen(false); navigate('/profile') }}
