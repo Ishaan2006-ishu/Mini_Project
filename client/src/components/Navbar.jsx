@@ -56,6 +56,7 @@
 // }
 // export default Navbar
 
+import toast from 'react-hot-toast'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
@@ -138,7 +139,12 @@ const Navbar = () => {
                 Profile
               </button>
               <button
-                onClick={() => { setMenuOpen(false); logout(); navigate('/login') }}
+                onClick={async () => {
+                  setMenuOpen(false)
+                  try { await logout() }
+                  catch { toast.error('Server logout unconfirmed. Clear site cookies before leaving a shared device.') }
+                  navigate('/login', { replace: true })
+                }}
                 className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-red-50"
               >
                 Logout

@@ -103,6 +103,7 @@ const App = () => (
       <Route path="/history"         element={<ProtectedRoute><History /></ProtectedRoute>} />
       <Route path="/company-prep"    element={<ProtectedRoute><CompanyPrep /></ProtectedRoute>} />
       <Route path="/premium"         element={<ProtectedRoute><Premium /></ProtectedRoute>} />
+      <Route path="/onboarding"      element={<ProtectedRoute><Profile onboarding /></ProtectedRoute>} />
       <Route path="/profile"         element={<ProtectedRoute><Profile /></ProtectedRoute>} />
 
       {/* ── Live AI Interview routes ── */}

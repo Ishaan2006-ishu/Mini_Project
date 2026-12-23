@@ -1,3 +1,4 @@
+import { createSession } from './session'
 import axios from 'axios'
 import { apiTarget } from './localConfig'
 
@@ -5,33 +6,23 @@ const apiBaseURL = apiTarget(import.meta.env.DEV, import.meta.env.VITE_API_BASE_
 
 const api = axios.create({
   baseURL: apiBaseURL,
+  withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 })
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('mm_token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
-
-api.interceptors.response.use(
-  (res) => res,
-  (err) => {
-    const token = localStorage.getItem('mm_token')
-    if (err.response?.status === 401 && token && err.config?.headers?.Authorization === `Bearer ${token}`) {
-      localStorage.removeItem('mm_token')
-      localStorage.removeItem('mm_user')
-      window.location.href = '/login'
-    }
-    return Promise.reject(err)
-  }
-)
+const session = createSession(api)
+const anonymous = { publicRequest: true }
 
 export const authAPI = {
+  session,
+  google: data => api.post('/auth/google', data, data.link ? {} : anonymous),
+  exportData: () => api.post('/auth/me/export'),
+  requestDeletion: () => api.post('/auth/me/delete-request', { confirm: true }),
+  adminUser: id => api.get('/admin/users/' + encodeURIComponent(id)),
   register:  (data)  => api.post('/auth/register', data),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (data) => api.post('/auth/reset-password', data),
-  login:     (data)  => api.post('/auth/login', data),
+  login:     (data)  => api.post('/auth/login', data, anonymous),
   getMe:     ()      => api.get('/auth/me'),
   updateMe:   (data)  => api.patch('/auth/me', data),
 }

@@ -7,6 +7,8 @@ import { act, createElement as h } from 'react'
 import { JSDOM } from 'jsdom'
 import { renderToStaticMarkup as render } from 'react-dom/server'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { createSession } from '../src/services/session.js'
+import axios from 'axios'
 import Auth from '../src/context/useAuth.js'
 import { apiTarget, testCheckoutKey } from '../src/services/localConfig.js'
 
@@ -15,12 +17,13 @@ const { transformWithOxc } = await import('vite')
 // Compile only the components under test. No Vite server, env loader or HTTP client.
 const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
-  'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
+  'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
+  'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
   'context/AuthContext', 'pages/LiveInterview', 'pages/Register', 'pages/Premium']) {
   const url = new URL('../src/' + name + '.jsx', import.meta.url)
   const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
     { jsx: { runtime: 'automatic' } })
-  modules.set(url.href, code.replaceAll('import.meta.env.VITE_RAZORPAY_KEY_ID', '"rzp_test_fixture"'))
+  modules.set(url.href, code.replaceAll('import.meta.env.VITE_GOOGLE_CLIENT_ID', '"fixture"').replaceAll('import.meta.env.VITE_RAZORPAY_KEY_ID', '"rzp_test_fixture"'))
 }
 const hooks = registerHooks({
   resolve(specifier, context, next) {
@@ -45,6 +48,9 @@ const { default: Report } = await import('../src/components/InterviewReport.jsx'
 const { default: Answer } = await import('../src/components/InterviewAnswer.jsx')
 const { default: Live } = await import('../src/pages/LiveInterview.jsx')
 const { default: Premium } = await import('../src/pages/Premium.jsx')
+const { default: Profile } = await import('../src/pages/Profile.jsx')
+const { default: GoogleButton } = await import('../src/components/GoogleButton.jsx')
+const { default: Login } = await import('../src/pages/Login.jsx')
 const { default: Register } = await import('../src/pages/Register.jsx')
 const { AuthProvider } = await import('../src/context/AuthContext.jsx')
 const { useMcqAttempt } = await import('../src/pages/useMcqAttempt.js')
@@ -149,28 +155,98 @@ test('checkout opens the stub only for the matching test account', async t => {
   assert.equal(open.mock.calls[0].arguments[0].prefill.name, 'Student')
 })
 
-test('login refreshes profile and logout clears persisted state', async t => {
+function sessionFixture(adapter) {
+  const api = axios.create({ adapter })
+  authAPI.session = createSession(api)
+  return api
+}
+
+test('login uses memory and logout clears identity and revokes the cookie', async t => {
   let auth
-  authAPI.getMe = async () => ({ data: { user: { name: 'Verified' } } })
+  const paths = []
+  sessionFixture(async config => {
+    paths.push(config.url)
+    if (config.url.includes('refresh')) throw Error('No cookie')
+    return { data: {} }
+  })
   await mount(t, h(AuthProvider, null, h(Auth.Consumer, null, value => { auth = value; return null })))
-  await act(async () => auth.login('fixture', { name: 'Student' }))
-  assert.equal(auth.user.name, 'Verified')
-  assert.equal(localStorage.getItem('mm_token'), 'fixture')
+  await act(async () => auth.login('fixture', { id: 'a', name: 'Student' }))
+  assert.equal(auth.user.name, 'Student')
+  assert.equal(localStorage.getItem('mm_token'), null)
   await act(async () => auth.logout())
-  assert.equal(auth.user, null)
-  assert.equal(localStorage.length, 0)
+  assert.equal(auth.user, undefined)
+  assert.deepEqual(paths, ['/auth/refresh', '/auth/logout'])
 })
 
-test('late profile response cannot replace a different signed-in account', async t => {
+test('late refresh cannot replace a different signed-in account', async t => {
   let auth
   const pending = Promise.withResolvers()
-  authAPI.getMe = () => pending.promise
+  sessionFixture(() => pending.promise)
   await mount(t, h(AuthProvider, null, h(Auth.Consumer, null, value => { auth = value; return null })))
-  await act(async () => auth.login('first', { name: 'First' }))
-  authAPI.getMe = async () => ({ data: { user: { name: 'Second' } } })
-  await act(async () => auth.login('second', { name: 'Second' }))
-  await act(async () => pending.resolve({ data: { user: { name: 'First' } } }))
+  await act(async () => auth.login('second', { id: 'b', name: 'Second' }))
+  await act(async () => pending.resolve({ data: { user: { id: 'a', name: 'First' } } }))
   assert.equal(auth.user.name, 'Second')
+})
+
+test('simultaneous expired requests share one refresh and retry once', async () => {
+  let rotations = 0
+  const api = sessionFixture(async config => {
+    if (config.url === '/auth/refresh') {
+      rotations++
+      return { data: { token: 'new', user: { id: 'a' } } }
+    }
+    if (config.headers.Authorization !== 'Bearer new') throw { config, response: { status: 401 } }
+    return { data: 'ok' }
+  })
+  authAPI.session.login('old', { id: 'a' })
+  await Promise.all([api.get('/one'), api.get('/two')])
+  assert.equal(rotations, 1)
+})
+
+const student = { id: 'a', role: 'student', name: 'Fixture', skills: ['JS'], createdAt: '2026-01-01' }
+
+test('Google linking needs password confirmation and sends the verified credential for server checks', async t => {
+  let callback
+  const onSuccess = t.mock.fn()
+  authAPI.google = t.mock.fn(async () => ({ data: { user: student } }))
+  const host = await mount(t, h(GoogleButton, { link: true, onSuccess }))
+  window.google = { accounts: { id: {
+    initialize(config) { callback = config.callback },
+    renderButton() {},
+  } } }
+  await act(async () => document.querySelector('script[src*="accounts.google.com"]').onload())
+  await act(async () => { await callback({ credential: 'synthetic' }) })
+  assert.equal(authAPI.google.mock.callCount(), 0)
+  host.querySelector('input').value = 'synthetic-only'
+  await act(async () => { await callback({ credential: 'synthetic' }) })
+  assert.equal(authAPI.google.mock.calls[0].arguments[0].link, true)
+  assert.equal(onSuccess.mock.callCount(), 1)
+})
+
+test('restored first login goes to skippable onboarding', async t => {
+  authAPI.updateMe = t.mock.fn(async () => ({ data: { user: student } }))
+  const host = await mount(t, h(Auth.Provider, { value: { user: student, updateUser() {} } },
+    h(Routes, null, h(Route, { path: '/', element: h(Login) }),
+      h(Route, { path: '/onboarding', element: h(Profile, { onboarding: true }) }),
+      h(Route, { path: '/dashboard', element: 'Ready' }))))
+  assert.match(host.textContent, /Set up your profile/)
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Skip for now').click())
+  assert.deepEqual(authAPI.updateMe.mock.calls[0].arguments[0], { onboarded: true })
+  assert.equal(host.textContent, 'Ready')
+})
+
+test('profile saves skills and deletion requires separate confirmation', async t => {
+  authAPI.updateMe = t.mock.fn(async () => ({ data: { user: student } }))
+  authAPI.requestDeletion = t.mock.fn(async () => ({ data: { user: student } }))
+  const host = await mount(t, h(Auth.Provider, { value: { user: student, updateUser() {} } }, h(Profile)))
+  assert.doesNotMatch(host.textContent, /Check status/)
+  await act(async () => host.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })))
+  assert.deepEqual(authAPI.updateMe.mock.calls[0].arguments[0].skills, ['JS'])
+  const click = label => act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === label).click())
+  await click('Request account deletion')
+  assert.equal(authAPI.requestDeletion.mock.callCount(), 0)
+  await click('Confirm deletion request')
+  assert.equal(authAPI.requestDeletion.mock.callCount(), 1)
 })
 
 for (const duplicate of [false, true]) {
