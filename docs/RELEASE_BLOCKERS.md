@@ -31,3 +31,10 @@ Checked items describe offline evidence only. An unchecked item requires separat
 ## Dependency follow-up
 
 Registry review found no remaining critical or high advisories in either lockfile. Backend runtime and all client dependencies reported zero findings. Backend development still reports two moderate entries for minimatch and its parent Nodemon. npm suggested a forced downgrade outside the declared range. Recheck for a compatible patch before release. Keep development tooling out of production. A clean advisory result cannot establish application security.
+
+## M1 credits and billing gates
+
+- [x] Mocked holds, replay, spending limits, release, refund, callback and webhook checks pass locally. Live checkout remains disabled.
+- [ ] Verify collections, indexes, contention, ambiguous commits, stale holds, crash recovery and rollback on a disposable MongoDB replica set. Exercise two independent clients racing to spend the last credits and the last plan use.
+- [ ] Verify Razorpay sandbox account matching, order receipt retries, signed raw webhook delivery, closed checkout, late capture, partial and full refund handling and operator reconciliation in isolation.
+- [ ] Verify real browser journeys, plan expiry and support handling. Approve grant eligibility and abuse controls, prices, benefits, renewals, expiry, refunds, legacy premium treatment and outstanding legacy orders. Existing release and deployment gates remain in force.

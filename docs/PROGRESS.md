@@ -26,7 +26,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 | ID | Status | Notes |
 | --- | --- | --- |
 | M0 | Completed and integrated locally on develop-v1 | M0-01 through M0-07 approved. Public release remains blocked. See RELEASE_BLOCKERS.md. |
-| M1 | M1-01 and M1-02 awaiting owner review | Identity, onboarding and account privacy implemented locally. Credits and billing remain pending. |
+| M1 | M1-01 and M1-02 integrated locally | M1-03 and M1-04 await owner review on feature/m1-credits-billing. |
 | M2 | Planned | Resume Studio. |
 | M3 | Planned | Interview Studio and feedback. |
 | M4 | Planned | Company Prep and Practice Zone. |
@@ -164,7 +164,7 @@ After owner approval, develop-v1 fast-forwarded from 009c70e to d06ead2 on featu
 
 On fix/direct-signup from 71044c7, the owner superseded registration verification. The auth controller and routes now create the user immediately. Register redirects to Login. Removed the verification page, route and API helpers. Password recovery still requires email proof. Signup does not establish email ownership. Updated DEVELOPMENT.md and both auth regression suites. Backend 69/69, client 17/17, strict lint and build passed. Both local roots returned 200. No shared registration or real mail test. Local commit for owner review, no integration or push. M1 remains paused.
 
-## M1-01 and M1-02 · 23 December 2026 · Awaiting owner review
+## M1-01 and M1-02 · 23 December 2026 · Integrated locally
 
 Branch feature/m1-identity-profile includes the owner's direct signup commit a131d19 on top of develop-v1 at 71044c7. No registration code, mandatory email verification or signup mail. Reset codes remain required for recovery. The original M0 local-storage and pending identity notes above are historical.
 
@@ -172,4 +172,12 @@ Branch feature/m1-identity-profile includes the owner's direct signup commit a13
 - 9d9f5cd covers the API client, memory-only auth context, Login, Navbar, profile and onboarding routes, Google sign-in, admin status, privacy controls and React tests. Existing accounts default to student. A fresh sign-in may be necessary.
 - Final checks passed. npm.cmd --prefix backend test ran 77 cases and npm.cmd --prefix client test ran 21. No failures or skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed. Existing native-addon permission warning and a Vite timing diagnostic were observed.
 - Review git diff develop-v1...HEAD and follow DEVELOPMENT.md with isolated fixtures. Google client IDs were absent from local files. Google activation requires the client IDs, trusted origin and verified unique indexes. Live Google, cookie behavior across real browsers, database races, email delivery, admin provisioning and actual deletion handling remain unverified. No shared data tests, index changes, migration, merge, push or deployment.
-- Await approval before integration. M1-03 wallet and ledger is next and has not started. Existing release gates remain in RELEASE_BLOCKERS.md.
+- Owner approved M1-01 and M1-02. Fast-forwarded develop-v1 to 79c996e. All 77 backend and 21 client checks, strict lint and production build passed after integration.
+
+## M1-03 and M1-04 | 23 December 2026 | Awaiting owner review
+
+- Local feature/m1-credits-billing from develop-v1 at 79c996e. Backend 2ef13b3 adds accounting models, pricing, session holds, local repair, payment verification, reconciliation, wallet routes, exports and offline tests. Client 9a09609 adds Wallet, useQuote, activity setup, checkout, history and regression coverage.
+- Registration still has no mandatory OTP. Unverified email registration receives no starter grant. The verified Google student policy, credit charges, repair worker and offers are opt-in for development. No premium flag conversion or automatic renewal.
+- Targeted simulated spend, rollback, MCQ expiry, voice settlement, webhook replay, partial refund, permission and React checks passed. Final npm.cmd --prefix backend test passed 89/89. npm.cmd --prefix client test passed 22/22. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed. Node warned about native addons for the Vite test compiler.
+- These checks used network-restricted test runners with synthetic data. MongoDB replica-set races, real Razorpay sandbox events, browser and provider behavior remain open. See DEVELOPMENT.md and RELEASE_BLOCKERS.md.
+- No shared database, migrations, index changes, push, PR, deployment or M2 work. Next step is owner review before local integration of M1-03 and M1-04.
