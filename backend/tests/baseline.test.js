@@ -19,7 +19,7 @@ const mail = mock.method(require('../utils/sendEmail'), 'sendOtpEmail', async ()
 const question = { questionText: 'Choose A', options: ['A. One', 'B. Two', 'C. Three', 'D. Four'], correctAnswer: 'A', explanation: 'First option.' };
 const generate = mock.method(require('../services/ai.service'), 'generateMcqQuestions', async () => [question]);
 const order = mock.fn(async input => ({ ...input, id: 'order_fixture', status: 'created' }));
-const gateway = { orders: { create: order, fetch: mock.fn() }, payments: { fetch: mock.fn() } };
+const gateway = { orders: { create: order, fetchPayments: mock.fn(), fetch: mock.fn() }, payments: { fetch: mock.fn() } };
 require.cache[require.resolve('razorpay')] = {
   loaded: true,
   exports: class { constructor() { return gateway; } },
@@ -67,9 +67,15 @@ test('practice stores the mocked question under the authenticated owner', async 
 });
 
 test('checkout records a pending synthetic order in minor units', async t => {
+  process.env.DEV_CREDITS = 'true';
+  t.after(() => { delete process.env.DEV_CREDITS; });
   const rows = store(t, require('../models/Transaction'));
   const plan = { planId: 'fixture', name: 'Fixture', price: '12.50', period: '/month' };
-  t.mock.method(require('../models/Plan'), 'findOne', async () => plan);
+  plan.version = 'fixture';
+  plan.requestKey = 'fixture-order';
+  plan.benefits = { kind: 'pack', credits: 10 };
+  t.mock.method(require('../services/pricing'), 'catalogue', () => [plan]);
+  t.mock.method(require('../models/Transaction'), 'findOne', () => ({ lean: async () => null }));
   const res = await invoke(require('../controllers/payment.controller').createOrder, plan);
   assert.equal(res.code, 200);
   assert.equal(order.mock.calls[0].arguments[0].amount, 1250);
@@ -77,6 +83,7 @@ test('checkout records a pending synthetic order in minor units', async t => {
   assert.equal(rows[0].status, 'pending');
 });
 
+require('./credits.cases')(generate);
 require('./payment.cases')(app, gateway);
 require('./mcq.cases')(app, generate);
 require('./interview.cases')(app);
@@ -103,7 +110,7 @@ test('shared API error boundary redacts parser, validation and database details'
 test('anonymous API calls stop before protected workflows and are never cacheable', async () => {
   const { IncomingMessage, ServerResponse } = require('node:http');
   for (const [method, path] of [
-    ['GET', 'auth/me'], ['GET', 'companies'], ['GET', 'sessions/history'],
+    ['GET', 'wallet'], ['GET', 'wallet/ledger'], ['POST', 'billing/orders'], ['GET', 'auth/me'], ['GET', 'companies'], ['GET', 'sessions/history'],
     ['POST', 'interview/start'], ['POST', 'payments/create-order'], ['POST', 'sessions/start'],
   ]) {
     const req = new IncomingMessage(new (require('node:net').Socket)());

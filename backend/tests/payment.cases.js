@@ -6,12 +6,13 @@ const { Socket } = require('node:net');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
-const Plan = require('../models/Plan');
+const pricing = require('../services/pricing');
+const { Entitlement, WebhookEvent } = require('../models/accounting');
 const PaymentClaim = require('../models/PaymentClaim');
 
 const owner = '0123456789abcdef01234567';
 const other = '0123456789abcdef01234568';
-const transactionId = '0123456789abcdef01234569';
+const transactionId = pricing.digest(['order', owner, 'fixture-order']).slice(0, 24);
 
 function callback(orderId = 'order_fixture', paymentId = 'pay_fixture') {
   return {
@@ -24,7 +25,7 @@ function callback(orderId = 'order_fixture', paymentId = 'pay_fixture') {
 module.exports = (app, gateway) => {
   function request(route, body, user = owner) {
     const req = new IncomingMessage(new Socket());
-    req.url = '/api/payments/' + route;
+    req.url = route.startsWith('/') ? route : '/api/payments/' + route;
     req.method = body ? 'POST' : 'GET';
     req.body = body;
     if (user) req.headers.authorization = 'Bearer ' + jwt.sign({ id: user }, process.env.JWT_SECRET);
@@ -37,19 +38,31 @@ module.exports = (app, gateway) => {
   }
 
   async function fixture(t) {
+    process.env.DEV_CREDITS = 'true';
+    t.after(() => { delete process.env.DEV_CREDITS; });
     const state = { premium: false, grants: 0, claims: [], rows: [] };
     const plan = { planId: 'basic', price: '₹4,999', name: 'Basic', period: '/year' };
-    t.mock.method(Plan, 'findOne', async q => q.planId === plan.planId && q.isActive ? plan : null);
+    function find(filter) {
+      return state.rows.find(record => Object.entries(filter).every(([key, value]) =>
+        value === null ? record[key] == null : String(record[key]) === String(value)));
+    }
+    t.mock.method(Transaction.collection, 'findOne', async filter => {
+      const found = find(filter);
+      return found ? { ...found } : null;
+    });
+    plan.benefits = { kind: 'plan', days: 30, activity: 'mcq', limit: 10 };
+    plan.version = pricing.digest([plan.planId, plan.name, 499900, plan.benefits]);
+    t.mock.method(pricing, 'catalogue', () => [plan]);
     t.mock.method(User.collection, 'findOne', async q => ({
-      _id: q._id, name: 'Fixture', isPremium: state.premium, email: 'student@example.invalid',
+      _id: q._id, name: 'Fixture', isPremium: false, email: 'student@example.invalid',
     }));
     t.mock.method(Transaction, 'create', async fields => {
-      const row = { ...fields, _id: transactionId };
+      const row = { ...fields };
       state.rows.push(row);
       return row;
     });
     const created = await request('create-order', {
-      planId: 'basic', amount: 1, currency: 'USD', user: other, price: '1',
+      version: plan.version, requestKey: 'fixture-order', planId: 'basic', amount: 1, currency: 'USD', user: other, price: '1',
     });
     assert.equal(created.status, 200);
     const [row] = state.rows;
@@ -64,14 +77,6 @@ module.exports = (app, gateway) => {
     gateway.orders.fetch.mock.mockImplementation(async () => order);
     gateway.payments.fetch.mock.mockImplementation(async () => payment);
 
-    function find(filter) {
-      return state.rows.find(record => Object.entries(filter).every(([key, value]) =>
-        value === null ? record[key] == null : String(record[key]) === String(value)));
-    }
-    t.mock.method(Transaction.collection, 'findOne', async filter => {
-      const found = find(filter);
-      return found ? { ...found } : null;
-    });
     t.mock.method(Transaction.collection, 'find', filter => ({
       toArray: async () => state.rows.filter(item => item.user === String(filter.user)),
     }));
@@ -101,11 +106,11 @@ module.exports = (app, gateway) => {
       return run;
     });
     t.mock.method(Transaction.collection, 'updateOne', async (filter, update, opts) => {
-      assert.ok(active && opts.session === active);
+      if (['refunded', 'success'].includes(update.$set.status)) assert.ok(active && opts.session === active);
       const found = find(filter);
       if (!found) return { modifiedCount: 0 };
       Object.assign(found, update.$set);
-      return { modifiedCount: 1 };
+      return { matchedCount: 1, modifiedCount: 1 };
     });
     t.mock.method(PaymentClaim, 'create', async ([claim], opts) => {
       assert.ok(active && opts.session === active);
@@ -113,22 +118,82 @@ module.exports = (app, gateway) => {
       if (state.claims.includes(claim._id)) throw Object.assign(new Error(), { code: 11000 });
       state.claims.push(claim._id);
     });
-    t.mock.method(User.collection, 'updateOne', async (filter, update, opts) => {
+    t.mock.method(Entitlement, 'exists', async () => state.premium);
+    t.mock.method(Entitlement, 'create', async ([grant], opts) => {
       assert.ok(active && opts.session === active);
-      assert.equal(String(filter._id), owner);
+      assert.equal(String(grant.user), owner);
       state.grants++;
-      state.premium = update.$set.isPremium;
+      state.premium = true;
       return { matchedCount: 1 };
     });
     return { state, row, plan, order, payment, created };
   }
+
+  test('pending checkout reuses a stable order key and rejects stale versions', async t => {
+    const { plan, created } = await fixture(t);
+    const calls = gateway.orders.create.mock.callCount();
+    const body = { planId: plan.planId, version: plan.version, requestKey: 'fixture-order' };
+    const retry = await request('/api/billing/orders', body);
+    assert.equal(retry.status, 200);
+    assert.deepEqual(retry.body.order, created.body.order);
+    assert.equal((await request('/api/billing/orders', { ...body, version: 'old' })).status, 409);
+    assert.equal(gateway.orders.create.mock.callCount(), calls);
+  });
+
+  test('student cannot reconcile or refund, disabled metering stops provider access', async t => {
+    await fixture(t);
+    assert.equal((await request('/api/admin/payments/' + transactionId + '/reconcile', {})).status, 403);
+    assert.equal((await request('/api/admin/credits/adjust', {})).status, 403);
+    process.env.DEV_CREDITS = 'false';
+    assert.equal((await verify()).status, 503);
+  });
+
+  test('reconcile checks order payments and flags partial refunds without a second grant', async t => {
+    const { row, payment, state } = await fixture(t);
+    const { reconcile } = require('../services/reconciliation');
+    gateway.orders.fetchPayments.mock.mockImplementationOnce(async () => ({ items: [payment] }));
+    assert.equal(await reconcile({ _id: row._id }, 'admin'), 'success');
+    payment.amount_refunded = 1;
+    assert.equal(await reconcile({ _id: row._id }, 'admin'), 'review');
+    assert.ok(row.reviewRequired);
+    assert.equal(state.grants, 1);
+  });
+
+  test('signed webhook recovers a closed checkout, rejects tampering and deduplicates callbacks', async t => {
+    const { state, row, payment } = await fixture(t);
+    const { webhook, reconcile } = require('../services/reconciliation');
+    const events = new Map();
+    t.mock.method(WebhookEvent, 'findById', id => ({ lean: async () => events.get(id) }));
+    t.mock.method(WebhookEvent, 'updateOne', async (filter, op) => events.set(filter._id, { ...filter, ...op.$setOnInsert, ...op.$set }));
+    process.env.RAZORPAY_WEBHOOK_SECRET = 'fixture';
+    t.after(() => { delete process.env.RAZORPAY_WEBHOOK_SECRET; });
+    const raw = Buffer.from(JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: payment } } }));
+    const sign = body => createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET).update(body).digest('hex');
+    await assert.rejects(webhook(raw, '0'.repeat(64), 'evt'), /Invalid webhook/);
+    row.status = 'cancelled';
+    for (const id of ['evt', 'evt', 'retry']) assert.equal((await webhook(raw, sign(raw), id)).outcome, 'success');
+    const otherBody = Buffer.from('{}');
+    await assert.rejects(webhook(otherBody, sign(otherBody), 'evt'), /conflict/);
+    assert.equal((await verify()).status, 200);
+    assert.equal(state.grants, 1);
+    payment.status = 'refunded';
+    payment.amount_refunded = row.amount;
+    t.mock.method(Entitlement, 'updateOne', async (filter, op, opts) => {
+      assert.ok(opts.session);
+      assert.equal(op.$set.status, 'revoked');
+      return { modifiedCount: 1 };
+    });
+    assert.equal(await reconcile({ _id: row._id }, 'admin'), 'refunded');
+    assert.equal((await verify()).status, 409);
+    assert.equal(state.grants, 1);
+  });
 
   const verify = (body = callback(), user) => request('verify', body, user);
   const cancel = user => request('cancel-transaction/' + transactionId, {}, user);
 
   test('malformed offers, non-test credentials and invalid provider orders fail closed', async t => {
     const { plan, state } = await fixture(t);
-    const create = () => request('create-order', { planId: 'basic' });
+    const create = () => request('create-order', { planId: 'basic', version: plan.version, requestKey: 'another-order' });
     const calls = gateway.orders.create.mock.callCount();
     assert.equal((await request('create-order', { planId: { $ne: null } })).status, 400);
     plan.price = '-100';
@@ -175,7 +240,7 @@ module.exports = (app, gateway) => {
     state.premium = false;
     const result = await verify();
     assert.equal(result.status, 200);
-    assert.equal(result.body.user.isPremium, false);
+    assert.equal(result.body.activePlan, false);
     assert.equal(state.grants, 1);
   });
 
@@ -197,7 +262,8 @@ module.exports = (app, gateway) => {
     assert.equal(result.status, 200);
     assert.equal(result.body.plan.price, '₹4,999');
     assert.equal(result.body.payment.planId, 'basic');
-    assert.equal(result.body.user.isPremium, true);
+    assert.equal(result.body.user.isPremium, false);
+    assert.equal(result.body.activePlan, true);
     assert.equal(state.premium, true);
     assert.equal(row.razorpaySignature, undefined);
   });
@@ -279,7 +345,7 @@ module.exports = (app, gateway) => {
     assert.equal((await verify()).status, 409);
     assert.equal(state.rows[0].status, 'pending');
     state.claims.length = 0;
-    User.collection.updateOne.mock.mockImplementationOnce(async () => { throw Error('private failure'); });
+    Entitlement.create.mock.mockImplementationOnce(async () => { throw Error('private failure'); });
     assert.equal((await verify()).status, 503);
     assert.equal(state.rows[0].status, 'pending');
     assert.deepEqual(state.claims, []);

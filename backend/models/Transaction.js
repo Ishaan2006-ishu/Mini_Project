@@ -3,7 +3,12 @@ const mongoose = require('mongoose');
 const TransactionSchema = new mongoose.Schema(
   {
     // No default: legacy records must never acquire verification evidence on read.
-    snapshotVersion: { type: Number, immutable: true, required: true, enum: [1] },
+    snapshotVersion: { type: Number, immutable: true, required: true, enum: [1, 2] },
+    offerVersion: { type: String, immutable: true },
+    benefits: { type: Object, immutable: true },
+    reviewRequired: Boolean,
+    reconciledBy: String,
+    reconciledAt: Date,
     receipt: { type: String, immutable: true, required: true },
     user: {
       immutable: true,
@@ -67,7 +72,7 @@ const TransactionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'success', 'failed', 'cancelled'],
+      enum: ['pending', 'success', 'failed', 'cancelled', 'expired', 'refunded'],
       default: 'pending',
       index: true,
     },

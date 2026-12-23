@@ -14,7 +14,11 @@ app.use(cors({
   origin: corsOrigins,
   credentials: true,
 }));
+app.post('/api/billing/webhooks/razorpay', express.raw({ type: 'application/json', limit: '128kb', inflate: false }),
+  require('./controllers/payment.controller').endpoint(req => require('./services/reconciliation').webhook(
+    req.body, req.get('x-razorpay-signature'), req.get('x-razorpay-event-id'))));
 app.use(express.json());
+app.use('/api', require('./routes/billing.routes'));
 
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/sessions', require('./routes/session.routes'));

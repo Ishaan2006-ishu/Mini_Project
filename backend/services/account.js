@@ -46,7 +46,15 @@ async function exportData(user) {
     Session.find({ user: user.id }).select('role company type kind difficulty count durationMinutes createdAt completedAt deadlineAt overallScore questions.questionText questions.question questions.userAnswer questions.isCorrect questions.feedback questions.score interview.level interview.state interview.turns.seq interview.turns.question interview.turns.answer interview.turns.answerMode interview.turns.answeredAt interview.turns.quickFeedback interview.report').lean(),
     Transaction.find({ user: user.id }).select('planId planName planPeriod amount currency status createdAt updatedAt').lean(),
   ]);
-  return { profile: profile(user), sessions, transactions };
+  const data = { profile: profile(user), sessions, transactions };
+  if (require('./pricing').enabled()) {
+    const { LedgerEntry, Entitlement } = require('../models/accounting');
+    data.ledger = await LedgerEntry.find({ user: user.id })
+      .select('-_id type availableDelta reservedDelta available reserved createdAt').lean();
+    data.entitlements = await Entitlement.find({ user: user.id })
+      .select('-_id planId startsAt expiresAt activity limit used status').lean();
+  }
+  return data;
 }
 
 async function requestDeletion(user) {

@@ -1,3 +1,4 @@
+const { CreditError } = require('../services/credits');
 const interviews = require('../services/interview.service');
 
 const endpoint = action => async (req, res) => {
@@ -8,7 +9,7 @@ const endpoint = action => async (req, res) => {
     res.status(200).json({ success: true, session, sessionId: row._id,
       firstQuestion: session.turns[0]?.question, evaluation: session.report });
   } catch (error) {
-    if (error instanceof interviews.InterviewError) {
+    if (error instanceof CreditError || error instanceof interviews.InterviewError) {
       return res.status(error.status).json({ success: false, message: error.message, sessionId: error.sessionId });
     }
     res.status(503).json({ success: false, message: 'Interview unavailable. Reload saved progress before retrying.' });

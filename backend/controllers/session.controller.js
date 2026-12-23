@@ -1,3 +1,4 @@
+const { CreditError } = require('../services/credits');
 const Role = require('../models/Role');
 const InterviewConfig = require('../models/InterviewConfig');
 
@@ -102,7 +103,7 @@ const endpoint = (handler, status = 200) => async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     res.status(status).json({ success: true, ...data });
   } catch (error) {
-    if (error instanceof mcq.AttemptError) {
+    if (error instanceof CreditError || error instanceof mcq.AttemptError) {
       return res.status(error.status).json({ success: false, message: error.message });
     }
     res.status(503).json({ success: false, message: 'Session unavailable. Please retry.' });

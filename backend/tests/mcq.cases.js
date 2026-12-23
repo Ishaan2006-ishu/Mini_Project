@@ -49,12 +49,16 @@ module.exports = (app, generate) => {
     generate.mock.mockImplementation(async () => structuredClone(questions));
     t.mock.method(User.collection, 'findOne', async q => ({ _id: q._id, name: 'Fixture' }));
     t.mock.method(Session, 'create', async input => {
+      if (Array.isArray(input)) {
+        state.row = new Session({ ...input[0], createdAt: new Date() }).toObject();
+        return [state.row];
+      }
       state.row = new Session({ ...input, _id: id, createdAt: new Date() }).toObject();
       return state.row;
     });
     // Snapshot reads and conditional writes model a single document. Mongoose
     // still casts queries, dates, update paths and schema validators.
-    const owns = q => state.row && String(q.user) === String(state.row.user) && String(q._id) === id;
+    const owns = q => state.row && String(q.user) === String(state.row.user) && String(q._id) === String(state.row._id);
     t.mock.method(Session.collection, 'findOne', async q => {
       if (!owns(q) || (q.type && q.type !== state.row.type)) return null;
       if (q.$or && !q.$or.some(branch => branch.kind === state.row.kind)) return null;
@@ -87,6 +91,22 @@ module.exports = (app, generate) => {
     });
     return state;
   }
+
+  test('metered MCQ replays the start and grades the held attempt once', async t => {
+    fixture(t);
+    const { db, quoteVersion } = await require('./credits.cases').funded(t, 'mcq');
+    const params = { quoteVersion, requestKey: 'test-123' };
+    const first = await begin(params);
+    assert.equal(first.status, 201);
+    assert.equal((await begin(params)).data.session.id, first.data.session.id);
+    assert.equal(db.Wallet[0].reserved, 5);
+    t.mock.timers.tick(61000);
+    await require('../services/repair').repair(db.CreditReservation[0]);
+    assert.equal((await request('sessions/' + first.data.session.id)).status, 200);
+    assert.equal(db.Wallet[0].available, 95);
+    assert.equal(db.Wallet[0].reserved, 0);
+    assert.equal(db.CreditReservation[0].state, 'settled');
+  });
 
   test('active start, restore, draft and history have independent public allowlists', async t => {
     const state = fixture(t);

@@ -81,6 +81,18 @@ module.exports = app => {
     return { db, first, turn, report, start, get, send, finish };
   }
 
+  test('metered voice retry reserves once and settles the scored report once', async t => {
+    const { start, send, finish } = fixture(t);
+    const { db, quoteVersion } = await require('./credits.cases').funded(t, 'technical');
+    for (let i = 0; i < 2; i++) assert.equal((await start({ ...config, quoteVersion })).status, 200);
+    assert.equal(db.Wallet[0].reserved, 25);
+    assert.equal((await send()).status, 200);
+    for (let i = 0; i < 2; i++) assert.equal((await finish()).status, 200);
+    assert.equal(db.Wallet[0].available, 75);
+    assert.equal(db.Wallet[0].reserved, 0);
+    assert.equal(db.CreditReservation[0].state, 'settled');
+  });
+
   test('start persists the first prompt and binds retries to the same owner and configuration', async t => {
     const { start, get, db, first } = fixture(t);
     const result = await start();

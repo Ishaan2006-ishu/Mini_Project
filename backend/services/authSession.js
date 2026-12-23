@@ -1,5 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { createHash, randomUUID } = require('node:crypto');
+const credits = require('./credits');
+const pricing = require('./pricing');
 const User = require('../models/User');
 const { profile } = require('./account');
 const production = process.env.NODE_ENV === 'production';
@@ -39,10 +41,16 @@ async function begin(res, user) {
   const family = randomUUID();
   const exp = Math.floor(Date.now() / 1000) + lifetime;
   const raw = credential(user._id, family, exp);
-  const saved = await User.findOneAndUpdate({
+  const save = session => User.findOneAndUpdate({
     _id: user._id, tokenVersion: user.tokenVersion || { $in: [0, null] },
   }, { $inc: { tokenVersion: 1 }, $set: { refreshHash: hash(raw), refreshFamily: family,
-    refreshExpires: new Date(exp * 1000) } }, { returnDocument: 'after' });
+    refreshExpires: new Date(exp * 1000) } }, { session, returnDocument: 'after' });
+  const saved = pricing.enabled() && process.env.DEV_STARTER_POLICY === 'google' && user.googleSub ?
+    await credits.atomic(async session => {
+      const account = await save(session);
+      if (account) await credits.starter(account, session);
+      return account;
+    }) : await save(null);
   if (!saved) return res.status(409).json({ message: 'Account changed. Sign in again.' });
   return respond(res, saved, raw, exp);
 }

@@ -1,3 +1,5 @@
+const credits = require('./credits');
+const pricing = require('./pricing');
 const { createHash } = require('node:crypto');
 const Session = require('../models/Session');
 const ai = require('./interviewAI.service');
@@ -65,8 +67,10 @@ async function transition(row, changes, extra = {}, beforeDeadline = false) {
   };
   if (beforeDeadline) filter.$expr = { $gt: ['$deadlineAt', '$$NOW'] };
   const interview = { ...previous, ...changes, version: previous.version + 1 };
-  const updated = await Session.findOneAndUpdate(filter, { $set: { interview, ...extra } },
-    { returnDocument: 'after', runValidators: true }).lean();
+  const write = session => Session.findOneAndUpdate(filter, { $set: { interview, ...extra } },
+    { session, returnDocument: 'after', runValidators: true }).lean();
+  const terminal = changes.state === 'completed' || changes.state === 'failed';
+  const updated = terminal ? await credits.finalize(row, Number.isFinite(extra.overallScore), write) : await write(null);
   check(updated, 409, 'Interview changed. Reload saved progress.');
   return updated;
 }
@@ -163,13 +167,25 @@ async function start(user, body) {
   const durationMinutes = config.count * 3;
   let row;
   try {
-    const doc = await Session.create({
+    const fields = {
       _id: id, user, role: role.trim(), difficulty: config.difficulty, count: config.count,
       durationMinutes, deadlineAt: new Date(Date.now() + durationMinutes * 60000),
       kind: 'voice', type: 'interview', overallScore: null,
       interview: { level: config.level, startKey: requestKey, state: 'generating', version: 0, attempts: 0, turns: [] },
-    });
-    row = doc.toObject();
+    };
+    if (pricing.enabled()) {
+      const fingerprint = pricing.digest([fields.role, config.level]);
+      row = await credits.atomic(async session => {
+        const fresh = await credits.reserve(user, id, 'technical', fingerprint, body.quoteVersion,
+          new Date(+fields.deadlineAt + 3600000), session);
+        if (!fresh) return null;
+        const [doc] = await Session.create([{ ...fields, creditReservationId: id }], { session });
+        return doc.toObject();
+      });
+      if (!row) row = await load(user, id);
+    } else {
+      row = (await Session.create(fields)).toObject();
+    }
   } catch (err) {
     if (err.code !== 11000) throw err;
     row = await load(user, id);
@@ -217,4 +233,10 @@ async function finish(user, id, body) {
   return run(row, state === 'finalizing' ? {} : { state: 'finalizing' });
 }
 
-module.exports = { InterviewError, view, start, respond, finish };
+async function abandon(row) {
+  if (!row.completedAt && expired(row) && row.interview.state !== 'failed') {
+    await complete(row, unscored('Interview expired before scoring. Reserved credits released.'));
+  }
+}
+
+module.exports = { abandon, InterviewError, view, start, respond, finish };

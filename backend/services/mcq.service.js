@@ -1,3 +1,6 @@
+const credits = require('./credits');
+const pricing = require('./pricing');
+const { CreditReservation } = require('../models/accounting');
 const Session = require('../models/Session');
 const interviews = require('./interview.service');
 const { generateMcqQuestions } = require('./ai.service');
@@ -93,18 +96,39 @@ async function start(user, body) {
     Number.isInteger(count) && count >= 1 && count <= 30 &&
     Number.isInteger(durationMinutes) && durationMinutes >= 1 && durationMinutes <= 20,
     400, 'Invalid test configuration.');
-  let raw;
+  const config = { user, role: role.trim(), difficulty, count, durationMinutes, type, company: company?.trim() || null };
+  let id;
+  if (pricing.enabled()) {
+    check(typeof body.requestKey === 'string' && /^[a-zA-Z0-9_-]{8,100}$/.test(body.requestKey),
+      400, 'Missing start key.');
+    id = pricing.digest(['mcq', user, body.requestKey]).slice(0, 24);
+    const fresh = await credits.atomic(session => credits.reserve(user, id, 'mcq',
+      pricing.digest(config), body.quoteVersion, new Date(Date.now() + 3600000), session));
+    if (!fresh) {
+      const prior = await Session.findOne({ _id: id, user, kind: 'mcq' });
+      check(prior, 409, 'Start in progress or failed. Reload to start a new attempt.');
+      return view(prior);
+    }
+  }
+  let questions;
   try {
-    raw = await generateMcqQuestions(role.trim(), difficulty, count, company?.trim());
-  } catch {
+    const raw = await generateMcqQuestions(config.role, difficulty, count, config.company);
+    questions = questionsFromProvider(raw, count);
+  } catch (error) {
+    if (id) await credits.atomic(session => credits.transition(user, id, 'released', session));
+    if (error instanceof AttemptError) throw error;
     throw new AttemptError(502, 'Unable to generate questions. Please try again.');
   }
-  const questions = questionsFromProvider(raw, count);
-  const session = await Session.create({
-    user, role: role.trim(), difficulty, count, durationMinutes, type, company: company?.trim() || null,
-    kind: 'mcq', deadlineAt: new Date(Date.now() + durationMinutes * 60000), answerRevision: 0, questions,
+  const fields = { ...config, kind: 'mcq', deadlineAt: new Date(Date.now() + durationMinutes * 60000),
+    answerRevision: 0, questions };
+  if (!id) return view(await Session.create(fields));
+  return credits.atomic(async session => {
+    const held = await CreditReservation.updateOne({ _id: id, user, state: 'reserved' },
+      { $set: { expiresAt: fields.deadlineAt } }, { session });
+    check(held.matchedCount === 1, 409, 'Reservation expired.');
+    const [saved] = await Session.create([{ ...fields, _id: id, creditReservationId: id }], { session });
+    return view(saved);
   });
-  return view(session);
 }
 
 async function history(user) {
@@ -217,8 +241,8 @@ async function readOrSubmit(user, id, body, submit = false) {
     if (!expired) {
       check((body.revision ?? 0) === row.answerRevision, 409, 'Answers changed. Reload before submitting.');
     }
-    const result = await Session.findOneAndUpdate(activeFilter(row, expired),
-      { $set: grade(row, answers, expired) }, { returnDocument: 'after', runValidators: true });
+    const result = await credits.finalize(row, true, session => Session.findOneAndUpdate(activeFilter(row, expired),
+      { $set: grade(row, answers, expired) }, { session, returnDocument: 'after', runValidators: true }));
     if (result) return view(result);
   }
   throw new AttemptError(409, 'Test changed. Reload to see the latest result.');

@@ -1,9 +1,11 @@
-const { createHmac, randomUUID, timingSafeEqual } = require('node:crypto');
+const { createHmac, timingSafeEqual } = require('node:crypto');
 const Razorpay = require('razorpay');
-const Plan = require('../models/Plan');
+const pricing = require('./pricing');
+const credits = require('./credits');
+const { Entitlement } = require('../models/accounting');
 const Transaction = require('../models/Transaction');
 const PaymentClaim = require('../models/PaymentClaim');
-const User = require('../models/User');
+
 
 class PaymentError extends Error {
   constructor(status, message) {
@@ -19,7 +21,7 @@ function check(valid, status, message) {
 function credentials() {
   const key_id = process.env.RAZORPAY_KEY_ID;
   const key_secret = process.env.RAZORPAY_KEY_SECRET;
-  check(key_id?.startsWith('rzp_test_') && key_secret, 503, 'Test checkout is unavailable.');
+  check(pricing.enabled() && key_id?.startsWith('rzp_test_') && key_secret, 503, 'Test checkout is unavailable.');
   return { key_id, key_secret };
 }
 
@@ -54,17 +56,25 @@ function matchesOrder(order, row) {
     order.notes?.userId === String(row.user) && order.notes?.planId === row.planId;
 }
 
-async function createOrder(user, planId) {
+async function createOrder(user, planId, version, requestKey) {
   check(typeof planId === 'string' && /^[a-z0-9-]{1,80}$/.test(planId), 400, 'Invalid plan.');
-  const plan = await Plan.findOne({ planId, isActive: true });
+  const plan = pricing.catalogue().find(item => item.planId === planId);
   check(plan, 404, 'Plan not found.');
+  check(version === plan.version, 409, 'Offer changed. Refresh the catalogue.');
+  check(typeof requestKey === 'string' && /^[a-zA-Z0-9_-]{8,100}$/.test(requestKey), 400, 'Missing order key.');
+  const keys = credentials();
+  const id = pricing.digest(['order', String(user), requestKey]).slice(0, 24);
+  const prior = await Transaction.findOne({ _id: id, user }).lean();
+  if (prior) {
+    check(prior.offerVersion === version && prior.status === 'pending', 409, 'Order key already used.');
+    return checkout(prior, keys);
+  }
   const amount = minorUnits(plan.price);
   check(amount && hasText(plan.name) && hasText(plan.period), 409, 'Plan unavailable.');
   const snapshot = {
-    snapshotVersion: 1, user, receipt: randomUUID(), amount, currency: 'INR',
+    _id: id, snapshotVersion: 2, benefits: plan.benefits, offerVersion: version, user, receipt: 'mm_' + id, amount, currency: 'INR',
     planId: plan.planId, planName: plan.name, planPrice: plan.price, planPeriod: plan.period,
   };
-  const keys = credentials();
   const provider = new Razorpay(keys);
   const order = await providerCall(() => provider.orders.create({
     amount, currency: snapshot.currency, receipt: snapshot.receipt,
@@ -74,16 +84,21 @@ async function createOrder(user, planId) {
   check(orderIdValid(order?.id) && order.status === 'created' && matchesOrder(order, snapshot),
     502, 'Invalid provider order.');
   const row = await Transaction.create({ ...snapshot, status: 'pending' });
+  return checkout(row, keys);
+}
+
+function checkout(row, keys) {
   return {
     keyId: keys.key_id, transactionId: row._id, plan: planView(row),
-    order: { id: order.id, amount, currency: snapshot.currency },
+    order: { id: row.razorpayOrderId, amount: row.amount, currency: row.currency },
   };
 }
 
 async function ownedSnapshot(user, filter) {
   const row = await Transaction.findOne({ ...filter, user }).lean();
   check(row, 404, 'Transaction not found.');
-  check(row.snapshotVersion === 1 && orderIdValid(row.razorpayOrderId) &&
+  check(row.snapshotVersion === 2 && row.benefits &&
+    row.offerVersion === pricing.digest([row.planId, row.planName, row.amount, row.benefits]) && orderIdValid(row.razorpayOrderId) &&
     [row.receipt, row.planId, row.planName, row.planPeriod].every(hasText) &&
     row.currency === 'INR' && Number.isSafeInteger(row.amount) && minorUnits(row.planPrice) === row.amount,
     409, 'Transaction requires manual review.');
@@ -99,27 +114,26 @@ function pending(row) {
 function pendingFilter(row) {
   const { _id, user, snapshotVersion, receipt, amount, currency, planId, planName,
     planPrice, planPeriod, razorpayOrderId } = row;
-  return { _id, user, snapshotVersion, receipt, amount, currency, planId, planName,
+  return { _id, user, snapshotVersion, offerVersion: row.offerVersion, receipt, amount, currency, planId, planName,
     planPrice, planPeriod, razorpayOrderId, status: 'pending', razorpayPaymentId: null };
 }
 
-async function settle(row, paymentId) {
+async function settle(row, paymentId, recovery = false) {
   // Only DB work belongs in the retriable transaction. No standalone fallback.
   return Transaction.db.transaction(async session => {
-    const changed = await Transaction.updateOne(pendingFilter(row), {
+    const changed = await Transaction.updateOne({ ...pendingFilter(row), status: recovery ? row.status : 'pending' }, {
       $set: { status: 'success', razorpayPaymentId: paymentId },
     }, { session });
     if (changed.modifiedCount !== 1) {
       const settled = await Transaction.exists({
         _id: row._id, user: row.user, razorpayOrderId: row.razorpayOrderId,
-        status: 'success', razorpayPaymentId: paymentId, snapshotVersion: 1,
+        status: 'success', razorpayPaymentId: paymentId, snapshotVersion: 2,
       }).session(session);
       check(settled, 409, 'Transaction changed during verification.');
       return;
     }
     await PaymentClaim.create([{ _id: paymentId, user: row.user, transaction: row._id }], { session });
-    const updated = await User.updateOne({ _id: row.user }, { $set: { isPremium: true } }, { session });
-    check(updated.matchedCount === 1, 409, 'Account unavailable.');
+    await credits.grant(row, paymentId, session);
   }, { writeConcern: { w: 'majority' } });
 }
 
@@ -135,30 +149,24 @@ async function verify(user, body) {
     .update(row.razorpayOrderId + '|' + paymentId).digest();
   check(timingSafeEqual(expected, Buffer.from(signature, 'hex')), 400, 'Invalid payment signature.');
 
-  let isPremium = true;
+  const isPremium = !!user.isPremium;
   if (row.status === 'success') {
     check(row.razorpayPaymentId === paymentId, 409, 'Transaction already settled.');
-    // Authentication may have read the user before another callback committed.
-    // Replays must not reactivate a subsequently revoked membership.
-    const current = await User.findById(user.id).select('isPremium').lean();
-    check(current, 409, 'Account unavailable.');
-    isPremium = current.isPremium === true;
+    // A replay only reads access. It cannot recreate revoked benefits.
   } else {
     pending(row);
     const provider = new Razorpay(keys);
     const [order, payment] = await providerCall(() => Promise.all([
       provider.orders.fetch(row.razorpayOrderId), provider.payments.fetch(paymentId),
     ]));
-    check(matchesOrder(order, row) && order.status === 'paid' &&
-      order.amount_paid === row.amount && order.amount_due === 0 &&
-      payment?.id === paymentId && payment.order_id === row.razorpayOrderId &&
-      payment.amount === row.amount && payment.currency === row.currency &&
-      payment.status === 'captured' && payment.captured === true &&
-      payment.amount_refunded === 0 && payment.refund_status == null,
-      409, 'Payment could not be confirmed. Check your transaction history.');
+    verifyEvidence(row, order, payment, paymentId);
     await settle(row, paymentId);
   }
+  const active = row.benefits.kind === 'plan' && await Entitlement.exists({
+    _id: paymentId, user: user.id, $expr: { $lt: ['$used', '$limit'] }, status: 'active', startsAt: { $lte: new Date() }, expiresAt: { $gt: new Date() },
+  });
   return {
+    activePlan: !!active,
     message: 'Payment verified successfully',
     payment: { orderId, paymentId, planId: row.planId, transactionId: row._id },
     plan: planView(row),
@@ -180,4 +188,15 @@ async function cancel(user, id) {
   return cancelled;
 }
 
-module.exports = { PaymentError, createOrder, verify, cancel };
+function verifyEvidence(row, order, payment, paymentId) {
+  check(matchesOrder(order, row) && order.status === 'paid' &&
+    order.amount_paid === row.amount && order.amount_due === 0 &&
+    payment?.id === paymentId && payment.order_id === row.razorpayOrderId &&
+    payment.amount === row.amount && payment.currency === row.currency &&
+    payment.status === 'captured' && payment.captured === true &&
+    payment.amount_refunded === 0 && payment.refund_status == null,
+    409, 'Payment could not be confirmed. Check your transaction history.');
+}
+
+module.exports = { PaymentError, createOrder, verify, cancel, credentials, providerCall, ownedSnapshot,
+  verifyEvidence, settle, matchesOrder, paymentIdValid, orderIdValid, check };
