@@ -26,8 +26,8 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 | ID | Status | Notes |
 | --- | --- | --- |
 | M0 | Completed and integrated locally on develop-v1 | M0-01 through M0-07 approved. Public release remains blocked. See RELEASE_BLOCKERS.md. |
-| M1 | M1-01 and M1-02 integrated locally | M1-03 and M1-04 await owner review on feature/m1-credits-billing. |
-| M2 | Planned | Resume Studio. |
+| M1 | Completed and integrated locally | M1-01 through M1-04 approved. Billing and external validation gates remain open. |
+| M2 | Implemented locally, awaiting owner review | Resume Studio on feature/m2-resume-studio. |
 | M3 | Planned | Interview Studio and feedback. |
 | M4 | Planned | Company Prep and Practice Zone. |
 | M5 | Planned | Coding Lab. |
@@ -174,10 +174,18 @@ Branch feature/m1-identity-profile includes the owner's direct signup commit a13
 - Review git diff develop-v1...HEAD and follow DEVELOPMENT.md with isolated fixtures. Google client IDs were absent from local files. Google activation requires the client IDs, trusted origin and verified unique indexes. Live Google, cookie behavior across real browsers, database races, email delivery, admin provisioning and actual deletion handling remain unverified. No shared data tests, index changes, migration, merge, push or deployment.
 - Owner approved M1-01 and M1-02. Fast-forwarded develop-v1 to 79c996e. All 77 backend and 21 client checks, strict lint and production build passed after integration.
 
-## M1-03 and M1-04 | 23 December 2026 | Awaiting owner review
+## M1-03 and M1-04 | 23 December 2026 | Integrated locally
 
 - Local feature/m1-credits-billing from develop-v1 at 79c996e. Backend 2ef13b3 adds accounting models, pricing, session holds, local repair, payment verification, reconciliation, wallet routes, exports and offline tests. Client 9a09609 adds Wallet, useQuote, activity setup, checkout, history and regression coverage.
 - Registration still has no mandatory OTP. Unverified email registration receives no starter grant. The verified Google student policy, credit charges, repair worker and offers are opt-in for development. No premium flag conversion or automatic renewal.
 - Targeted simulated spend, rollback, MCQ expiry, voice settlement, webhook replay, partial refund, permission and React checks passed. Final npm.cmd --prefix backend test passed 89/89. npm.cmd --prefix client test passed 22/22. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed. Node warned about native addons for the Vite test compiler.
 - These checks used network-restricted test runners with synthetic data. MongoDB replica-set races, real Razorpay sandbox events, browser and provider behavior remain open. See DEVELOPMENT.md and RELEASE_BLOCKERS.md.
-- No shared database, migrations, index changes, push, PR, deployment or M2 work. Next step is owner review before local integration of M1-03 and M1-04.
+- No shared database, migrations, index changes, push, PR, deployment or M2 work. Owner subsequently approved local integration. Fast-forwarded develop-v1 from 79c996e to f839d5d. All 111 tests, strict lint and production build passed after integration.
+
+## M2 Resume Studio | 23 December 2026 | Awaiting owner review
+
+- Local feature/m2-resume-studio from f839d5d. Backend 842db5d covers M2-01 through M2-03 in ResumeAsset, resume.routes, services/resume, the shared AI adapter, credits, hold repair, account export and tests. Existing pdf-parse and Mammoth are reused. The already locked JSZip is now an explicit dependency.
+- Client 8f5d6ca adds /resumes, API calls, dashboard and responsive navigation links, version review and manual corrections, retention and deletion, interview selection, quoted AI review and optional qualified JD comparison.
+- Targeted synthetic document, scanner failure, owner scope, edit, expiry, retry, concurrency and React tests passed. Final npm.cmd --prefix backend test passed 99 service/API and 2 isolated worker tests. npm.cmd --prefix client test passed 24. All 125 tests passed with no skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed.
+- Real parsing used synthetic documents. Scanner, AI, database and transaction behavior used test doubles. No shared data, real charging, migration, push, deployment or M3 work. New upload and analysis flags remain off. See DEVELOPMENT.md and RELEASE_BLOCKERS.md for manual validation and open gates.
+- Next action is owner review of git diff develop-v1...HEAD before local integration.

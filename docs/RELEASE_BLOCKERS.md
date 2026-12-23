@@ -38,3 +38,11 @@ Registry review found no remaining critical or high advisories in either lockfil
 - [ ] Verify collections, indexes, contention, ambiguous commits, stale holds, crash recovery and rollback on a disposable MongoDB replica set. Exercise two independent clients racing to spend the last credits and the last plan use.
 - [ ] Verify Razorpay sandbox account matching, order receipt retries, signed raw webhook delivery, closed checkout, late capture, partial and full refund handling and operator reconciliation in isolation.
 - [ ] Verify real browser journeys, plan expiry and support handling. Approve grant eligibility and abuse controls, prices, benefits, renewals, expiry, refunds, legacy premium treatment and outstanding legacy orders. Existing release and deployment gates remain in force.
+
+## M2 Resume Studio gates
+
+- [x] Offline synthetic PDF and DOCX parsing, type and archive rejection, mocked scan failures, manual fallback, original removal, owner boundaries, selection, review, deletion, concurrency and simulated credit recovery passed.
+- [ ] Before real uploads, validate ClamAV service availability, signature freshness, detection and scan limits. Verify parser isolation, native libraries, memory and CPU containment, abuse controls and resource limits on the target host.
+- [ ] Review private storage and encryption at rest, key custody and rotation, access logs, capacity, retention, account erasure and backup expiry. Verify authenticated downloads with two isolated accounts. No public file URLs.
+- [ ] Exercise real replica-set transactions, competing edits and deletes, crash recovery, expired holds, retry and ambiguous acknowledgements. Confirm no duplicate billing or stale selection.
+- [ ] Validate approved AI privacy and retention terms, consent, redaction limits, output quality and estimate calibration. Check browser upload, download, mobile, accessibility and error recovery with synthetic documents. Keep real charging disabled.
