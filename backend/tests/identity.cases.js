@@ -117,7 +117,7 @@ module.exports = ({ fixture, request, student, password }) => {
     const { register, post, users } = fixture(t, 'privacy');
     await register();
     const token = (await post('login', { password })).data.token;
-    for (const model of [require('../models/Session'), require('../models/Transaction')]) {
+    for (const model of [require('../models/Session'), require('../models/Transaction'), require('../models/ResumeAsset')]) {
       t.mock.method(model.collection, 'find', (filter, options) => {
         assert.equal(String(filter.user), student);
         assert.doesNotMatch(JSON.stringify(options.projection), /signature|correctAnswer|requestKey/i);

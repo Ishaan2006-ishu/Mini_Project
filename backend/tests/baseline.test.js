@@ -84,6 +84,7 @@ test('checkout records a pending synthetic order in minor units', async t => {
 });
 
 require('./credits.cases')(generate);
+require('./resume.cases')(app);
 require('./payment.cases')(app, gateway);
 require('./mcq.cases')(app, generate);
 require('./interview.cases')(app);

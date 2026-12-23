@@ -46,7 +46,9 @@ async function exportData(user) {
     Session.find({ user: user.id }).select('role company type kind difficulty count durationMinutes createdAt completedAt deadlineAt overallScore questions.questionText questions.question questions.userAnswer questions.isCorrect questions.feedback questions.score interview.level interview.state interview.turns.seq interview.turns.question interview.turns.answer interview.turns.answerMode interview.turns.answeredAt interview.turns.quickFeedback interview.report').lean(),
     Transaction.find({ user: user.id }).select('planId planName planPeriod amount currency status createdAt updatedAt').lean(),
   ]);
-  const data = { profile: profile(user), sessions, transactions };
+  const resumes = await require('../models/ResumeAsset').find({ user: user.id })
+    .select('name format revision fields retained createdAt analysis.revision analysis.createdAt analysis.compared analysis.strengths analysis.weaknesses analysis.improvements analysis.compatibility analysis.rationale analysis.gaps').lean();
+  const data = { profile: profile(user), sessions, transactions, resumes };
   if (require('./pricing').enabled()) {
     const { LedgerEntry, Entitlement } = require('../models/accounting');
     data.ledger = await LedgerEntry.find({ user: user.id })

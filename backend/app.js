@@ -17,6 +17,7 @@ app.use(cors({
 app.post('/api/billing/webhooks/razorpay', express.raw({ type: 'application/json', limit: '128kb', inflate: false }),
   require('./controllers/payment.controller').endpoint(req => require('./services/reconciliation').webhook(
     req.body, req.get('x-razorpay-signature'), req.get('x-razorpay-event-id'))));
+app.use('/api/resumes', require('./routes/resume.routes'));
 app.use(express.json());
 app.use('/api', require('./routes/billing.routes'));
 

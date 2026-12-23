@@ -54,7 +54,7 @@ function active(user, now) {
 }
 async function quote(user, activity, session) {
   if (!pricing.enabled()) return { amount: 0, version: 'off' };
-  if (!['mcq', 'technical'].includes(activity)) throw new CreditError('Unknown activity.');
+  if (!['mcq', 'technical', 'resume'].includes(activity)) throw new CreditError('Unknown activity.');
   const prices = pricing.prices();
   const pass = await Entitlement.findOne({ ...active(user, new Date()), activity }, null,
     { session, sort: { expiresAt: 1, _id: 1 } }).lean();
@@ -139,7 +139,7 @@ async function summary(user) {
   const plans = await Entitlement.find({ user: user.id, status: 'active', startsAt: { $lte: new Date() },
     expiresAt: { $gt: new Date() } }).sort('expiresAt').lean();
   return { enabled: true, available: wallet?.available || 0, reserved: wallet?.reserved || 0,
-    legacy: !!user.isPremium, plans, quotes: { mcq: await quote(user.id, 'mcq'),
+    legacy: !!user.isPremium, plans, quotes: { resume: await quote(user.id, 'resume'), mcq: await quote(user.id, 'mcq'),
       technical: await quote(user.id, 'technical') } };
 }
 
