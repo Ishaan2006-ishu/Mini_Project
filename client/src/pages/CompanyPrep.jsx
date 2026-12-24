@@ -15,6 +15,11 @@ const CompanyPrep = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [goals, setGoals] = useState([])
+  const [revision, setRevision] = useState(0)
+  const [adminTopics, setAdminTopics] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [refresh, setRefresh] = useState(0)
   const [expanded, setExpanded] = useState(null)
 
   useEffect(() => {
@@ -26,6 +31,9 @@ const CompanyPrep = () => {
         setError('')
         const { data } = await companyAPI.getCompanies()
         if (!mounted) return
+        setGoals(data.goals || [])
+        setRevision(data.revision || 0)
+        setAdminTopics(data.topics)
         setCompanies(Array.isArray(data?.companies) ? data.companies : [])
       } catch (err) {
         if (!mounted) return
@@ -40,10 +48,22 @@ const CompanyPrep = () => {
     return () => {
       mounted = false
     }
-  }, [])
+  }, [refresh])
+
+  const updateGoal = async (company, role, completed, remove = false) => {
+    setBusy(true)
+    setError('')
+    try {
+      const { data } = await companyAPI.goal({ slug: company.slug, title: role.title, completed, revision, remove })
+      setGoals(data.goals)
+      setRevision(data.revision)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not save checklist.')
+    } finally { setBusy(false) }
+  }
 
   const filtered = companies.filter(c =>
-    c.name.toLowerCase().includes(search.toLowerCase())
+    [c.name, ...c.roles.map(r => r.title)].some(value => value.toLowerCase().includes(search.trim().toLowerCase()))
   )
 
   const configureInterview = (company, role) => {
@@ -51,7 +71,7 @@ const CompanyPrep = () => {
       state: {
         company: company.name,
         role: role.title,
-        level: role.level,
+        level: role.level, topic: role.guide?.topics.join(', ').slice(0, 250),
       },
     })
   }
@@ -65,7 +85,7 @@ const CompanyPrep = () => {
         <div className="mb-7">
           <h1 className="text-xl font-bold text-gray-900">Company-wise Prep</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Pick a company and role — configure a simulated interview in Interview Studio.
+            Roles are practice targets. Availability and hiring stages can change. Pick a company and role — configure a simulated interview in Interview Studio.
           </p>
         </div>
 
@@ -80,12 +100,23 @@ const CompanyPrep = () => {
           </svg>
           <input
             type="text"
-            placeholder="Search company..."
+            aria-label="Search company or role" placeholder="Search company or role..."
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400 transition"
           />
         </div>
+
+        {goals.length > 0 && <section className="mb-6">
+          <h2 className="font-semibold mb-2">My preparation goals</h2>
+          <div className="flex gap-2 flex-wrap">{goals.map(goal => {
+            const company = companies.find(c => c.slug === goal.slug)
+            return company && <button key={goal.slug + goal.title} className="rounded-xl bg-teal-50 text-teal-900 px-3 py-2 text-sm"
+              onClick={() => { setSearch(company.name); setExpanded(company.id) }}>
+              {company.name} / {goal.title} &middot; {goal.completed.length} done
+            </button>
+          })}</div>
+        </section>}
 
         {/* Interview Studio */}
         <div className="bg-gradient-to-r from-violet-600 to-indigo-600 rounded-2xl p-5 mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -108,7 +139,7 @@ const CompanyPrep = () => {
 
         {error && (
           <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
+            <span role="alert">{error}</span> <button className="underline" onClick={() => setRefresh(refresh + 1)}>Reload</button>
           </div>
         )}
 
@@ -118,7 +149,7 @@ const CompanyPrep = () => {
         ) : filtered.length === 0 ? (
           <div className="text-center py-16 text-gray-400 text-sm">No companies found.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
             {filtered.map(company => (
               <div
                 key={company.id}
@@ -132,32 +163,52 @@ const CompanyPrep = () => {
                     </div>
                     <div>
                       <h2 className="text-base font-bold text-gray-900">{company.name}</h2>
-                      <p className="text-xs text-gray-500">{company.roles.length} roles available</p>
+                      <p className="text-xs text-gray-500">{company.roles.length} practice roles</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Roles */}
                 <div className="divide-y divide-gray-50">
-                  {(expanded === company.id ? company.roles : company.roles.slice(0, 2)).map((role, i) => (
-                    <div key={i} className="px-5 py-3 flex items-center justify-between gap-2">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-gray-800 truncate">{role.title}</p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${levelColor[role.level]}`}>
-                            {role.level}
-                          </span>
-                          <span className="text-xs text-gray-400">Interview practice</span>
-                        </div>
+                  {(expanded === company.id ? company.roles : company.roles.slice(0, 2)).map(role => {
+                    const goal = goals.find(g => g.slug === company.slug && g.title === role.title)
+                    const guide = role.status === 'published' && role.guide
+                    const tasks = ['review', ...(guide?.topics || []), 'mock']
+                    const checked = goal?.completed.filter(t => tasks.includes(t)) || []
+                    return <article key={role.title} className="px-5 py-4 space-y-3 text-sm">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <h3 className="font-semibold">{role.title} <span className={levelColor[role.level]}>{role.level}</span></h3>
+                        {role.status !== 'unpublished' && <button className="btn-primary text-xs" onClick={() => configureInterview(company, role)}>
+                          Configure mock
+                        </button>}
                       </div>
-                      <button
-                        onClick={() => configureInterview(company, role)}
-                        className="flex-shrink-0 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
-                      >
-                        Configure →
-                      </button>
-                    </div>
-                  ))}
+                      {guide ? <details className="space-y-3">
+                        <summary className="cursor-pointer font-medium text-indigo-700">Published guide &middot; reviewed {guide.reviewed}</summary>
+                        <h4 className="font-semibold">Recruitment guidance</h4>
+                        <p>{guide.guidance} Rounds can vary by opening and location.</p>
+                        <a href={guide.source} target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline">Check employer source</a>
+                        <h4 className="font-semibold">MockMate preparation</h4>
+                        <p>{guide.preparation}</p>
+                        <div className="flex flex-wrap gap-2">
+                          {guide.topics.map(topic => <button key={topic} className="bg-indigo-50 text-indigo-800 px-3 py-2 rounded-lg"
+                            onClick={() => navigate('/practice-zone', { state: { company: company.name, role: role.title, topic } })}>
+                            Practise {topic}
+                          </button>)}
+                        </div>
+                        <p><strong>Mock scenario</strong> &middot; {guide.template}</p>
+                      </details> : <p className="text-amber-800">{role.status === 'unpublished' ? 'Guide withdrawn.' : 'No reviewed guide. Recruitment details are unverified.'}</p>}
+                      {goal ? <fieldset className="space-y-2 bg-teal-50 rounded-lg p-3" disabled={busy}>
+                        <legend className="font-semibold">Checklist &middot; {checked.length}/{tasks.length}</legend>
+                        {tasks.map(task => <label className="flex gap-2" key={task}>
+                          <input type="checkbox" checked={checked.includes(task)} onChange={e =>
+                            updateGoal(company, role, e.target.checked ? [...checked, task] : checked.filter(t => t !== task))} />
+                          {task === 'review' ? 'Check the role and recruitment instructions' : task === 'mock' ? 'Complete a mock' : 'Practise ' + task}
+                        </label>)}
+                        <button onClick={() => updateGoal(company, role, [], true)} className="underline">Remove goal</button>
+                      </fieldset> : <button className="text-teal-800 underline" disabled={busy} onClick={() => updateGoal(company, role, [])}>Save goal</button>}
+                      {adminTopics && <GuideEditor company={company} role={role} topics={adminTopics} refresh={() => setRefresh(refresh + 1)} />}
+                    </article>
+                  })}
                 </div>
 
                 {/* Show more / less */}
@@ -181,3 +232,41 @@ const CompanyPrep = () => {
 }
 
 export default CompanyPrep
+function GuideEditor({ company, role, topics, refresh }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const guide = role.guide || {}
+  async function save(event) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    setBusy(true)
+    try {
+      await companyAPI.publish(company.slug, {
+        ...Object.fromEntries(form), title: role.title, revision: company.revision,
+        topics: form.getAll('topics'), published: form.has('published'),
+      })
+      refresh()
+    } catch (err) {
+      setError(err.response?.data?.message || 'Guide save failed.')
+    } finally { setBusy(false) }
+  }
+  return <details>
+    <summary className="cursor-pointer">Manage guide</summary>
+    <form className="space-y-3 py-3" onSubmit={save}>
+      {['source', 'reviewed', 'guidance', 'preparation', 'template', 'reason'].map(key =>
+        <label key={key} className="block capitalize">{key}
+          {['source', 'reviewed', 'reason'].includes(key) ?
+            <input className="block w-full p-2 border rounded" name={key} required defaultValue={guide[key]}
+              type={key === 'source' ? 'url' : key === 'reviewed' ? 'date' : 'text'} /> :
+            <textarea className="block w-full p-2 border rounded" required maxLength={1000} name={key} defaultValue={guide[key]} />}
+        </label>)}
+      <fieldset className="flex flex-wrap gap-2"><legend>Topics</legend>
+        {topics.map(topic => <label key={topic}><input type="checkbox" name="topics" value={topic}
+          defaultChecked={guide.topics?.includes(topic)} /> {topic}</label>)}
+      </fieldset>
+      <label className="block"><input type="checkbox" name="published" defaultChecked={guide.published} /> Publish this guide</label>
+      {error && <p role="alert">{error}</p>}
+      <button disabled={busy} className="btn-primary">{busy ? 'Saving...' : 'Save guide'}</button>
+    </form>
+  </details>
+}

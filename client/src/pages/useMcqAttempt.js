@@ -37,11 +37,11 @@ export function useMcqAttempt(id) {
       if (!mounted.current) return
       const attempt = data.session
       if (attempt.completedAt) return showReport()
-      const remaining = Date.parse(attempt.deadlineAt) - Date.parse(attempt.serverNow)
-      if (!Number.isFinite(remaining) || attempt.kind !== 'mcq') throw new Error()
+      const remaining = attempt.untimed ? Infinity : Date.parse(attempt.deadlineAt) - Date.parse(attempt.serverNow)
+      if ((!attempt.untimed && !Number.isFinite(remaining)) || attempt.kind !== 'mcq') throw new Error()
       revision.current = attempt.answerRevision
       deadline.current = performance.now() + remaining
-      setTimeLeft(Math.max(0, Math.ceil(remaining / 1000)))
+      setTimeLeft(attempt.untimed ? null : Math.max(0, Math.ceil(remaining / 1000)))
       setAnswers(Object.fromEntries(attempt.answers.map(a => [a.questionId, a.userAnswer])))
       setSession(attempt)
       setError('')
@@ -61,7 +61,7 @@ export function useMcqAttempt(id) {
     document.addEventListener('visibilitychange', resume)
     window.addEventListener('online', reload)
     const tick = () => {
-      if (deadline.current === null) return
+      if (!Number.isFinite(deadline.current)) return
       const seconds = Math.max(0, Math.ceil((deadline.current - performance.now()) / 1000))
       setTimeLeft(seconds)
       if (!seconds && !busy.current && !syncing.current) {
@@ -80,7 +80,7 @@ export function useMcqAttempt(id) {
   }, [reload])
 
   const choose = (questionId, letter) => {
-    if (busy.current || syncing.current || !timeLeft) return
+    if (busy.current || syncing.current || timeLeft === 0) return
     const next = { ...answers, [questionId]: letter }
     setAnswers(next)
     setSaving(true)

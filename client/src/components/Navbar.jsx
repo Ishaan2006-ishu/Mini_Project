@@ -14,7 +14,7 @@
 
 //   return (
 //     <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
-//       <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+//       <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
 //         <Link to="/dashboard" className="flex items-center gap-2 no-underline">
 //           <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
 //             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
@@ -43,7 +43,7 @@
 //             <div className="w-7 h-7 bg-indigo-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
 //               {user?.name?.[0]?.toUpperCase()}
 //             </div>
-//             <span className="text-sm text-gray-700 font-medium hidden md:block">{user?.name}</span>
+//             <span className="text-sm text-gray-700 font-medium hidden md:block max-w-32 truncate">{user?.name}</span>
 //           </div>
 //           <button onClick={() => { logout(); navigate('/login') }}
 //             className="text-xs text-gray-400 hover:text-red-500 transition-colors px-2 py-1 rounded hover:bg-red-50 font-medium">
@@ -73,6 +73,7 @@ const Navbar = () => {
     { to: '/interview-setup',   label: 'Interview Studio' },
     { to: '/resumes', label: 'Resume Studio' },
     { to: '/company-prep',  label: 'Company Prep' },
+    { to: '/practice-zone', label: 'Practice Zone' },
     { to: '/premium',       label: 'Credits' },
     { to: '/history',       label: 'History' },
   ]
@@ -101,7 +102,7 @@ const Navbar = () => {
           <span className="font-bold text-gray-900 text-sm hidden sm:block">MockMate Pro</span>
         </Link>
 
-        <div className="hidden lg:flex items-center gap-1">
+        <div className="hidden xl:flex items-center gap-1">
           {links.map(({ to, label }) => (
             <Link key={to} to={to}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors no-underline ${
@@ -135,7 +136,7 @@ const Navbar = () => {
                 <p className="text-sm font-semibold text-gray-900 truncate">{user?.name}</p>
                 <p className="text-xs text-gray-500 truncate">{user?.email}</p>
               </div>
-              <div className="lg:hidden">
+              <div className="xl:hidden">
                 {links.map(({ to, label }) => <Link key={to} to={to} onClick={() => setMenuOpen(false)}
                   className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">{label}</Link>)}
               </div>

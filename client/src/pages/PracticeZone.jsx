@@ -1,0 +1,170 @@
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import Navbar from '../components/Navbar'
+import PracticeActions from '../components/PracticeActions'
+import useQuote from '../components/useQuote'
+import { sessionAPI } from '../services/api'
+
+const field = 'block mt-1 bg-white border border-gray-300 rounded-xl p-3 w-full text-gray-900'
+
+export default function PracticeZone() {
+  const [tab, setTab] = useState('Topics')
+  const preset = useLocation().state
+  return <div className="min-h-screen bg-gray-50">
+    <Navbar />
+    <main className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+      <header className="flex flex-wrap justify-between items-center gap-2">
+        <h1 className="text-2xl font-bold">Practice Zone</h1>
+        <Link className="text-indigo-700 underline" to="/practice-select">Role-based tests</Link>
+      </header>
+      <div className="flex flex-wrap gap-2">
+        {['Topics', 'Bookmarks', 'Incorrect answers'].map(label =>
+          <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)}
+            className={'px-4 py-2 rounded-xl text-sm font-semibold ' + (tab === label ? 'bg-indigo-700 text-white' : 'bg-white border')}>
+            {label}
+          </button>)}
+      </div>
+      {tab === 'Topics' ? <Setup preset={preset} /> : <Revision key={tab} saved={tab === 'Bookmarks'} />}
+    </main>
+  </div>
+}
+
+function Setup({ preset }) {
+  const navigate = useNavigate()
+  const [data, setData] = useState(null)
+  const [refresh, setRefresh] = useState(0)
+  const [target, setTarget] = useState(preset)
+  const [topic, setTopic] = useState(preset?.topic || '')
+  const [difficulty, setDifficulty] = useState('easy')
+  const [source, setSource] = useState('curated')
+  const [count, setCount] = useState(2)
+  const [minutes, setMinutes] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const quote = useQuote('mcq')
+  useEffect(() => {
+    let live = true
+    sessionAPI.topics().then(res => {
+      if (live) setData(res.data)
+    }).catch(() => { if (live) setError('Could not load topics.') })
+    return () => { live = false }
+  }, [refresh])
+  if (!data) return error ? <p role="alert">{error} <button className="underline"
+    onClick={() => { setError(''); setRefresh(refresh + 1) }}>Retry</button></p> : <p role="status">Loading topics...</p>
+  if (!data.topics.length) return <p>No topics available yet.</p>
+  const selected = data.topics.find(item => item.topic === topic) || data.topics[0]
+  const prompts = selected.prompts[difficulty]
+  const curated = source === 'curated'
+  const counts = curated ? prompts.map((_, i) => i + 1) : [2, 5, 10, 15, 20, 25, 30]
+  function changeTopic(value) {
+    setTopic(value)
+    setTarget(null)
+    setError('')
+  }
+  async function start() {
+    setBusy(true)
+    setError('')
+    try {
+      const config = { type: 'practice', source, topic: selected.topic, difficulty, count,
+        company: target?.company || null, role: target?.role || selected.category,
+        untimed: minutes === 0, durationMinutes: minutes || undefined }
+      const { data } = await sessionAPI.startSession({ ...config, ...quote.request(config) })
+      navigate('/session/' + data.session.id)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not start this assessment. Try again.')
+    } finally { setBusy(false) }
+  }
+  return <>
+    <section className="rounded-2xl bg-indigo-700 text-white flex items-center justify-between flex-wrap gap-4 p-5">
+      <div><p className="text-sm text-indigo-100">Daily task / UTC {data.done && '/ Completed'}</p>
+        <h2 className="text-lg font-semibold">{data.daily}</h2>
+        <p className="text-sm">Complete a curated set on this topic.</p>
+      </div>
+      <button className="bg-white text-indigo-800 px-4 py-2 rounded-xl font-semibold" onClick={() => {
+        changeTopic(data.daily); setSource('curated'); setCount(2)
+      }}>Choose daily task</button>
+    </section>
+    <section className="card space-y-5">
+      {target?.company && <p className="text-indigo-800">{target.company} / {target.role} / Simulated practice
+        <button className="ml-3 underline" onClick={() => setTarget(null)}>Clear target</button>
+      </p>}
+      <fieldset disabled={busy} className="grid sm:grid-cols-2 gap-4 text-sm font-medium">
+        <label className="sm:col-span-2">Topic
+          <select className={field} value={selected.topic} onChange={e => changeTopic(e.target.value)}>
+            {[...new Set(data.topics.map(t => t.category))].map(category =>
+              <optgroup key={category} label={category}>
+                {data.topics.filter(t => t.category === category).map(t => <option key={t.topic}>{t.topic}</option>)}
+              </optgroup>)}
+          </select>
+        </label>
+        <label>Question source
+          <select className={field} value={source} onChange={e => {
+            setSource(e.target.value); setCount(e.target.value === 'curated' ? 2 : 5)
+          }}>
+            <option value="curated">Curated starter set</option>
+            <option value="ai">AI-generated</option>
+          </select>
+        </label>
+        <label>Difficulty
+          <select className={field} value={difficulty} onChange={e => setDifficulty(e.target.value)}>
+            {['easy', 'medium', 'hard'].map(d => <option key={d}>{d}</option>)}
+          </select>
+        </label>
+        <label>Questions
+          <select className={field} value={count} onChange={e => setCount(Number(e.target.value))}>
+            {counts.map(n => <option key={n}>{n}</option>)}
+          </select>
+        </label>
+        <label>Time limit
+          <select className={field} value={minutes} onChange={e => setMinutes(Number(e.target.value))}>
+            <option value="0">Untimed</option>
+            {[5, 10, 15, 20].map(n => <option key={n} value={n}>{n} minutes</option>)}
+          </select>
+        </label>
+      </fieldset>
+      {curated ? <details className="rounded-xl bg-teal-50 p-4 text-sm">
+        <summary className="cursor-pointer font-semibold text-teal-900">Free preview / {prompts.length} questions available</summary>
+        <ol className="list-decimal pl-6 mt-3 space-y-2">{prompts.map(p => <li key={p}>{p}</li>)}</ol>
+      </details> : <p className="text-sm">{quote.message} <button className="underline" onClick={quote.refresh}>Refresh cost</button>
+        {!minutes && <span className="block">Any reserved credits remain on hold until you submit.</span>}
+      </p>}
+      {error && <p role="alert" className="text-red-700">{error}</p>}
+      <button className="btn-primary w-full" disabled={busy || (!curated && !quote.ready) || !counts.includes(count)} onClick={start}>
+        {busy ? 'Preparing assessment...' : curated ? 'Start free practice' : 'Start AI practice'}
+      </button>
+    </section>
+  </>
+}
+
+function Revision({ saved }) {
+  const [page, setPage] = useState(1)
+  const [refresh, setRefresh] = useState(0)
+  const [data, setData] = useState(null)
+  useEffect(() => {
+    let live = true
+    sessionAPI.revision(saved, page).then(res => { if (live) setData(res.data) })
+      .catch(() => { if (live) setData(false) })
+    return () => { live = false }
+  }, [saved, page, refresh])
+  if (data === null) return <p role="status">Loading revision...</p>
+  if (!data) return <p role="alert">Could not open revision. <button className="underline"
+    onClick={() => { setData(null); setRefresh(refresh + 1) }}>Retry</button></p>
+  return <>
+    {!data.questions.length && <p>No {saved ? 'bookmarks' : 'incorrect answers'} here yet. Review a completed test to get started.</p>}
+    {data.questions.map(q => <article className="card space-y-3 break-words" key={q.sessionId + q.questionId}>
+      <Link className="text-indigo-700 underline" to={'/feedback/' + q.sessionId}>{q.topic} / Original report</Link>
+      <h2 className="font-semibold">{q.questionText}</h2>
+      {q.options.map(option => <p key={option}>{option}</p>)}
+      <details><summary className="cursor-pointer">Review answer and explanation</summary>
+        <p className="my-2">Your choice {q.userAnswer || 'Skipped'} / Correct choice {q.correctAnswer}</p>
+        <p>{q.explanation}</p>
+      </details>
+      <PracticeActions sessionId={q.sessionId} question={q} onRemove={() => { if (saved) setRefresh(n => n + 1) }} />
+    </article>)}
+    <nav className="flex items-center justify-between">
+      <button className="btn-primary" disabled={page === 1} onClick={() => { setData(null); setPage(page - 1) }}>Previous</button>
+      Page {page}
+      <button className="btn-primary" disabled={!data.hasMore} onClick={() => { setData(null); setPage(page + 1) }}>Next</button>
+    </nav>
+  </>
+}

@@ -52,7 +52,7 @@ const InterviewSetup = () => {
   const [resume, setResume] = useState(null);
   const [includeResume, setIncludeResume] = useState(false);
   const [jobDescription, setJobDescription] = useState('');
-  const [topic, setTopic] = useState('');
+  const [topic, setTopic] = useState(preset?.topic || '');
   const [tone, setTone] = useState('neutral');
   const [difficulty, setDifficulty] = useState(({ Entry: 'easy', Senior: 'hard' })[preset?.level] || 'medium');
   const [duration, setDuration] = useState(20);
@@ -88,7 +88,7 @@ const InterviewSetup = () => {
     return () => { live = false; };
   }, [companyMode, useResume, reload]);
 
-  const choices = companyMode ? companies.find(c => c.name === company)?.roles.map(r => r.title) || [] : roles;
+  const choices = companyMode ? companies.find(c => c.name === company)?.roles.filter(r => r.status !== 'unpublished').map(r => r.title) || [] : roles;
   const quote = useQuote(mode === 'resume' ? 'resumeInterview' : mode);
   const valid = role.trim() && level && (!companyMode || choices.includes(role)) &&
     (mode !== 'jd' || jobDescription.trim()) && (!useResume || resume);

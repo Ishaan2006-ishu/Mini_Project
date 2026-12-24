@@ -72,6 +72,10 @@ const Dashboard = () => {
 
   const { total, series, uniqueRoles, topRoles, streak, difficultyCounts: diffCounts } = stats;
   const group = series[selected];
+  const skillRows = group?.mode === 'mcq' && group.topic ? series
+    .filter(s => s.mode === 'mcq' && s.topic && s.role === group.role && s.company === group.company &&
+      s.difficulty === group.difficulty && s.type === group.type && s.assessment === group.assessment && s.version === group.version)
+    .flatMap(s => s.skills).sort((a, b) => a.average - b.average) : group?.skills
   const avgScore = group?.average.toFixed(1);
   const bestScore = group?.best ?? null;
   const scoreDist = group?.distribution;
@@ -138,7 +142,7 @@ const Dashboard = () => {
               <select className="mt-1 block w-full border p-3 bg-white rounded-xl" value={selected}
                 onChange={event => setSelected(Number(event.target.value))}>
                 {series.map((item, index) => <option key={index} value={index}>
-                  {[item.mode.toUpperCase(), item.type, item.role, item.level, item.difficulty, item.company, item.topic, item.version].filter(Boolean).join(' / ')}
+                  {[item.mode.toUpperCase(), item.type, item.role, item.level, item.difficulty, item.company, item.topic, item.assessment, item.version].filter(Boolean).join(' / ')}
                 </option>)}
               </select>
             </label>
@@ -159,9 +163,9 @@ const Dashboard = () => {
                 </ol>
               </div>
               <div className="space-y-3">
-                <h3 className="font-semibold">Skills &middot; lowest average first</h3>
-                {!group.skills.length && <p className="text-sm text-gray-500">No comparable skill evidence.</p>}
-                {group.skills.map(skill => <div key={skill.label} className="text-sm">
+                <h3 className="font-semibold">{group.mode === 'mcq' ? 'Matching topics' : 'Skills'} &middot; lowest average first</h3>
+                {!skillRows.length && <p className="text-sm text-gray-500">No comparable skill evidence.</p>}
+                {skillRows.map(skill => <div key={skill.label} className="text-sm">
                   <div className="flex justify-between gap-3">
                     <span>{skill.label} ({skill.count})</span><strong>{skill.average}/10</strong>
                   </div>
@@ -208,7 +212,7 @@ const Dashboard = () => {
 
             <div className="flex gap-2 flex-shrink-0">
               <button
-                onClick={() => navigate('/practice-select')}
+                onClick={() => navigate('/practice-zone')}
                 className="bg-white text-indigo-600 font-bold px-4 py-2 rounded-xl text-sm hover:bg-indigo-50 transition-colors shadow-sm"
               >
                 🧪 Practice
@@ -418,7 +422,7 @@ const Dashboard = () => {
                   Start your first session to see it here.
                 </p>
                 <button
-                  onClick={() => navigate('/practice-select')}
+                  onClick={() => navigate('/practice-zone')}
                   className="btn-primary inline-flex"
                 >
                   Start First Session
@@ -446,7 +450,7 @@ const Dashboard = () => {
 
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-gray-900 text-sm capitalize truncate">
-                        {s.role} {s.mode || s.kind} {s.partial && '(partial)'}
+                        {s.role} {s.topic} {s.mode || s.kind} {s.partial && '(partial)'}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         <span

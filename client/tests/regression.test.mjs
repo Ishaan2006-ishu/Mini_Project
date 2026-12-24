@@ -18,7 +18,7 @@ const { transformWithOxc } = await import('vite')
 const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
-  'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
+  'components/PracticeActions', 'pages/PracticeZone', 'pages/Session', 'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
   'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
   const url = new URL('../src/' + name + '.jsx', import.meta.url)
   const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
@@ -52,6 +52,8 @@ const { default: Companies } = await import('../src/pages/CompanyPrep.jsx')
 const { default: Setup } = await import('../src/pages/InterviewSetup.jsx')
 const { default: Live } = await import('../src/pages/LiveInterview.jsx')
 const { default: Studio } = await import('../src/pages/ResumeStudio.jsx')
+const { default: Zone } = await import('../src/pages/PracticeZone.jsx')
+const { default: TestSession } = await import('../src/pages/Session.jsx')
 const { default: Practice } = await import('../src/pages/PracticeSelect.jsx')
 const { default: Premium } = await import('../src/pages/Premium.jsx')
 const { default: Profile } = await import('../src/pages/Profile.jsx')
@@ -622,4 +624,89 @@ test('legacy MCQ details with no grading metadata do not imply a zero score or g
   assert.match(host.textContent, /Old feedback/)
   assert.match(host.textContent, /Score unavailable/)
   assert.doesNotMatch(host.textContent, /Grade F|0%|0\/10/)
+})
+
+const authenticated = child => h(Auth.Provider, { value: { user: { name: 'Fixture' } } }, child)
+const buttonWith = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.includes(text))
+const topicData = { daily: 'DSA', topics: [{ category: 'Technical', topic: 'DSA',
+  prompts: { easy: ['First prompt', 'Second prompt'], medium: ['Third', 'Fourth'] } }] }
+
+test('company guide saves owner checklist and launches targeted free practice without a wallet quote', async t => {
+  const guide = { reviewed: '2026-01-01', source: 'https://example.org', topics: ['DSA'],
+    guidance: 'Check the invitation', template: 'Practice scenario', preparation: 'Trace an example' }
+  companyAPI.getCompanies = async () => ({ data: { companies: [{ id: 'fixture', slug: 'fixture', name: 'Fixture',
+    roles: [{ title: 'Engineer', status: 'published', guide }] }] } })
+  companyAPI.goal = t.mock.fn(async body => ({ data: { goals: [body], revision: body.revision + 1 } }))
+  walletAPI.get = async () => { throw Error('offline') }
+  sessionAPI.topics = async () => ({ data: topicData })
+  sessionAPI.startSession = t.mock.fn(async () => ({ data: { session: { id: 'new' } } }))
+  const host = await mount(t, authenticated(h(Routes, null, h(Route, { path: '/', element: h(Companies) }),
+    h(Route, { path: '/practice-zone', element: h(Zone) }), h(Route, { path: '/session/new', element: 'Started' }))))
+  assert.match(host.textContent, /Check the invitation/)
+  assert.doesNotMatch(host.textContent, /Manage guide/)
+  await act(async () => buttonWith(host, 'Save goal').click())
+  await act(async () => host.querySelector('input[type=checkbox]').click())
+  assert.deepEqual(companyAPI.goal.mock.calls[1].arguments[0].completed, ['review'])
+  await act(async () => buttonWith(host, 'Practise DSA').click())
+  assert.match(host.textContent, /First prompt/)
+  assert.equal(sessionAPI.startSession.mock.callCount(), 0)
+  await act(async () => buttonWith(host, 'Start free').click())
+  const config = sessionAPI.startSession.mock.calls[0].arguments[0]
+  assert.equal(config.company, 'Fixture')
+  assert.equal(config.role, 'Engineer')
+  assert.equal(config.source, 'curated')
+  assert.equal(config.untimed, true)
+  assert.equal(config.topic, 'DSA')
+  assert.match(host.textContent, /Started/)
+})
+
+test('AI topic setup binds timing, difficulty and count to the displayed quote', async t => {
+  walletAPI.get = async () => ({ data: { wallet: { enabled: true, available: 10, quotes: { mcq: { amount: 5, version: 'fixture' } } } } })
+  sessionAPI.topics = async () => ({ data: topicData })
+  sessionAPI.startSession = t.mock.fn(async () => { throw Error('offline') })
+  const host = await mount(t, authenticated(h(Zone)))
+  for (const [index, value] of [[1, 'ai'], [2, 'medium'], [3, '10'], [4, '15']]) {
+    const select = host.querySelectorAll('select')[index]
+    await act(async () => {
+      select.value = value
+      select.dispatchEvent(new window.Event('change', { bubbles: true }))
+    })
+  }
+  assert.match(host.textContent, /5 credits/)
+  await act(async () => buttonWith(host, 'Start AI').click())
+  const config = sessionAPI.startSession.mock.calls[0].arguments[0]
+  assert.equal(config.durationMinutes, 15)
+  assert.equal(config.count, 10)
+  assert.equal(config.difficulty, 'medium')
+  assert.equal(config.quoteVersion, 'fixture')
+  assert.match(host.textContent, /Could not start/)
+})
+
+test('untimed test accepts saved answers without entering fullscreen', async t => {
+  sessionAPI.getSession = async () => ({ data: { session: { kind: 'mcq', untimed: true, answerRevision: 0,
+    answers: [], questions: [{ questionId: 'q1', questionText: 'Choose one', options: ['A. First', 'B. Second'] }] } } })
+  sessionAPI.saveAnswers = t.mock.fn(async () => ({ data: { answerRevision: 1 } }))
+  const host = await mount(t, authenticated(h(Routes, null, h(Route, { path: '/:id', element: h(TestSession) }))), '/attempt')
+  assert.match(host.textContent, /Untimed/)
+  await act(async () => buttonWith(host, 'A. First').click())
+  assert.deepEqual(sessionAPI.saveAnswers.mock.calls[0].arguments, ['attempt', [{ questionId: 'q1', userAnswer: 'A' }], 0])
+})
+
+test('revision actions reference saved questions and never resubmit earlier answers', async t => {
+  sessionAPI.topics = async () => ({ data: topicData })
+  walletAPI.get = async () => ({ data: { wallet: { enabled: false } } })
+  sessionAPI.revision = async () => ({ data: { questions: [{ sessionId: 'saved', questionId: 'q1',
+    options: ['A. One'], questionText: 'Old prompt', explanation: 'Explanation', correctAnswer: 'A', userAnswer: 'B' }] } })
+  sessionAPI.bookmark = t.mock.fn(async () => ({ data: { bookmarked: true } }))
+  sessionAPI.startSession = t.mock.fn(async () => { throw Error('offline') })
+  const host = await mount(t, authenticated(h(Zone)))
+  await act(async () => buttonWith(host, 'Incorrect answers').click())
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Bookmark').click())
+  assert.deepEqual(sessionAPI.bookmark.mock.calls[0].arguments, ['saved', 'q1', true])
+  await act(async () => buttonWith(host, 'Retry question').click())
+  const retry = sessionAPI.startSession.mock.calls[0].arguments[0]
+  assert.equal(retry.retryOf, 'saved')
+  assert.equal(retry.questionId, 'q1')
+  assert.equal(retry.userAnswer, undefined)
+  assert.equal(retry.correctAnswer, undefined)
 })

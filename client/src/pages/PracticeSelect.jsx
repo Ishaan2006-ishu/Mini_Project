@@ -73,6 +73,7 @@ const PracticeSelect = () => {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       <div className="max-w-2xl mx-auto px-4 py-8">
+        <button className="text-indigo-700 mb-3" onClick={() => navigate('/practice-zone')}>Practice Zone / Topics and revision</button>
         <div className="mb-6">
           <h1 className="text-xl font-bold text-gray-900">Configure your practice test</h1>
           <p className="text-sm text-gray-500 mt-1">Pick a role and difficulty — AI generates fresh MCQs instantly.</p>

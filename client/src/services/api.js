@@ -28,6 +28,11 @@ export const authAPI = {
 }
 
 export const sessionAPI = {
+  topics: () => api.get('/topics'),
+  revision: (saved, page) => api.get(saved ? '/questions/bookmarks' : '/practice/revision', { params: { page } }),
+  bookmark: (id, questionId, value) => api.request({
+    url: '/questions/' + id + ':' + questionId + '/bookmark', method: value ? 'post' : 'delete',
+  }),
   getRoles:      ()            => api.get('/sessions/roles'),
   getConfig:     ()            => api.get('/sessions/config'),
   getHistory: params => api.get('/sessions/history', { params, timeout: 15000 }),
@@ -64,6 +69,8 @@ export const planAPI = {
 }
 
 export const companyAPI = {
+  goal: data => api.post('/goals', data),
+  publish: (slug, data) => api.patch('/admin/companies/' + slug, data),
   getCompanies: () => api.get('/companies'),
 }
 

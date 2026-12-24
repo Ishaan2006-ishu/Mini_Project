@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMcqAttempt } from './useMcqAttempt'
 import Loader from '../components/Loader'
@@ -16,16 +16,8 @@ const SessionView = ({ id }) => {
 
   // ── existing state ──────────────────────────────────────────────────────────
   const [current, setCurrent]                       = useState(0)
-  const [isSecureMode, setIsSecureMode]             = useState(Boolean(document.fullscreenElement))
-  const [securityViolations, setSecurityViolations] = useState(0)
-
   const [showConfirm, setShowConfirm] = useState(false)
 
-  // ── existing refs ───────────────────────────────────────────────────────────
-  const autoSubmittedRef = useRef(false)
-  const maxViolations    = 3
-
-  // ── existing memos & helpers ────────────────────────────────────────────────
   const qs              = useMemo(() => session?.questions || [], [session])
   const q               = qs[current]
   const progressPercent = qs.length ? (current / qs.length) * 100 : 0
@@ -44,67 +36,12 @@ const SessionView = ({ id }) => {
   const isWarning = timeLeft !== null && timeLeft <= 120  // red when < 2 min
 
 
-  // ── fullscreen helper ───────────────────────────────────────────────────────
-  const enterFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen()
-      }
-      setIsSecureMode(Boolean(document.fullscreenElement))
-      toast.success('Secure fullscreen mode enabled')
-    } catch {
-      toast.error('Fullscreen permission was denied. Please allow fullscreen to continue the test.')
-    }
-  }
-
-
-  // ── fullscreen & tab-switch violation listeners ────────────────────────────
-  useEffect(() => {
-    const onFullscreenChange = () => {
-      const active = Boolean(document.fullscreenElement)
-      setIsSecureMode(active)
-      if (!active && qs.length > 0) {
-        setSecurityViolations((count) => count + 1)
-        toast.error('Fullscreen exited. Return to fullscreen to continue the test.')
-      }
-    }
-
-    const onVisibilityChange = () => {
-      if (document.hidden && qs.length > 0) {
-        setSecurityViolations((count) => count + 1)
-        toast.error('Tab switch detected. This action is logged as a violation.')
-      }
-    }
-
-    document.addEventListener('fullscreenchange', onFullscreenChange)
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => {
-      document.removeEventListener('fullscreenchange', onFullscreenChange)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-    }
-  }, [qs.length])
-
-
-  // ── auto-submit on max violations ──────────────────────────────────────────
-  useEffect(() => {
-    if (
-      securityViolations < maxViolations ||
-      submitting ||
-      qs.length === 0 ||
-      autoSubmittedRef.current
-    ) return
-    autoSubmittedRef.current = true
-    toast.error('Too many security violations. Submitting your test automatically.')
-    submit()
-  }, [securityViolations, submitting, qs.length, submit])
-
-
   if (!session && !error) return <Loader text="Loading saved test..." />
   const retry = error && (
     <div role="alert" className="card mb-4 text-sm text-red-700">
       <p>{error}</p>
       <button className="btn-secondary mt-2" onClick={reload}>Reload saved test</button>
-      <Link className="ml-4 text-indigo-600" to="/practice-select">New test</Link>
+      <Link className="ml-4 text-indigo-600" to="/practice-zone">New test</Link>
     </div>
   )
   if (!session || timeLeft === 0) {
@@ -121,25 +58,6 @@ const SessionView = ({ id }) => {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
 
-      {/* ── Secure mode overlay ──────────────────────────────────────────────── */}
-      {!isSecureMode && qs.length > 0 && (
-        <div className="fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 shadow-2xl">
-            <h2 className="text-xl font-bold text-slate-900 mb-2">Secure Test Mode</h2>
-            <p className="text-sm text-slate-600 mb-4">
-              This test runs in fullscreen mode. Exiting fullscreen or switching tabs increases violation count.
-            </p>
-            <div className="text-xs text-slate-500 mb-5">
-              Violations: <span className="font-semibold text-slate-900">{securityViolations}</span> / {maxViolations}
-            </div>
-            <button type="button" onClick={enterFullscreen} className="btn-primary">
-              Enter Fullscreen &amp; Continue
-            </button>
-          </div>
-        </div>
-      )}
-
-
       <div className="max-w-6xl mx-auto px-4 py-8">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-6">
           <div>
@@ -149,7 +67,7 @@ const SessionView = ({ id }) => {
             <div className="flex items-center justify-between mb-3">
               <div>
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                  {session?.company ? `${session.company} · ` : ''}{session?.role}
+                  {session?.company ? `${session.company} · ` : ''}{session?.role} {session.topic} {session.untimed && ' / Untimed'}
                 </p>
                 <h1 className="text-base font-bold text-gray-900">
                   Question {current + 1} of {qs.length}
@@ -181,11 +99,10 @@ const SessionView = ({ id }) => {
                 }`}>
                   {session?.difficulty}
                 </span>
-                {securityViolations > 0 && (
-                  <span className="text-xs text-red-500 font-medium">
-                    ⚠ {securityViolations}/{maxViolations} violations
-                  </span>
-                )}
+                {document.fullscreenEnabled && <button className="text-xs underline" onClick={() => {
+                  const action = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+                  action.catch(() => toast.error('Fullscreen unavailable. You can keep practising.'))
+                }}>Toggle fullscreen</button>}
               </div>
             </div>
 
@@ -216,7 +133,7 @@ const SessionView = ({ id }) => {
                   <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0 mt-0.5">
                     {current + 1}
                   </div>
-                  <p className="text-gray-900 font-semibold leading-relaxed">
+                  <p className="min-w-0 break-words text-gray-900 font-semibold leading-relaxed">
                     {getQuestionText(q)}
                   </p>
                 </div>
@@ -236,7 +153,8 @@ const SessionView = ({ id }) => {
                         type="button"
                         disabled={submitting}
                         onClick={() => choose(qid, letter)}
-                        className={`w-full text-left px-3.5 py-3 rounded-xl border text-sm transition-all ${
+                        aria-pressed={isSelected}
+                        className={`w-full break-words text-left px-3.5 py-3 rounded-xl border text-sm transition-all ${
                           isSelected
                             ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
                             : 'border-gray-300 bg-white text-gray-800 hover:border-indigo-300'
@@ -266,11 +184,7 @@ const SessionView = ({ id }) => {
                 {current < qs.length - 1 ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      const qid = getQuestionId(q)
-                      if (!answers[qid]) { toast.error('Please select an option first'); return }
-                      setCurrent((c) => c + 1)
-                    }}
+                    onClick={() => setCurrent(c => c + 1)}
                     className="btn-primary flex-1"
                   >
                     Next →

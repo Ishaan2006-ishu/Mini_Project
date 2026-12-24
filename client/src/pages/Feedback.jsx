@@ -1,3 +1,4 @@
+import PracticeActions from '../components/PracticeActions';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { sessionAPI } from '../services/api';
@@ -167,6 +168,12 @@ const FeedbackView = ({ id }) => {
           <p className="mb-4 text-sm text-gray-600">Time expired. Only answers saved before the deadline were graded.</p>
         )}
         <ExportReport id={id} />
+        {result.kind === 'mcq' && <PracticeActions sessionId={id} />}
+        {result.topic && <p className="mb-4 text-sm font-medium text-indigo-800">
+          {result.topic} / {result.source} / {result.untimed ? 'Untimed' : 'Timed'} &middot; {correct}/{total} correct.
+          {incorrect > 0 && ' Review mistakes in this topic under Incorrect answers.'}
+          {result.retryOf && <button className="underline ml-2" onClick={() => navigate('/feedback/' + result.retryOf)}>Original report</button>}
+        </p>}
         <div className={`card border-2 ${scoreStyle.ring} ${scoreStyle.bg} mb-6 text-center py-8`}>
           <div className="text-5xl mb-2">{emoji}</div>
           <div className={`text-6xl font-black ${scoreStyle.text} mb-1`}>{percentage}%</div>
@@ -415,6 +422,7 @@ const FeedbackView = ({ id }) => {
                         </div>
                       )}
 
+                      {result.kind === 'mcq' && q.questionId && <PracticeActions sessionId={id} question={q} />}
                       {/* Explanation */}
                       {(q.explanation || q.feedback) && (
                         <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-3">
@@ -438,7 +446,7 @@ const FeedbackView = ({ id }) => {
         <div className="flex flex-col sm:flex-row gap-3 mt-8">
           <button
             type="button"
-            onClick={() => navigate('/practice-select')}
+            onClick={() => navigate('/practice-zone')}
             className="btn-primary flex-1 flex items-center justify-center gap-2"
           >
             🔄 Practice Again
