@@ -222,3 +222,9 @@ Branch feature/m1-identity-profile includes the owner's direct signup commit a13
 - npm test in backend passed 128 service/API tests and 2 worker tests. npm test in client passed 40. All 170 passed with zero skips. Client npm run lint -- --max-warnings 0 and npm run build passed. The network-denied suite uses synthetic fixtures. Manual integration used the local replica set, Chrome, Windows AMSI and approved OpenRouter and Razorpay test orders. No live billing or shared test data.
 - The original provider replies sometimes missed a skill label or an exact phrase. Validation rejected the response and preserved the confirmed turn. Updated templates, phrase insertion and retry were verified. A host interruption expired a separate synthetic attempt and its hold was released. A fresh voice flow passed with browser speech doubles.
 - Open items include device audio, personal Google login, real email delivery, sandbox payment capture and webhooks. See the checklist for remaining evidence. Owner review is next. No merge, push, deployment or downstream milestone.
+
+## Owner change ? Atlas development startup
+
+The owner requested normal npm run dev against backend/.env. The development launcher no longer starts or provisions a local database. Windows uses system certificate verification. Development disables automatic collection and index creation and scheduled repairs. Runtime settings and provider credentials were preserved. Demo eligibility and Windows scanning require explicit opt-in on Atlas. Prior local test results remain historical.
+
+Backend network-denied tests passed 129 service checks and two worker checks. Both development commands started and MongoDB connected. No automated account, billing or resume workflows were run against shared data. M5?M7 remain paused.

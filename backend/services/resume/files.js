@@ -41,7 +41,7 @@ const storage = {
 
 function windowsScanner() {
   return process.platform === 'win32' && process.env.NODE_ENV === 'development' &&
-    process.env.MONGO_URI === require('../../config/local').uri && process.env.RESUME_SCANNER === 'amsi';
+    require('../../config/local').manualFeatures() && process.env.RESUME_SCANNER === 'amsi';
 }
 
 function scanWindows(bytes, format) {

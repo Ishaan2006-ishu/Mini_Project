@@ -39,7 +39,7 @@ async function post(user, type, referenceId, available, reserved, session, actor
 function eligible(user) {
   if (!pricing.enabled() || user.role !== 'student') return false;
   if (process.env.DEV_STARTER_POLICY === 'demo') {
-    return process.env.MONGO_URI === require('../config/local').uri &&
+    return require('../config/local').manualFeatures() &&
       Boolean(user.email) && (process.env.DEV_DEMO_EMAILS || '').split(',')
         .some(email => email.trim().toLowerCase() === user.email.toLowerCase());
   }

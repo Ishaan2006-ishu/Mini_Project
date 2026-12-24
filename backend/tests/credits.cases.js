@@ -72,7 +72,23 @@ const reserve = (id, version) => credits.atomic(s =>
 const change = (id, state) => credits.atomic(s => credits.transition(user, id, state, s));
 
 module.exports = generate => {
-  test('designated demo student receives 100 once, only on the local replica', async t => {
+  test('Atlas demo tools require an explicit development launch and approval', t => {
+    const before = process.env;
+    const args = process.argv;
+    t.after(() => { process.env = before; process.argv = args; });
+    const { manualFeatures } = require('../config/local');
+    process.env = { NODE_ENV: 'development', MONGO_URI: 'mongodb+srv://fixture.mongodb.net/db' };
+    process.argv = ['node', 'server.js', '--development'];
+    assert.equal(manualFeatures(), false);
+    process.env.DEV_ATLAS_MANUAL = 'true';
+    assert.equal(manualFeatures(), true);
+    process.env.NODE_ENV = 'production';
+    assert.equal(manualFeatures(), false);
+    process.env.NODE_ENV = 'development';
+    process.argv = ['node', 'server.js'];
+    assert.equal(manualFeatures(), false);
+  });
+  test('designated demo student receives 100 once, only on the local replica without Atlas approval', async t => {
     const db = fixture(t);
     const before = { ...process.env };
     t.after(() => {

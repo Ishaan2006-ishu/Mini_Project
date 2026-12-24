@@ -43,26 +43,32 @@ Use synthetic fixtures for review. The ordinary backend connects to shared data 
 
 ## Local development
 
-Use a trusted single-user computer and synthetic records. Install Node 26 and dependencies in backend and client with npm ci. Install MongoDB Community Server with mongod on PATH or put its trusted executable in backend/.local/. This workstation has a cached executable there. The generated database is local, persistent, loopback-only and unauthenticated. Other processes on the same machine can access it. Never use it on a shared host or with real candidate documents.
+Use Node 26. Install dependencies with npm ci in backend and client. In separate terminals from the repository root run the following commands.
 
-From the repository root, use two terminals. Each command runs the respective npm run dev script.
+~~~powershell
+cd backend
+npm run dev
+~~~
 
-```powershell
-npm.cmd --prefix backend run dev
-```
+~~~powershell
+cd client
+npm run dev
+~~~
 
-```powershell
-npm.cmd --prefix client run dev
-```
+Open http://localhost:3000/login. Wait for MongoDB connected and the API at http://localhost:5800. If Windows blocks the npm PowerShell shim, npm.cmd run dev invokes the same script. Stop a running instance with Ctrl+C before starting another.
 
-1. The backend checks or starts a single-node replica set at 127.0.0.1 port 27185 under backend/.local/database. Wait for the isolated database message and MongoDB connected. The database runs independently after the API exits. Use the same command on later launches. An unexpected replica, storage path or occupied port is a startup error. Do not change the script to point to shared data.
-2. Open http://localhost:3000/register. Register student@example.test with a new disposable password. The designated local student receives 100 credits at first login. Sign out and back in to verify there is only one welcome entry. Shared accounts and earlier review data are separate. A stale refresh cookie from a previous instance may require signing in again.
-3. Keep backend/.env for existing provider settings. Development ignores its Mongo URI, JWT key, deployment mode and billing flags. The launcher generates backend/.env.development.local once with random signing and resume encryption keys, offers, the comma-separated DEV_DEMO_EMAILS allowlist and scanner settings. Keep this file private and backed up. To designate another demo account add its email, restart the backend and sign in again. The demo award is always 100. Local repair applies only to the isolated instance.
-4. On Windows the launcher compiles scripts/ResumeScan.cs using the .NET Framework 4 compiler and invokes Windows AMSI through Windows PowerShell. Require a working antivirus provider. On other platforms set RESUME_SCANNER=clamd and run an updated ClamAV daemon bound to 127.0.0.1 port 3310. Uploads fail closed. The UI shows progress, extraction and retry messages. Extracted fields remain private database records. Only retained originals are individually encrypted.
-5. Set VITE_API_BASE_URL=http://localhost:5800/api in client/.env.development.local or use the existing /api proxy. Set VITE_GOOGLE_CLIENT_ID to match GOOGLE_CLIENT_ID and authorize http://localhost and http://localhost:3000. Existing password accounts link Google through Profile using the same email. Password reset requires RESEND_API_KEY and a verified sender. Use approved test recipients only.
-6. For generated interviews, practice and resume feedback configure OPENROUTER_API_KEY, OPENROUTER_API_URL and OPENROUTER_MODEL in backend/.env. RESUME_AI in the local settings controls analysis. Model calls can consume real provider budget even when the application uses test credits. On Windows the dev server also trusts the system CA store. Never disable certificate verification.
-7. Match the public VITE_RAZORPAY_KEY_ID to the sandbox RAZORPAY_KEY_ID. Keep RAZORPAY_KEY_SECRET and optional RAZORPAY_WEBHOOK_SECRET server-side. The generated packs exchange 100 or 250 test credits for simulated INR 10 or INR 25 respectively. These adjustable DEV_BILLING_OFFERS values are test fixtures only. The launcher rejects live credentials for checkout. Confirm a payment only in the authorized sandbox.
-8. Restart after changing environment files. Keep all credentials out of Git, screenshots and VITE_* variables. Only public client identifiers belong in frontend settings. Launching server.js directly or running npm start uses the separate deployment configuration and can write to its configured database. Use the dev script for this workflow.
+The backend reads MONGO_URI and JWT_SECRET from backend/.env. Set NODE_ENV=development, PORT=5800 and CORS_ORIGIN=http://localhost:3000. The development command uses the configured Atlas database directly. A conflicting shell URI is rejected. It does not read backend/.env.development.local, launch mongod, provision collections or indexes, or start the repair scheduler. The old local database and its keys remain separate. No data is copied. Existing Atlas accounts remain available. Never use shared data in automated checks.
+
+Manual account, session, billing and document actions persist in the configured database. Use designated test accounts and synthetic documents. For any approved shared Atlas tests configure the following in backend/.env. Leave the options off until the owner approves shared writes.
+
+- DEV_ATLAS_MANUAL=true opts in to the demo allowlist and Windows scanner on Atlas with the development launcher. DEV_CREDITS=true enables metering. Use DEV_STARTER_POLICY=demo with DEV_DEMO_EMAILS set to the specific designated student addresses. Only eligible students get the one-time 100-credit welcome posting at login. Configure DEV_BILLING_OFFERS as documented below. Only Razorpay test keys are supported.
+- RESUME_UPLOADS=true requires a stable, private RESUME_STORAGE_KEY (64 hex digits), RESUME_SCANNER=amsi on Windows with a working antivirus provider and .NET Framework compiler, or RESUME_SCANNER=clamd with an updated local daemon. RESUME_AI=true enables review using the configured provider. Never replace an existing storage key or reuse the deployment JWT secret for file encryption.
+- Confirm transaction support and required indexes with the database owner before billing or Google sign-in. The launcher makes no schema changes. Existing shared-data protections remain in force.
+
+- Set VITE_API_BASE_URL=http://localhost:5800/api in client/.env.development.local or use the existing /api proxy. Set VITE_GOOGLE_CLIENT_ID to match GOOGLE_CLIENT_ID and authorize http://localhost and http://localhost:3000. Existing password accounts link Google through Profile using the same email. Password reset requires RESEND_API_KEY and a verified sender. Use approved test recipients only.
+- For generated interviews, practice and resume feedback configure OPENROUTER_API_KEY, OPENROUTER_API_URL and OPENROUTER_MODEL in backend/.env. RESUME_AI in the local settings controls analysis. Model calls can consume real provider budget even when the application uses test credits. On Windows the dev server also trusts the system CA store. Never disable certificate verification.
+- Match the public VITE_RAZORPAY_KEY_ID to the sandbox RAZORPAY_KEY_ID. Keep RAZORPAY_KEY_SECRET and optional RAZORPAY_WEBHOOK_SECRET server-side. Use only explicitly configured test offers. The launcher rejects live credentials for checkout. Confirm a payment only in the authorized sandbox.
+- Restart after changing environment files. Keep all credentials out of Git, screenshots and VITE_* variables. Only public client identifiers belong in frontend settings. Launching server.js directly or running npm start uses the separate deployment configuration and can write to its configured database. Use the dev script for this workflow.
 
 See [the acceptance checklist](PRODUCT_COMPLETION.md) for review scenarios.
 
@@ -94,7 +100,7 @@ Existing bcrypt accounts and legacy signed token ID formats remain supported. Ne
 - The current API retains /api/auth. Access tokens live in memory for 15 minutes. One seven-day refresh family per account is stored as a digest, family ID and expiry on User. Refresh replaces the digest conditionally. Replay revokes that family. Login on another device, reset and logout invalidate previous access. No background cleanup runs. Expiry is enforced on use.
 - Set CORS_ORIGIN to explicit trusted frontend origins separated by commas. Use localhost consistently on both local ports. Wildcard configuration falls back to localhost:3000 in development and denies browser origins in production. Refresh/logout require a trusted Origin. Production requires HTTPS and NODE_ENV=production for Secure HttpOnly cookies. Prefer same-site hosting. Only use REFRESH_CROSS_SITE=true for an approved cross-site HTTPS deployment. Browser policies may still block third-party cookies.
 - Google is optional. Configure GOOGLE_CLIENT_ID on the API and the matching public VITE_GOOGLE_CLIENT_ID on the frontend. Register the exact frontend origin with Google Identity Services. Never provide a client secret to Vite. Restart after configuration changes.
-- Outside the isolated launcher, an authorized database owner must first verify the existing unique email index and provision a unique sparse ascending index on users.googleSub in an isolated database after duplicate review. The local launcher provisions these indexes only in its dedicated database. Google is unavailable without its subject index. Password signup needs neither Google nor email credentials.
+- Outside the isolated launcher, an authorized database owner must first verify the existing unique email index and provision a unique sparse ascending index on users.googleSub in an isolated database after duplicate review. Development startup never creates them. Google is unavailable without its subject index. Password signup needs neither Google nor email credentials.
 - The server checks Google ID tokens using google-auth-library. Returning users are identified by subject. If an existing password account matches only by email, sign in with its password and explicitly link the same Google email from Profile with password confirmation.
 
 ### Manual acceptance using disposable data
@@ -140,7 +146,7 @@ Run npm.cmd --prefix backend test and npm.cmd --prefix client test from the repo
 
 ### Configuration and activity accounting
 
-- Outside the isolated launcher, defaults keep purchases, grants and activity charges off. Use an isolated disposable replica set and synthetic users for manual metered testing. Never enable repair or run billing checks against shared records. Check existing Mongoose startup and role/config bootstrap writes before starting any server.
+- By default, feature flags keep purchases, grants and activity charges off. Use an isolated disposable replica set and synthetic users for manual metered testing. Never enable repair or run billing checks against shared records. Check existing Mongoose startup and role/config bootstrap writes before starting any server.
 - Set NODE_ENV to development and DEV_CREDITS to true only in that isolated backend. DEV_STARTER_POLICY defaults to off. The optional google value gives a student with a verified Google link one starter award at session issuance. Ordinary password signup grants nothing. The final eligibility and abuse policy awaits owner approval.
 - DEV_CREDIT_PRICES accepts JSON positive integer overrides for starter (100), mcq (5), resume (10), hr (20), technical (25), company (30) and full (40). Generated MCQ sessions, HR, technical and company interviews and enabled Resume Studio analysis consume development credits.
 - GET /api/wallet returns a server quote for each implemented activity. Submit quoteVersion and a stable requestKey with the existing start payload. Refresh after a changed price or exhausted plan. The earliest expiring applicable allowance takes precedence and consumes one use at reservation. A stale quote cannot silently switch to paid credits.
@@ -150,7 +156,7 @@ Run npm.cmd --prefix backend test and npm.cmd --prefix client test from the repo
 
 ### Test checkout and recovery
 
-- DEV_BILLING_OFFERS is a JSON array. The isolated launcher supplies initial packs. Each item needs a unique lowercase planId, name, integer INR amount in paise and kind. A pack needs credits. A plan needs days, activity (mcq or technical) and limit. Quantities are positive integers. Use synthetic fixture values only. Old Plan records are left in place and catalogue reads no longer seed them.
+- DEV_BILLING_OFFERS is a JSON array. No offers are generated automatically. Each item needs a unique lowercase planId, name, integer INR amount in paise and kind. A pack needs credits. A plan needs days, activity (mcq or technical) and limit. Quantities are positive integers. Use synthetic fixture values only. Old Plan records are left in place and catalogue reads no longer seed them.
 - GET /api/billing/plans supplies versioned offers. POST /api/billing/orders accepts planId, version and requestKey. POST /api/billing/verify checks the signed callback. The client and server must agree on the same test key. Production and live keys are disabled. Never put backend secrets into Vite.
 - Test webhooks at POST /api/billing/webhooks/razorpay use RAZORPAY_WEBHOOK_SECRET and verify the original JSON bytes before parsing. Supported events are payment.captured, payment.failed, order.paid and refund.processed. See [Razorpay webhook validation](https://razorpay.com/docs/webhooks/validate-test/). Event IDs bind to the payload digest. The payment claim and grant commit together, so a retry between that commit and the event outcome write is safe.
 - In the offline tests, retry checkout, simulate closing the browser, replay capture, change the signature and refund the payment. History shows the latest 50 owner transactions. An admin can enter a transaction ID in History to POST /api/admin/payments/:id/reconcile. The server checks current order and payment evidence. Late capture can supersede local cancellation or failure. A full refund reverses an available pack or revokes a plan. Partial refunds and insufficient available balance require support review. A new plan purchase has its own start and expiry, with no automatic renewal.

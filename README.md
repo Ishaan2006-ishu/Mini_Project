@@ -64,7 +64,7 @@ npm install
 
 ### Environment Configuration
 
-Follow [the local setup guide](docs/DEVELOPMENT.md#local-development). The development command uses a dedicated MongoDB replica set and creates private local settings. Install mongod and configure a supported antivirus scanner. Register student@example.test locally for the one-time 100-credit demo award. See [owner review](docs/PRODUCT_COMPLETION.md).
+Follow [the local setup guide](docs/DEVELOPMENT.md#local-development). The backend reads the existing Atlas configuration in backend/.env. Manual activity persists in that database. See [owner review](docs/PRODUCT_COMPLETION.md).
 
 ### Running Locally
 
