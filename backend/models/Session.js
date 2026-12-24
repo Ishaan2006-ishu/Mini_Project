@@ -33,8 +33,10 @@ const ReportSchema = new mongoose.Schema({
 }, { _id: false });
 
 const InterviewSchema = new mongoose.Schema({
-  state: { type: String, enum: ['generating', 'active', 'evaluating', 'ready', 'finalizing', 'completed', 'failed'] },
+  state: { type: String, enum: ['created', 'generating', 'active', 'evaluating', 'ready', 'finalizing', 'completed', 'failed', 'paused', 'expired', 'cancelled'] },
   level: String, startKey: String, version: Number, attempts: Number,
+  pausedAt: Date, pauseUntil: Date, pauseBudgetMs: Number, remainingMs: Number, endsAt: Date,
+  nextRunAt: Date, jobId: String, jobState: String,
   leaseUntil: Date, turns: [TurnSchema], report: ReportSchema,
 }, { _id: false });
 
@@ -72,6 +74,8 @@ const SessionSchema = new mongoose.Schema({
   kind: { type: String, enum: ['mcq', 'voice'], immutable: true },
   deadlineAt: { type: Date, immutable: true },
   creditReservationId: { type: String, immutable: true },
+  interviewContext: { type: Object, immutable: true },
+  startFingerprint: { type: String, immutable: true },
   interview: InterviewSchema,
   answerRevision: { type: Number, min: 0 },
   finalizedBy: { type: String, enum: ['submit', 'deadline'] },

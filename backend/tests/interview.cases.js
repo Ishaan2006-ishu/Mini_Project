@@ -55,7 +55,12 @@ module.exports = app => {
       if (!matches(q) || row.completedAt || q.completedAt !== null ||
         q['interview.version'] !== row.interview.version ||
         q['interview.state'] !== row.interview.state) return null;
-      if (q.$expr && Date.now() >= row.deadlineAt.getTime()) return null;
+      if (q.$expr) {
+        assert.equal(q.$expr.$gt[1], '$$NOW');
+        const path = q.$expr.$gt[0];
+        const cutoff = path === '$deadlineAt' ? row.deadlineAt : row.interview[path.split('.')[1]];
+        if (Date.now() >= cutoff.getTime()) return null;
+      }
       assert.equal(options.returnDocument, 'after');
       Object.assign(row, update.$set);
       // The database returns plain BSON, not the update's Mongoose subdocument.
@@ -78,8 +83,178 @@ module.exports = app => {
     const send = (body = answer(1), user) => request('interview/' + id() + '/respond', body, user);
     const finish = (version = db.row.interview?.version ?? 0, user) =>
       request('interview/' + id() + '/finish', { version, conversationHistory: ['forged'] }, user);
-    return { db, first, turn, report, start, get, send, finish };
+    const control = (action, version = db.row.interview.version, user) =>
+      request('interview/' + id() + '/' + action, { version }, user);
+    return { db, first, turn, report, start, get, send, finish, control };
   }
+
+  const studio = { ...config, mode: 'technical', durationMinutes: 10, difficulty: 'hard', tone: 'supportive', topic: 'APIs' };
+
+  test('studio validates mode-specific inputs before creating sessions or calling AI', async t => {
+    const { start, db, first } = fixture(t);
+    for (const invalid of [{ mode: 'coding' }, { mode: 'full' }, { mode: 'resume' }, { mode: 'company' },
+      { mode: 'jd', jobDescription: '  ' }, { difficulty: 'unknown' }, { durationMinutes: 5 },
+      { channel: 'video' }, { tone: 'unknown' }, { topic: {} }, { role: '' }]) {
+      assert.equal((await start({ ...studio, ...invalid })).status, 400);
+    }
+    assert.equal(first.mock.callCount(), 0);
+    assert.equal(db.row, null);
+  });
+
+  test('studio pause freezes allowance and resume preserves deadline, owner and confirmed progress', async t => {
+    const { start, control, send, get, first, db } = fixture(t);
+    const initial = await start(studio);
+    assert.equal(initial.status, 200);
+    assert.equal(initial.data.session.difficulty, 'hard');
+    assert.equal(first.mock.calls[0].arguments[0].tone, 'supportive');
+    assert.equal((await start({ ...studio, topic: 'different' })).status, 409);
+    assert.equal((await control('pause', undefined, other)).status, 404);
+    t.mock.timers.tick(590000);
+    const paused = await control('pause');
+    assert.equal(paused.data.session.remainingMs, 10000);
+    assert.equal((await send()).status, 409);
+    assert.equal((await control('resume', initial.data.session.version)).status, 409);
+    t.mock.timers.tick(20000);
+    assert.equal((await get()).data.session.state, 'paused');
+    const restored = await control('resume');
+    assert.equal(restored.data.session.pauseBudgetMs, 280000);
+    assert.equal((await send()).status, 200);
+    assert.equal((await get()).data.session.turns[0].answer, 'Answer 1');
+    t.mock.timers.tick(10001);
+    assert.equal((await send(answer(2))).status, 409);
+    assert.equal(db.row.interview.turns.length, 2);
+  });
+
+  for (const action of ['cancel', 'expire']) test('studio HR ' + action + ' releases the reservation once', async t => {
+    const { start, control, get, send, finish } = fixture(t);
+    const { db, quoteVersion } = await require('./credits.cases').funded(t, 'hr');
+    assert.equal((await start({ ...studio, mode: 'hr', quoteVersion })).status, 200);
+    assert.equal(db.Wallet[0].reserved, 20);
+    await control('pause');
+    if (action === 'expire') t.mock.timers.tick(300001);
+    else await control('cancel');
+    for (let i = 0; i < 2; i++) assert.equal((await get()).data.session.state, action === 'cancel' ? 'cancelled' : 'expired');
+    assert.equal((await send()).status, 409);
+    assert.equal((await finish()).status, 409);
+    assert.equal(db.Wallet[0].available, 100);
+    assert.equal(db.Wallet[0].reserved, 0);
+    assert.equal(db.LedgerEntry.length, 3);
+  });
+
+  test('studio JD uses redacted stored evidence, ignores forged transcript and has no price', async t => {
+    const { start, first, turn, send, finish, get } = fixture(t);
+    const { db } = await require('./credits.cases').funded(t, 'technical');
+    const body = { ...studio, mode: 'jd', jobDescription: 'Build APIs. Contact demo@example.invalid', durationMinutes: 30 };
+    const initial = await start(body);
+    assert.equal(initial.status, 200);
+    assert.equal(first.mock.calls[0].arguments[0].jobDescription, 'Build APIs. Contact [email]');
+    assert.doesNotMatch(JSON.stringify((await get()).data), /Build APIs|jobDescription|@example/);
+    await send({ ...answer(1), jobDescription: 'forged', role: 'Other' });
+    assert.equal(turn.mock.calls[0].arguments[0].jobDescription, 'Build APIs. Contact [email]');
+    assert.equal((await finish()).data.session.state, 'completed');
+    assert.equal(db.Wallet[0].available, 100);
+    assert.equal(db.CreditReservation.length, 0);
+  });
+
+  test('studio company validates the catalogue role and settles once', async t => {
+    const { start, first, send, finish } = fixture(t);
+    const { db, quoteVersion } = await require('./credits.cases').funded(t, 'company');
+    t.mock.method(require('../models/Company').collection, 'findOne', async q => q.name === 'Fixture' && q.isActive ?
+      { roles: [{ title: config.role }], updatedAt: new Date() } : null);
+    const body = { ...studio, mode: 'company', company: 'Fixture', quoteVersion, durationMinutes: 20 };
+    assert.equal((await start({ ...body, role: 'Unknown' })).status, 400);
+    assert.equal((await start(body)).status, 200);
+    assert.equal(first.mock.calls[0].arguments[0].company, 'Fixture');
+    await send();
+    await finish();
+    await finish();
+    assert.equal(db.Wallet[0].available, 70);
+    assert.equal(db.Wallet[0].reserved, 0);
+  });
+
+  test('studio resume pins one selected revision and fails closed after deletion without charging', async t => {
+    const { start, first, turn, send, control } = fixture(t);
+    const { db } = await require('./credits.cases').funded(t, 'resume');
+    const Resume = require('../models/ResumeAsset');
+    const resumeId = '0123456789abcdef01234569';
+    User.collection.findOne.mock.mockImplementation(async q => ({ _id: q._id, selectedResume: resumeId, skills: ['React'] }));
+    const fields = { text: 'Synthetic student with projects', skills: 'React', education: '', projects: 'First', experience: '' };
+    let asset = { _id: resumeId, revision: 1, fields };
+    t.mock.method(Resume.collection, 'findOne', async (q, options) => {
+      if (asset?.interviewSnapshots) assert.equal(options.projection['interviewSnapshots.r1'], 1);
+      assert.equal(String(q.user), owner);
+      assert.equal(String(q._id), resumeId);
+      return asset;
+    });
+    t.mock.method(Resume.collection, 'updateOne', async (q, op) => {
+      asset.interviewSnapshots = { r1: op.$set['interviewSnapshots.r1'] };
+      return { modifiedCount: 1 };
+    });
+    const body = { ...studio, mode: 'resume', resumeId, resumeRevision: 1 };
+    assert.equal((await start({ ...body, resumeRevision: 2 })).status, 409);
+    assert.equal((await start(body)).status, 200);
+    assert.equal(first.mock.calls[0].arguments[0].resume.projects, 'First');
+    fields.projects = 'Edited';
+    asset.revision++;
+    await send();
+    assert.equal(turn.mock.calls[0].arguments[0].resume.projects, 'First');
+    asset = null;
+    assert.equal((await send(answer(2))).status, 502);
+    t.mock.timers.tick(1001);
+    await control('resume');
+    t.mock.timers.tick(2001);
+    assert.equal((await control('resume')).data.session.state, 'failed');
+    assert.equal(turn.mock.callCount(), 1);
+    assert.equal(db.CreditReservation.length, 0);
+  });
+
+  test('studio reclaims an interrupted job after its lease without another hold', async t => {
+    const { start, db, control, get, first } = fixture(t);
+    const funded = await require('./credits.cases').funded(t, 'technical');
+    db.dropState = 'generating';
+    const body = { ...studio, quoteVersion: funded.quoteVersion };
+    assert.equal((await start(body)).status, 503);
+    const pending = (await start(body)).data.session;
+    assert.equal(pending.jobState, 'running');
+    assert.equal((await control('resume')).status, 409);
+    t.mock.timers.tick(40001);
+    assert.equal((await control('resume')).data.session.state, 'active');
+    assert.equal((await get()).data.session.jobId, pending.jobId);
+    assert.equal(first.mock.callCount(), 1);
+    assert.equal(funded.db.CreditReservation.length, 1);
+  });
+
+  test('studio slow opening returns a durable job, fences cancellation and never republishes', async t => {
+    const { start, first, control, get } = fixture(t);
+    const started = Promise.withResolvers();
+    const work = Promise.withResolvers();
+    first.mock.mockImplementationOnce(() => { started.resolve(); return work.promise; });
+    const result = start(studio);
+    await started.promise;
+    t.mock.timers.tick(1501);
+    const pending = await result;
+    assert.equal(pending.status, 202);
+    assert.equal((await get()).data.session.jobId, pending.data.jobId);
+    assert.equal((await control('resume')).status, 409);
+    await control('cancel');
+    work.resolve('Too late?');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal((await get()).data.session.state, 'cancelled');
+  });
+
+  test('studio bounded retries release technical credits on permanent invalid questions', async t => {
+    const { start, first, control } = fixture(t);
+    const { db, quoteVersion } = await require('./credits.cases').funded(t, 'technical');
+    first.mock.mockImplementation(async () => 'Invalid statement');
+    assert.equal((await start({ ...studio, quoteVersion })).status, 502);
+    assert.equal((await control('resume')).status, 409);
+    t.mock.timers.tick(1001);
+    assert.equal((await control('resume')).status, 502);
+    t.mock.timers.tick(2001);
+    assert.equal((await control('resume')).data.session.state, 'failed');
+    assert.equal(db.Wallet[0].available, 100);
+    assert.equal(db.Wallet[0].reserved, 0);
+  });
 
   test('metered voice retry reserves once and settles the scored report once', async t => {
     const { start, send, finish } = fixture(t);

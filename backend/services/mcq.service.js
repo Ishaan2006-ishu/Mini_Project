@@ -57,6 +57,8 @@ function summary(row) {
     durationMinutes, createdAt, deadlineAt, completedAt };
   if (kind === 'voice') {
     data.state = row.interview?.state;
+    data.mode = row.interviewContext?.mode;
+    if (row.interview?.endsAt) data.deadlineAt = row.interview.endsAt;
     data.partial = row.interview?.report?.partial;
     data.legacy = !row.interview;
   }
@@ -133,7 +135,7 @@ async function start(user, body) {
 
 async function history(user) {
   const rows = await Session.find({ user })
-    .select('role type kind difficulty company count durationMinutes createdAt deadlineAt completedAt overallScore interview.state interview.report.partial')
+    .select('role type kind difficulty company count durationMinutes createdAt deadlineAt completedAt overallScore interviewContext.mode interview.endsAt interview.state interview.report.partial')
     .sort('-createdAt').limit(20).lean();
   return rows.map(summary);
 }
@@ -223,7 +225,7 @@ async function readOrSubmit(user, id, body, submit = false) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const row = await load(user, id);
     if (!submit && row.type === 'interview' && row.kind === 'voice' && row.interview) {
-      return interviews.view(row);
+      return interviews.view(await interviews.inspect(row));
     }
     if (!submit && row.type === 'interview' && (row.kind === 'voice' ||
         (!row.kind && row.questions.every(q => !q.options?.length)))) {

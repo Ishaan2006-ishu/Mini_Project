@@ -8,6 +8,7 @@ const schema = new mongoose.Schema({
   retained: Boolean,
   revision: { type: Number, default: 1 },
   fields: { text: String, skills: String, projects: String, education: String, experience: String },
+  interviewSnapshots: { type: Object, select: false },
   analysis: Object,
   operation: { type: Object, select: false },
   processed: { type: [String], select: false },

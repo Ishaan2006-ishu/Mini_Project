@@ -6,7 +6,8 @@ const endpoint = action => async (req, res) => {
   try {
     const row = await action(req);
     const session = interviews.view(row);
-    res.status(200).json({ success: true, session, sessionId: row._id,
+    const pending = session.jobState === 'running';
+    res.status(pending ? 202 : 200).json({ success: true, ...(pending && { jobId: session.jobId }), session, sessionId: row._id,
       firstQuestion: session.turns[0]?.question, evaluation: session.report });
   } catch (error) {
     if (error instanceof CreditError || error instanceof interviews.InterviewError) {
@@ -16,6 +17,17 @@ const endpoint = action => async (req, res) => {
   }
 };
 
-exports.startInterview = endpoint(req => interviews.start(req.user.id, req.body));
-exports.respondToAnswer = endpoint(req => interviews.respond(req.user.id, req.params.id, req.body));
+function payload(req) {
+  const key = req.get('Idempotency-Key');
+  if (!key) return req.body;
+  if (req.body?.requestKey && req.body.requestKey !== key) {
+    throw new interviews.InterviewError(400, 'Conflicting request keys.');
+  }
+  return { ...req.body, requestKey: key };
+}
+
+exports.startInterview = endpoint(req => interviews.start(req.user.id, payload(req), req.user));
+exports.respondToAnswer = endpoint(req => interviews.respond(req.user.id, req.params.id, payload(req)));
 exports.finishInterview = endpoint(req => interviews.finish(req.user.id, req.params.id, req.body));
+
+exports.control = action => endpoint(req => interviews.control(req.user.id, req.params.id, req.body, action));
