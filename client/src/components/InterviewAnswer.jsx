@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 
 const SILENCE_MS = 1800
 const NO_RESPONSE_MS = 60000
@@ -76,7 +76,9 @@ export function MicrophoneCheck() {
   </div>
 }
 
-export default function InterviewAnswer({ turn, disabled, onSend, channel, canSkip }) {
+export default function InterviewAnswer({ turn, disabled, onSend, channel, canSkip, automatic = false, onManual }) {
+  const [speaking, setSpeaking] = useState(false)
+  const speaker = useRef(null)
   const [draft, setDraft] = useState('')
   const [voice, setVoice] = useState(false)
   const [listening, setListening] = useState(false)
@@ -89,24 +91,14 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
   const canSpeak = channel !== 'text' && Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance)
 
   const cancel = useCallback(() => {
+    speaker.current = null
+    setSpeaking(false)
     clearTimeout(timer.current)
     window.speechSynthesis?.cancel?.()
     const rec = recognition.current
     recognition.current = null
-    rec?.abort?.()
+    try { rec?.abort?.() } catch { /* Already stopped by the browser. */ }
   }, [])
-
-  const speak = useCallback(() => {
-    if (!canSpeak || recognition.current) return
-    try {
-      window.speechSynthesis.cancel()
-      const utterance = new window.SpeechSynthesisUtterance(turn.question)
-      utterance.rate = 0.92
-      window.speechSynthesis.speak(utterance)
-    } catch {
-      setNotice('Audio unavailable. Read the question above.')
-    }
-  }, [canSpeak, turn.question])
 
   useEffect(() => {
     if (disabled) return
@@ -126,9 +118,9 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
     onSend(request.current)
   }
 
-  const listen = () => {
+  const listen = (conversation = false) => {
     if (!Recognition || disabled || recognition.current) return
-    window.speechSynthesis?.cancel?.()
+    cancel()
     setNotice('')
     try {
       const rec = new Recognition()
@@ -137,6 +129,7 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
       rec.interimResults = true
       rec.lang = 'en-IN'
       let transcript = ''
+      let finalized = false
       let stopping = false
       const stop = () => {
         if (recognition.current !== rec || stopping) return
@@ -148,6 +141,7 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
       rec.onresult = event => {
         if (recognition.current !== rec) return
         transcript = Array.from(event.results, result => result[0].transcript.trim()).join(' ').trim()
+        finalized = Array.from(event.results).every(result => result.isFinal)
         setDraft(transcript)
         setVoice(true)
         if (stopping) return
@@ -170,6 +164,8 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
           setNotice('No speech detected. Try again or type your answer.')
         } else if (transcript.length > 4000) {
           setNotice('Shorten the transcript to 4,000 characters before submitting.')
+        } else if (conversation && finalized && !document.hidden && window.navigator.onLine !== false) {
+          send(transcript, 'voice')
         } else setNotice('Review and edit your transcript before sending.')
       }
       rec.finish = stop
@@ -183,29 +179,90 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
     }
   }
 
+  function speak(conversation = false) {
+    if (!canSpeak || recognition.current || disabled) return
+    cancel()
+    const fail = () => {
+      cancel()
+      setNotice('Audio unavailable. Use the microphone or type your answer.')
+    }
+    try {
+      const intro = conversation && turn.seq === 1
+        ? "Welcome to MockMate. I'll ask one question at a time. Take a moment to think, then answer after I finish. " : ''
+      const utterance = new window.SpeechSynthesisUtterance(intro + turn.question)
+      utterance.lang = 'en-IN'
+      utterance.rate = 0.96
+      speaker.current = utterance
+      utterance.onend = () => {
+        if (speaker.current !== utterance) return
+        clearTimeout(timer.current)
+        speaker.current = null
+        setSpeaking(false)
+        if (conversation) listen(true)
+      }
+      utterance.onerror = () => { if (speaker.current === utterance) fail() }
+      setSpeaking(true)
+      setNotice('')
+      timer.current = setTimeout(fail, Math.max(15000, utterance.text.length * 160))
+      window.speechSynthesis.speak(utterance)
+    } catch { fail() }
+  }
+
+  const beginQuestion = useEffectEvent(() => {
+    if (!draft && !testing && !document.hidden && !speaker.current && !recognition.current) speak(true)
+  })
+  useEffect(() => {
+    if (!automatic || !Recognition || !canSpeak || disabled) return
+    const start = setTimeout(() => beginQuestion(), 180)
+    const hide = () => {
+      if (!document.hidden) return
+      clearTimeout(start)
+      cancel()
+      setListening(false)
+      setNotice('Voice paused while this tab was hidden. Resume with the microphone or type.')
+    }
+    document.addEventListener('visibilitychange', hide)
+    return () => {
+      clearTimeout(start)
+      document.removeEventListener('visibilitychange', hide)
+      cancel()
+    }
+  }, [automatic, disabled, canSpeak, Recognition, cancel, turn.seq])
+
   return (
     <div className="space-y-3">
+      {channel === 'voice' && onManual && Recognition && canSpeak && <div className="flex items-center justify-between flex-wrap gap-3 bg-slate-800 rounded-xl p-3">
+        <span role="status" className="text-teal-200 font-medium">
+          {disabled ? 'Waiting for interviewer' : speaking ? 'Interviewer speaking' : listening ? 'Listening…' : draft ? 'Your transcript' : 'Ready'}
+        </span>
+        {speaking && <button type="button" className="underline" onClick={() => listen(automatic && canSpeak)}>Interrupt and answer</button>}
+        <button type="button" className="text-sm underline" disabled={disabled || testing} onClick={() => {
+          cancel()
+          setListening(false)
+          onManual(automatic)
+        }}>{automatic ? 'Switch to manual review' : 'Use hands-free voice'}</button>
+      </div>}
       <div className="flex flex-wrap gap-3">
         {channel !== 'text' && window.navigator?.mediaDevices?.getUserMedia &&
-          <button disabled={disabled || listening || testing} className="underline" onClick={testMic}>
+          <button disabled={disabled || speaking || listening || testing} className="underline" onClick={testMic}>
             {testing ? 'Testing microphone...' : 'Test microphone'}
           </button>}
-        {canSpeak && <button className="text-indigo-300" disabled={disabled || listening || testing} onClick={speak}>Repeat question</button>}
+        {canSpeak && <button className="text-indigo-300" disabled={disabled || listening || testing} onClick={() => speak(automatic && !draft)}>Repeat question</button>}
         {Recognition && (listening && !disabled ? (
           <button className="btn-primary" onClick={() => recognition.current?.finish()}>Done speaking</button>
         ) : (
-          <button className="btn-primary" disabled={disabled || testing || Boolean(draft)} onClick={listen}>Use microphone</button>
+          <button className="btn-primary" disabled={disabled || testing || Boolean(draft)} onClick={() => listen(automatic && canSpeak)}>Use microphone</button>
         ))}
       </div>
-      {Recognition && <p className="text-xs text-gray-400">Your browser may send speech for transcription. Silence stops listening. Only Send answer submits your transcript.</p>}
+      {Recognition && <p className="text-xs text-gray-300">Your browser may send speech for transcription. {automatic && canSpeak ? 'After a pause, final speech is submitted automatically. Switch to manual review to edit first.' : 'Silence stops listening. Only Send answer submits your transcript.'}</p>}
       {!Recognition && channel !== 'text' && <p>Speech recognition unavailable. Type your answer below.</p>}
-      {listening && <p role="status">Listening...</p>}
+      {listening && !(channel === 'voice' && onManual && canSpeak) && <p role="status">Listening...</p>}
       {notice && <p role="status" className="text-amber-300">{notice}</p>}
       <textarea aria-label="Your answer" rows={4} maxLength={4000}
         placeholder={listening ? 'Listening…' : 'Type your answer here…'}
         className="w-full rounded-xl bg-gray-900 border border-gray-700 p-3"
         value={draft} disabled={disabled || listening}
-        onChange={event => { setDraft(event.target.value); if (!event.target.value) setVoice(false) }} />
+        onChange={event => { if (speaking) cancel(); setDraft(event.target.value); if (!event.target.value) setVoice(false) }} />
       <button className="btn-primary w-full" disabled={disabled || listening || !draft.trim() || draft.length > 4000}
         onClick={() => send(draft, voice ? 'voice' : 'text')}>Send answer</button>
       {canSkip && <button className="underline" disabled={disabled || listening}

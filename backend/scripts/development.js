@@ -19,6 +19,9 @@ const offers = [100, 250].map(credits => ({
 function configure() {
   if (process.env.NODE_ENV === 'production') throw Error('Use npm start for deployment.');
   if (!fs.existsSync(settings)) {
+    if (fs.existsSync(path.join(db, 'WiredTiger'))) {
+      throw Error('Restore .env.development.local before reopening the local database.');
+    }
     fs.writeFileSync(settings, [
       'JWT_SECRET=' + secret(), 'RESUME_STORAGE_KEY=' + secret(),
       'DEV_DEMO_EMAILS=student@example.test', 'DEV_CREDIT_PRICES={}',
@@ -46,6 +49,7 @@ function configure() {
     delete process.env.RAZORPAY_KEY_ID;
     delete process.env.RAZORPAY_KEY_SECRET;
   }
+  require('../services/pricing').prices();
   require('../services/pricing').catalogue();
 }
 
@@ -60,7 +64,11 @@ async function prepareDatabase() {
         '--dbpath', db, '--bind_ip', '127.0.0.1', '--port', String(port), '--replSet', replica,
         '--logpath', path.join(local, 'mongo.log'), '--logappend', '--wiredTigerCacheSizeGB', '0.25',
         '--setParameter', 'diagnosticDataCollectionEnabled=false',
-      ], { detached: true, windowsHide: true, stdio: 'ignore' });
+      ], {
+        detached: true, windowsHide: true, stdio: 'ignore',
+        env: Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+          ['PATH', 'SYSTEMROOT', 'TEMP', 'TMP', 'HOME'].includes(key.toUpperCase()))),
+      });
       await new Promise((resolve, reject) => {
         child.once('error', () => reject(Error('Install mongod on PATH or in backend/.local.')));
         child.once('spawn', resolve);
@@ -89,7 +97,12 @@ async function prepareDatabase() {
       if (!primary) await new Promise(resolve => setTimeout(resolve, 250));
     }
     if (!primary) throw Error('Local primary unavailable.');
-    const users = connection.db().collection('users');
+    const database = connection.db();
+    const users = database.collection('users');
+    await database.collection('transactions').createIndex({ razorpayOrderId: 1 }, { unique: true });
+    if (!await database.listCollections({ name: 'paymentclaims' }).hasNext()) {
+      await database.createCollection('paymentclaims');
+    }
     await users.createIndex({ email: 1 }, { unique: true });
     await users.createIndex({ googleSub: 1 }, { unique: true, sparse: true });
   } finally { await connection.close(); }
@@ -112,7 +125,7 @@ async function start() {
 }
 if (require.main === module) start().catch(error => {
   console.error('Local startup failed.', error.code || 'Check mongod, local port and .env.development.local.',
-    error.message.startsWith('Install ') ? error.message : '');
+    /^(Install |Restore |Unexpected |Use npm )/.test(error.message) ? error.message : '');
   process.exitCode = 1;
 });
 module.exports = { configure };

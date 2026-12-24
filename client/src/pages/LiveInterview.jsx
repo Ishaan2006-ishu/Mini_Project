@@ -12,6 +12,7 @@ function Round({ id }) {
   const navigate = useNavigate()
   const [session, setSession] = useState(null)
   const [now, setNow] = useState(0)
+  const [manual, setManual] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const running = useRef(false)
@@ -64,7 +65,7 @@ function Round({ id }) {
     return () => { live = false; clearTimeout(timer) }
   }, [session, busy, error, accept, id])
 
-  async function run(operation) {
+  const run = useCallback(async operation => {
     if (running.current) return
     running.current = true
     setBusy(true)
@@ -78,7 +79,21 @@ function Round({ id }) {
       running.current = false
       if (mounted.current) setBusy(false)
     }
-  }
+  }, [accept])
+
+  useEffect(() => {
+    const offline = () => setError('You are offline. Confirmed progress is saved. The server clock continues.')
+    const online = () => {
+      if (running.current) return
+      run(() => sessionAPI.getSession(id))
+    }
+    window.addEventListener('offline', offline)
+    window.addEventListener('online', online)
+    return () => {
+      window.removeEventListener('offline', offline)
+      window.removeEventListener('online', online)
+    }
+  }, [id, run])
 
   const last = session?.turns.at(-1)
   const savedTurns = session?.turns.filter(turn => turn.answer || turn.skipped) || []
@@ -96,16 +111,22 @@ function Round({ id }) {
 
   return (
     <main className="bg-gray-950 min-h-screen text-white px-4 py-8">
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className="max-w-3xl mx-auto space-y-5">
         <Link className="text-indigo-300" to="/history">Back to history</Link>
         {error && <p role="alert" className="text-amber-300">{error}</p>}
         {(error || waiting) && <button disabled={busy} className="btn-primary"
           onClick={() => run(() => sessionAPI.getSession(id))}>Reload saved progress</button>}
-        {(!session && !error || busy || waiting) && <p role="status">Processing interview...</p>}
+        {(!session && !error || busy || waiting) && <p role="status">
+          {state === 'finalizing' ? 'Preparing your report…' : state === 'evaluating' || (active && busy) ? 'Reviewing your answer…' : 'Processing interview...'}
+        </p>}
+        {studio && session.jobState === 'retry' && !busy && !error && <p role="alert" className="rounded-xl bg-amber-950 p-4 text-amber-100">
+          The interviewer could not complete this step. Your confirmed answers are safe. Retry the saved step when available.
+        </p>}
         {session && <>
           {studio && <p className="text-indigo-300 capitalize">{session.mode} / {session.difficulty} / {session.durationMinutes} minutes {session.company && ' / ' + session.company}</p>}
           <h1 className="text-2xl font-bold">{session.role} · {session.level}</h1>
           <p>{confirmed.length} of {session.count} answers saved {savedTurns.length > confirmed.length && " / " + (savedTurns.length - confirmed.length) + " skipped"} · {seconds ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'Time expired'}</p>
+          <progress className="block w-full accent-teal-400" aria-label="Interview progress" value={savedTurns.length} max={session.count} />
           {studio && <div className="flex items-center flex-wrap gap-4">
             {active && session.pauseBudgetMs > 0 && <button className="text-indigo-200 underline" disabled={busy}
               onClick={() => control('pause')}>Pause interview</button>}
@@ -127,10 +148,12 @@ function Round({ id }) {
               <p className="text-indigo-200">{turn.quickFeedback}</p>
             </div>)}
           </details>}
-          {(active || paused) && last && <section hidden={paused} className="rounded-2xl bg-gray-800 p-6 space-y-5">
+          {(active || paused) && last && <section hidden={paused} className="rounded-3xl border border-slate-700 bg-slate-900 shadow-xl p-5 md:p-8 space-y-5">
             {confirmed.at(-1)?.quickFeedback && <p className="text-indigo-200">{confirmed.at(-1).quickFeedback}</p>}
             <h2 className="text-xl font-semibold break-words">{last.seq}. {last.question}</h2>
-            <InterviewAnswer key={last.seq} turn={last} channel={session.channel} disabled={paused || busy || Boolean(error)} onSend={send} canSkip={studio} />
+            <InterviewAnswer key={last.seq} turn={last} channel={session.channel}
+              automatic={studio && session.channel === 'voice' && !manual} onManual={setManual}
+              disabled={paused || busy || Boolean(error)} onSend={send} canSkip={studio} />
           </section>}
           {state === 'failed' && <p>Opening question unavailable. <Link className="underline" to="/interview-setup">Start again</Link></p>}
           {!studio && !waiting && state === 'generating' && <button disabled={busy} className="btn-primary"

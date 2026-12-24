@@ -24,6 +24,34 @@ const evaluation = context => ({
 });
 
 module.exports = app => {
+  test('personalized questions require a resume phrase and follow-ups cite the last answer', async t => {
+    const { OpenAI } = require('openai');
+    const create = t.mock.method(OpenAI.Chat.Completions.prototype, 'create', async () => ({
+      choices: [{ message: { content: JSON.stringify(reply) } }],
+    }));
+    const previous = process.env.OPENROUTER_API_KEY;
+    process.env.OPENROUTER_API_KEY = 'fixture';
+    t.after(() => {
+      if (previous === undefined) delete process.env.OPENROUTER_API_KEY;
+      else process.env.OPENROUTER_API_KEY = previous;
+    });
+    const context = { mode: 'resume', resume: { projects: 'Portfolio tracker' },
+      turns: [{ answer: 'I kept a cache' }, { answer: 'I added retries' }] };
+    let reply = { question: 'What did you build in Portfolio tracker?', source: 'Portfolio tracker' };
+    assert.equal(await ai.generateInterviewQuestion(context), reply.question);
+    reply = { question: 'Tell me about robotics?', source: 'robotics' };
+    await assert.rejects(ai.generateInterviewQuestion(context), /evidence/);
+    reply = { nextQuestion: 'Why a cache?', source: 'cache' };
+    await assert.rejects(ai.evaluateInterviewAnswer(context), /evidence/);
+    reply = { nextQuestion: 'How did you test retries?', source: 'retries', quickFeedback: 'Explain the limit.' };
+    assert.equal((await ai.evaluateInterviewAnswer(context)).nextQuestion, reply.nextQuestion);
+    reply = { nextQuestion: 'Why did you add {detail}?', source: 'retries', quickFeedback: 'Explain the limit.' };
+    assert.equal((await ai.evaluateInterviewAnswer(context)).nextQuestion, 'Why did you add retries?');
+    reply.nextQuestion = 'How did you measure the impact?';
+    assert.match((await ai.evaluateInterviewAnswer(context)).nextQuestion, /retries/);
+    assert.equal(create.mock.callCount(), 6);
+  });
+
   function request(path, body, user = owner, method) {
     const req = new IncomingMessage(new Socket());
     req.url = '/api/' + path;

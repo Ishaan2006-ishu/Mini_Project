@@ -710,3 +710,64 @@ test('revision actions reference saved questions and never resubmit earlier answ
   assert.equal(retry.userAnswer, undefined)
   assert.equal(retry.correctAnswer, undefined)
 })
+
+test('voice mode introduces the round, listens after speech and submits final words once', async t => {
+  let rec, speech
+  const sent = t.mock.fn()
+  const Recognition = class {
+    start() { rec = this }
+    stop() { this.onend() }
+    abort() {}
+  }
+  function Voice() {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    window.SpeechRecognition = Recognition
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text } }
+    window.speechSynthesis = { speak(value) { speech = value }, cancel() {} }
+    return h(Answer, { turn, onSend: sent, automatic: true, channel: 'voice', onManual() {} })
+  }
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await mount(t, h(Voice))
+  await act(async () => t.mock.timers.tick(200))
+  assert.match(speech.text, /Welcome to MockMate/)
+  assert.equal(rec, undefined)
+  await act(async () => speech.onend())
+  assert.match(host.textContent, /Listening/)
+  await act(async () => rec.onresult({ results: [{ isFinal: true, 0: { transcript: 'I tested retries' } }] }))
+  await act(async () => t.mock.timers.tick(1800))
+  await act(async () => rec.onend())
+  assert.equal(sent.mock.callCount(), 1)
+  assert.equal(sent.mock.calls[0].arguments[0].answer, 'I tested retries')
+})
+
+test('interruption cancels narration and keeps interim speech editable after an error', async t => {
+  let rec, speech
+  const sent = t.mock.fn()
+  const abort = t.mock.fn()
+  const Recognition = class {
+    start() { rec = this }
+    abort() { abort() }
+  }
+  function Voice() {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    window.SpeechRecognition = Recognition
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text } }
+    window.speechSynthesis = { speak(value) { speech = value }, cancel() {} }
+    return h(Answer, { turn, onSend: sent, automatic: true, channel: 'voice', onManual() {} })
+  }
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await mount(t, h(Voice))
+  await act(async () => t.mock.timers.tick(200))
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Interrupt and answer').click())
+  const original = rec
+  await act(async () => speech.onend())
+  assert.equal(rec, original)
+  await act(async () => rec.onresult({ results: [{ isFinal: false, 0: { transcript: 'Keep this draft' } }] }))
+  await act(async () => rec.onerror({ error: 'network' }))
+  await act(async () => rec.onend())
+  await act(async () => t.mock.timers.tick(60000))
+  assert.equal(abort.mock.callCount(), 1)
+  assert.equal(sent.mock.callCount(), 0)
+  assert.equal(host.querySelector('textarea').value, 'Keep this draft')
+  assert.equal(host.querySelector('textarea').disabled, false)
+})

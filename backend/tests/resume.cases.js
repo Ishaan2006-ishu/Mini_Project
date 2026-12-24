@@ -88,6 +88,14 @@ module.exports = app => {
     });
   }
 
+  test('resume extraction handles inline section headings without dropping project details', () => {
+    const data = content.extract('Skills — React, SQL\nKey projects - Portfolio: filter design\nIndustry experience: intern\nEducation: college');
+    assert.equal(data.skills, 'React, SQL');
+    assert.equal(data.projects, 'Portfolio: filter design');
+    assert.equal(data.experience, 'intern');
+    assert.equal(data.education, 'college');
+  });
+
   test('resume authentication, type, size, signatures and disabled storage fail closed', async t => {
     const { scan } = fixture(t);
     assert.equal((await request('', 'GET')).status, 401);

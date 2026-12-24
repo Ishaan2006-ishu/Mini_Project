@@ -46,7 +46,7 @@ const modes = {
 const input = 'w-full mt-1 rounded-lg border border-gray-300 p-2.5 text-sm font-normal text-gray-900 bg-white';
 const InterviewSetup = () => {
   const preset = useLocation().state;
-  const [mode, setMode] = useState(preset?.company ? 'company' : 'technical');
+  const [mode, setMode] = useState(preset?.company ? 'company' : ['resume', 'hr', 'jd'].includes(preset?.mode) ? preset.mode : 'technical');
   const [company, setCompany] = useState(preset?.company || '');
   const [companies, setCompanies] = useState([]);
   const [resume, setResume] = useState(null);
@@ -259,12 +259,13 @@ const InterviewSetup = () => {
           <p>{role || 'Choose a role'}{company && ' at ' + company} &middot; {selectedLevel?.detail || 'Choose experience'} &middot; {channel}</p>
           <p>Profile skills, preparation goals, included resume excerpts, job description and answers may be sent to the AI provider. Remove sensitive details first. Confirmed turns are saved for recovery.</p>
           {channel === 'voice' && !starting && <MicrophoneCheck />}
-          {channel === 'voice' && <p>Your browser may send speech for transcription. Typing stays available.</p>}
+          {channel === 'voice' && <p>Voice mode reads questions aloud and sends your answer after a pause. Your browser may use a transcription service. Switch to manual review or typing at any time.</p>}
         </div>
         {/* Start Button */}
         <p className="mb-3 text-sm text-gray-600" aria-live="polite">
-          {quote.ready && ['jd', 'resume'].includes(mode) ? '0 credits - pricing pending approval' : quote.message}{' '}
-          <button type="button" disabled={starting} onClick={quote.refresh} className="text-indigo-700">Refresh cost</button>
+          {quote.ready && ['jd', 'resume'].includes(mode) ? 'Included · 0 credits' : quote.message}{' '}
+          <button type="button" disabled={starting} onClick={quote.refresh} className="text-indigo-700">Refresh cost</button>{' '}
+          <Link className="text-indigo-700 underline" to="/premium">Wallet</Link>
         </p>
         <button
           onClick={handleStart}

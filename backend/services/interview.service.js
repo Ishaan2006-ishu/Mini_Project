@@ -200,7 +200,13 @@ async function perform(claimed) {
   let response;
   try {
     response = await bounded(signal => evaluate(claimed, signal));
-  } catch {
+  } catch (error) {
+    if (process.env.NODE_ENV === 'development') {
+      const code = ['Missing question evidence', 'Invalid question', 'Repeated question', 'Unverified quote',
+        'Missing skill', 'Missing evidence', 'Invalid score'].includes(error?.message)
+        ? error.message : 'Provider or response validation error';
+      console.warn('Interview step failed', claimed.interview.state, code);
+    }
     if (claimed.interview.attempts >= MAX_ATTEMPTS) return exhausted(claimed);
     await transition(claimed, { leaseUntil: null, ...(claimed.interviewContext && {
       jobState: 'retry', nextRunAt: new Date(Date.now() + 1000 * claimed.interview.attempts),
