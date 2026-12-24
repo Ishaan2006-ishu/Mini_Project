@@ -16,6 +16,7 @@ const Premium = () => {
   const [plans, setPlans] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [checkoutError, setCheckoutError] = useState('')
   const [processingPlanId, setProcessingPlanId] = useState('')
 
   useEffect(() => {
@@ -48,24 +49,28 @@ const Premium = () => {
 
     const script = document.createElement('script')
     script.src = 'https://checkout.razorpay.com/v1/checkout.js'
-    script.onload = () => resolve(true)
-    script.onerror = () => resolve(false)
+    const timer = setTimeout(() => { script.remove(); resolve(false) }, 15000)
+    script.onload = () => { clearTimeout(timer); resolve(Boolean(window.Razorpay)) }
+    script.onerror = () => { clearTimeout(timer); script.remove(); resolve(false) }
     document.body.appendChild(script)
   })
 
   const handleUpgrade = async (plan) => {
     const key = import.meta.env.VITE_RAZORPAY_KEY_ID
     if (!testCheckoutKey(key)) {
-      toast.error('Test checkout is unavailable.')
+      setCheckoutError('Test checkout requires a Razorpay test key.')
       return
     }
 
     try {
+      setCheckoutError('')
       setProcessingPlanId(plan.planId)
 
       const scriptLoaded = await loadRazorpayScript()
       if (!scriptLoaded) {
-        throw new Error('Failed to load Razorpay checkout script')
+        setCheckoutError('Could not load Razorpay. Check your connection and retry the test pack.')
+        setProcessingPlanId('')
+        return
       }
 
       if (!orders.current.has(plan.version)) orders.current.set(plan.version, crypto.randomUUID())
@@ -147,7 +152,7 @@ const Premium = () => {
       razorpay.open()
       orders.current.delete(plan.version)
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to start payment')
+      setCheckoutError(err.response?.data?.message || 'Checkout did not open. Check transaction history before retrying.')
       setProcessingPlanId('')
     }
   }
@@ -205,6 +210,13 @@ const Premium = () => {
             {error}
           </div>
         )}
+
+        {checkoutError && <div role="alert" className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
+          <p>{checkoutError}</p>
+          <button className="mt-2 font-semibold underline" onClick={() => navigate('/history', { state: { tab: 'transactions' } })}>
+            Check transaction history
+          </button>
+        </div>}
 
         {/* Plans */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">

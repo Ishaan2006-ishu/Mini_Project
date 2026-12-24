@@ -235,9 +235,11 @@ test('checkout opens the stub only for the matching test account', async t => {
   const select = () => [...host.querySelectorAll('button')].find(b => b.textContent === plan.cta).click()
   await act(async () => select())
   assert.equal(open.mock.callCount(), 0)
+  assert.match(host.querySelector('[role=alert]').textContent, /Check transaction history/)
   keyId = 'rzp_test_fixture'
   await act(async () => select())
   assert.equal(open.mock.callCount(), 1)
+  assert.equal(host.querySelector('[role=alert]'), null)
   const [first, second] = paymentAPI.createOrder.mock.calls.map(call => call.arguments[0])
   assert.equal(first.version, plan.version)
   assert.ok(first.requestKey)
