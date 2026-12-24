@@ -48,6 +48,22 @@ function Round({ id }) {
     return () => clearInterval(clock)
   }, [session])
 
+  // Poll only the existing owner read. A GET never starts another AI call.
+  useEffect(() => {
+    if (!session?.contractVersion || busy || error) return
+    const polling = session.jobState === 'running' && Date.parse(session.busyUntil) > Date.parse(session.serverNow)
+    const paused = session.state === 'paused'
+    if (!polling && !paused) return
+    let live = true
+    const delay = paused ? Math.max(100, Date.parse(session.pauseUntil) - Date.parse(session.serverNow)) : 1500
+    const timer = setTimeout(() => {
+      sessionAPI.getSession(id)
+        .then(result => { if (live && !running.current) accept(result) })
+        .catch(() => { if (live) setError('Connection interrupted. Reload saved progress.') })
+    }, delay)
+    return () => { live = false; clearTimeout(timer) }
+  }, [session, busy, error, accept, id])
+
   async function run(operation) {
     if (running.current) return
     running.current = true
@@ -67,10 +83,13 @@ function Round({ id }) {
   const last = session?.turns.at(-1)
   const confirmed = session?.turns.filter(turn => turn.answer) || []
   const state = session?.state
-  const waiting = now < Date.parse(session?.busyUntil)
-  const seconds = Math.max(0, Math.ceil((Date.parse(session?.deadlineAt) - now) / 1000))
+  const studio = Boolean(session?.contractVersion)
+  const paused = state === 'paused'
+  const waiting = now < Date.parse(session?.busyUntil) || now < Date.parse(session?.nextRunAt)
+  const control = action => run(() => interviewAPI.control(id, action, session.version))
+  const seconds = paused ? Math.ceil(session.remainingMs / 1000) : Math.max(0, Math.ceil((Date.parse(session?.deadlineAt) - now) / 1000))
   const active = state === 'active' && seconds > 0
-  const canFinish = state === 'ready' || state === 'finalizing' ||
+  const canFinish = state === 'ready' || (!studio && state === 'finalizing') ||
     (state === 'active' && (!seconds || confirmed.length > 0))
   const send = body => run(() => interviewAPI.respond(id, body))
 
@@ -83,8 +102,22 @@ function Round({ id }) {
           onClick={() => run(() => sessionAPI.getSession(id))}>Reload saved progress</button>}
         {(!session && !error || busy || waiting) && <p role="status">Processing interview...</p>}
         {session && <>
+          {studio && <p className="text-indigo-300 capitalize">{session.mode} / {session.difficulty} / {session.durationMinutes} minutes {session.company && ' / ' + session.company}</p>}
           <h1 className="text-2xl font-bold">{session.role} · {session.level}</h1>
           <p>{confirmed.length} of {session.count} answers saved · {seconds ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'Time expired'}</p>
+          {studio && <div className="flex items-center flex-wrap gap-4">
+            {active && session.pauseBudgetMs > 0 && <button className="text-indigo-200 underline" disabled={busy}
+              onClick={() => control('pause')}>Pause interview</button>}
+            {paused && <>
+              <p role="status">Paused. Resume within {Math.max(0, Math.ceil((Date.parse(session.pauseUntil) - now) / 1000))} seconds.</p>
+              <button className="btn-primary" disabled={busy} onClick={() => control('resume')}>Resume interview</button>
+            </>}
+            {!waiting && ['created', 'generating', 'evaluating', 'finalizing'].includes(state) &&
+              <button className="btn-primary" disabled={busy} onClick={() => control('resume')}>Retry saved step</button>}
+            {['created', 'generating', 'evaluating', 'ready', 'active', 'paused'].includes(state) &&
+              <button className="text-rose-300 underline" disabled={busy}
+                onClick={() => { if (window.confirm('Cancel this interview without a score?')) control('cancel') }}>Cancel interview</button>}
+          </div>}
           {confirmed.length > 0 && <details>
             <summary className="cursor-pointer text-indigo-300">Saved transcript</summary>
             {confirmed.map(turn => <div className="py-3 break-words" key={turn.seq}>
@@ -93,15 +126,15 @@ function Round({ id }) {
               <p className="text-indigo-200">{turn.quickFeedback}</p>
             </div>)}
           </details>}
-          {active && last && <section className="rounded-2xl bg-gray-800 p-6 space-y-5">
+          {(active || paused) && last && <section hidden={paused} className="rounded-2xl bg-gray-800 p-6 space-y-5">
             {confirmed.at(-1)?.quickFeedback && <p className="text-indigo-200">{confirmed.at(-1).quickFeedback}</p>}
             <h2 className="text-xl font-semibold break-words">{last.seq}. {last.question}</h2>
-            <InterviewAnswer key={last.seq} turn={last} disabled={busy || Boolean(error)} onSend={send} />
+            <InterviewAnswer key={last.seq} turn={last} channel={session.channel} disabled={paused || busy || Boolean(error)} onSend={send} />
           </section>}
           {state === 'failed' && <p>Opening question unavailable. <Link className="underline" to="/interview-setup">Start again</Link></p>}
-          {!waiting && state === 'generating' && <button disabled={busy} className="btn-primary"
+          {!studio && !waiting && state === 'generating' && <button disabled={busy} className="btn-primary"
             onClick={() => run(() => interviewAPI.start({ role: session.role, level: session.level, requestKey: session.startKey }))}>Retry opening question</button>}
-          {!waiting && state === 'evaluating' && <button disabled={busy} className="btn-primary"
+          {!studio && !waiting && state === 'evaluating' && <button disabled={busy} className="btn-primary"
             onClick={() => send({ seq: last.seq, answer: last.answer, answerMode: last.answerMode, requestKey: session.pendingKey })}>Retry saved answer</button>}
           {state === 'ready' && confirmed.length < session.count && <p>Only saved answers will be included in the partial report.</p>}
           {canFinish && !waiting && <button className="btn-primary" disabled={busy || Boolean(error)}

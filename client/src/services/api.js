@@ -73,6 +73,7 @@ export const paymentAPI = {
 }
 
 export const interviewAPI = {
+  control: (id, action, version) => api.post('/interview/' + id + '/' + action, { version }, { timeout: 35000 }),
   start: (data) => api.post('/interview/start', data, { timeout: 35000 }),
   respond: (id, data) => api.post(`/interview/${id}/respond`, data, { timeout: 35000 }),
   finish: (id, data) => api.post(`/interview/${id}/finish`, data, { timeout: 35000 }),

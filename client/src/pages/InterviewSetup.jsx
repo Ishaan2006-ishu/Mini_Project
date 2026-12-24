@@ -1,8 +1,8 @@
 import useQuote from '../components/useQuote'
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import { interviewAPI, sessionAPI } from '../services/api';
+import { interviewAPI, sessionAPI, companyAPI, resumeAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
 const LEVELS = [
@@ -11,7 +11,7 @@ const LEVELS = [
     label: 'Fresher',
     icon: '🌱',
     desc: 'No experience or < 1 year',
-    detail: '5 questions · Basic concepts · Entry level',
+    detail: 'Up to 5 questions',
     color: 'border-emerald-400 bg-emerald-50',
     active: 'border-emerald-500 bg-emerald-500 text-white',
     badge: 'bg-emerald-100 text-emerald-700',
@@ -21,7 +21,7 @@ const LEVELS = [
     label: 'Junior',
     icon: '🚀',
     desc: '1–3 years experience',
-    detail: '8 questions · Practical scenarios · Mid level',
+    detail: 'Up to 8 questions',
     color: 'border-indigo-300 bg-indigo-50',
     active: 'border-indigo-500 bg-indigo-500 text-white',
     badge: 'bg-indigo-100 text-indigo-700',
@@ -31,35 +31,75 @@ const LEVELS = [
     label: 'Senior',
     icon: '⚡',
     desc: '3+ years experience',
-    detail: '10 questions · System design · Advanced',
+    detail: 'Up to 10 questions',
     color: 'border-purple-300 bg-purple-50',
     active: 'border-purple-500 bg-purple-500 text-white',
     badge: 'bg-purple-100 text-purple-700',
   },
 ];
 
+const modes = {
+  technical: 'Technical', hr: 'HR / behavioral', resume: 'Resume-based',
+  jd: 'Job description', company: 'Company-specific',
+};
+const input = 'w-full mt-1 rounded-lg border border-gray-300 p-2.5 text-sm font-normal text-gray-900 bg-white';
 const InterviewSetup = () => {
+  const preset = useLocation().state;
+  const [mode, setMode] = useState(preset?.company ? 'company' : 'technical');
+  const [company, setCompany] = useState(preset?.company || '');
+  const [companies, setCompanies] = useState([]);
+  const [resume, setResume] = useState(null);
+  const [includeResume, setIncludeResume] = useState(false);
+  const [jobDescription, setJobDescription] = useState('');
+  const [topic, setTopic] = useState('');
+  const [tone, setTone] = useState('neutral');
+  const [difficulty, setDifficulty] = useState(({ Entry: 'easy', Senior: 'hard' })[preset?.level] || 'medium');
+  const [duration, setDuration] = useState(20);
+  const [channel, setChannel] = useState('text');
+  const [reload, setReload] = useState(0);
+  const [contextError, setContextError] = useState('');
+  const companyMode = mode === 'company';
+  const useResume = includeResume || mode === 'resume';
   const navigate = useNavigate();
   const [roles, setRoles]       = useState([]);
-  const [role, setRole]         = useState('');
-  const [level, setLevel]       = useState('');
+  const [role, setRole]         = useState(preset?.role || '');
+  const [level, setLevel]       = useState(({ Entry: 'fresher', Mid: 'junior', Senior: 'senior' })[preset?.level] || '');
   const [loading, setLoading]   = useState(true);
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
-    sessionAPI.getRoles()
-      .then(r => setRoles(Array.isArray(r.data.roles) ? r.data.roles : []))
-      .catch(() => toast.error('Failed to load roles'))
-      .finally(() => setLoading(false));
-  }, []);
+    let live = true;
+    async function loadOptions() {
+      try {
+        const { data } = companyMode ? await companyAPI.getCompanies() : await sessionAPI.getRoles();
+        if (!live) return;
+        if (companyMode) setCompanies(data.companies || []);
+        else setRoles(data.roles || []);
+      } catch {
+        if (live) setContextError('Could not load roles. Retry the options below.');
+      } finally { if (live) setLoading(false); }
+    }
+    loadOptions();
+    if (useResume) resumeAPI.list().then(async ({ data }) => {
+      const selected = data.selected && (await resumeAPI.get(data.selected)).data.resume;
+      if (live) setResume(selected?.quality.readable ? selected : null);
+    }).catch(() => { if (live) setContextError('Unable to load your resume. Retry the options below.'); });
+    return () => { live = false; };
+  }, [companyMode, useResume, reload]);
 
-  const quote = useQuote('technical')
+  const choices = companyMode ? companies.find(c => c.name === company)?.roles.map(r => r.title) || [] : roles;
+  const quote = useQuote(mode === 'resume' ? 'resumeInterview' : mode);
+  const valid = role.trim() && level && (!companyMode || choices.includes(role)) &&
+    (mode !== 'jd' || jobDescription.trim()) && (!useResume || resume);
   const handleStart = async () => {
     if (!role)  return toast.error('Please select a role');
     if (!level) return toast.error('Please select your experience level');
     setStarting(true);
     try {
-      const { data } = await interviewAPI.start({ role, level, ...quote.request([role, level]) });
+      const config = { mode, role, level, company: company.trim(), difficulty, tone, topic: topic.trim(),
+        durationMinutes: duration, channel, jobDescription: jobDescription.trim(),
+        ...(useResume && { resumeId: resume.id, resumeRevision: resume.revision }) };
+      const { data } = await interviewAPI.start({ ...config, ...quote.request(config) });
       if (!data?.success) throw new Error(data?.message || 'Failed to start interview');
       navigate('/live-interview/' + data.session.id);
     } catch (err) {
@@ -80,17 +120,34 @@ const InterviewSetup = () => {
       <Navbar />
       <div className="max-w-2xl mx-auto px-4 py-8">
 
-        {/* Header */}
-        <div className="mb-8 text-center">
-          <div className="inline-flex items-center gap-2 bg-indigo-100 text-indigo-700 px-4 py-1.5 rounded-full text-sm font-semibold mb-3">
-            🎤 Live AI Interview
+        <h1 className="text-2xl font-bold">Interview Studio</h1>
+        <p className="mt-1 mb-6 text-sm text-gray-600">Choose a round, then review your settings and credit estimate.</p>
+        <div className="card p-5 mb-4 space-y-4">
+          <h2 className="font-semibold">Interview mode</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {Object.entries(modes).map(([key, label]) => <button key={key} aria-pressed={mode === key}
+              className={mode === key ? 'btn-primary' : 'border rounded-lg p-2 text-sm hover:bg-gray-50'}
+              onClick={() => {
+                if (key === mode) return;
+                if (companyMode || key === 'company') { setCompany(''); setRole(''); setLoading(true); }
+                setMode(key);
+                setContextError('');
+              }}>{label}</button>)}
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Set Up Your Interview</h1>
-          <p className="text-gray-500 text-sm mt-1">
-            AI interviewer listens to your answers and asks follow-up questions — just like a real interview.
-          </p>
+          {companyMode ? <>
+            <label className="block text-sm font-semibold">Company
+              <select className={input} value={company} onChange={e => { setCompany(e.target.value); setRole(''); }}>
+                <option value="">Choose company</option>
+                {companies.map(c => <option key={c.id}>{c.name}</option>)}
+              </select>
+            </label>
+            <p className="text-sm text-gray-600">Company practice is a simulation. Questions are not verified employer questions.</p>
+          </> : <label className="block text-sm font-semibold">Target company (optional)
+            <input className={input} maxLength={120} value={company} onChange={e => setCompany(e.target.value)} />
+          </label>}
+          {contextError && <p role="alert" className="text-red-700">{contextError}</p>}
+          {contextError && <button className="text-indigo-700" onClick={() => { setContextError(''); setReload(reload + 1); }}>Retry options</button>}
         </div>
-
         {/* Step 1 — Role */}
         <div className="card p-5 mb-4">
           <h2 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
@@ -105,11 +162,12 @@ const InterviewSetup = () => {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
-              {roles.map(r => {
+              {[...new Set(choices)].map(r => {
                 const label = typeof r === 'string' ? r : r?.name;
                 return (
                   <button
                     key={label}
+                    aria-pressed={role === label}
                     onClick={() => setRole(label)}
                     className={`px-3 py-2.5 rounded-lg text-sm font-medium border-2 text-left capitalize transition-all ${
                       role === label
@@ -135,7 +193,7 @@ const InterviewSetup = () => {
             {LEVELS.map(l => (
               <button
                 key={l.id}
-                onClick={() => setLevel(l.id)}
+                onClick={() => { setLevel(l.id); setDifficulty({ fresher: 'easy', junior: 'medium', senior: 'hard' }[l.id]); }}
                 className={`p-4 rounded-xl border-2 text-left transition-all ${
                   level === l.id ? l.active : l.color + ' hover:opacity-90'
                 }`}
@@ -168,31 +226,47 @@ const InterviewSetup = () => {
           </div>
         </div>
 
-        {/* How it works */}
-        <div className="card p-4 mb-5 bg-gradient-to-br from-indigo-50 to-purple-50 border-indigo-200">
-          <h3 className="text-sm font-bold text-indigo-900 mb-2">🧠 How the AI Interview works</h3>
-          <ul className="space-y-1.5 text-xs text-indigo-800">
+        <div className="card p-5 mb-4 space-y-4 text-sm font-semibold">
+          <h2>Round settings</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
-              '🎤 AI asks a question — you speak your answer aloud (or type)',
-              '🔊 AI listens, understands, and asks a smart follow-up',
-              '🧠 Confirmed answers are saved so you can resume after refreshing',
-              '📊 At the end, get a detailed score with category-wise feedback',
-            ].map(tip => (
-              <li key={tip} className="flex items-start gap-1.5">
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
+              ['Difficulty', difficulty, setDifficulty, ['easy', 'medium', 'hard']],
+              ['Interviewer tone', tone, setTone, ['neutral', 'supportive', 'challenging']],
+              ['Duration in minutes', duration, value => setDuration(Number(value)), [10, 20, 30]],
+              ['Answer preference', channel, setChannel, ['text', 'voice']],
+            ].map(([label, value, change, options]) => <label key={label}>{label}
+              <select className={input} value={value} onChange={event => change(event.target.value)}>
+                {options.map(option => <option key={option}>{option}</option>)}
+              </select>
+            </label>)}
+          </div>
+          <label className="block">Topic focus (optional)
+            <input className={input} maxLength={250} value={topic} onChange={e => setTopic(e.target.value)} />
+          </label>
+          <label className="block">Job description {mode === 'jd' ? '(required)' : '(optional)'}
+            <textarea className={input} rows={4} maxLength={4000} value={jobDescription} onChange={e => setJobDescription(e.target.value)} />
+          </label>
+          {mode !== 'resume' && <label className="flex gap-2"><input type="checkbox" checked={includeResume}
+            onChange={e => setIncludeResume(e.target.checked)} />Include selected resume</label>}
+          {useResume && <div className="break-words">
+            {resume ? resume.name + ' (revision ' + resume.revision + ')' : 'Select a readable resume to continue.'}
+            {' '}<Link className="text-indigo-700" to="/resumes">Resume Studio</Link>
+          </div>}
         </div>
-
+        <div className="card p-5 mb-5 text-sm space-y-2 bg-indigo-50">
+          <h2 className="font-semibold">{modes[mode]} &middot; {duration} minutes &middot; {difficulty} &middot; {tone}</h2>
+          <p>{role || 'Choose a role'}{company && ' at ' + company} &middot; {selectedLevel?.detail || 'Choose experience'} &middot; {channel}</p>
+          <p>Profile skills, preparation goals, included resume excerpts, job description and answers may be sent to the AI provider. Remove sensitive details first. Confirmed turns are saved for recovery.</p>
+          {channel === 'voice' && <p>Your browser may send speech for transcription. Typing stays available.</p>}
+        </div>
         {/* Start Button */}
         <p className="mb-3 text-sm text-gray-600" aria-live="polite">
-          {quote.message}{' '}
+          {quote.ready && ['jd', 'resume'].includes(mode) ? '0 credits - pricing pending approval' : quote.message}{' '}
           <button type="button" disabled={starting} onClick={quote.refresh} className="text-indigo-700">Refresh cost</button>
         </p>
         <button
           onClick={handleStart}
-          disabled={!quote.ready || !role || !level || starting}
+          disabled={!quote.ready || !valid || starting || loading}
           className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-base transition-all shadow-lg shadow-indigo-600/20"
         >
           {starting ? (
@@ -211,7 +285,7 @@ const InterviewSetup = () => {
             </span>
           )}
         </button>
-
+        <button disabled={starting} className="w-full text-sm text-gray-600 mt-4" onClick={() => navigate('/dashboard')}>Cancel setup</button>
       </div>
     </div>
   );

@@ -46,8 +46,8 @@ const CompanyPrep = () => {
     c.name.toLowerCase().includes(search.toLowerCase())
   )
 
-  const handleSchedule = (company, role) => {
-    navigate('/premium', {
+  const configureInterview = (company, role) => {
+    navigate('/interview-setup', {
       state: {
         company: company.name,
         role: role.title,
@@ -65,7 +65,7 @@ const CompanyPrep = () => {
         <div className="mb-7">
           <h1 className="text-xl font-bold text-gray-900">Company-wise Prep</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Pick a company and role — get targeted AI interview questions and schedule a mock session.
+            Pick a company and role — configure a simulated interview in Interview Studio.
           </p>
         </div>
 
@@ -87,22 +87,22 @@ const CompanyPrep = () => {
           />
         </div>
 
-        {/* Premium Banner */}
+        {/* Interview Studio */}
         <div className="bg-gradient-to-r from-violet-600 to-indigo-600 rounded-2xl p-5 mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-yellow-300 text-sm">⭐</span>
-              <span className="text-white font-bold text-sm">Premium Feature</span>
+              <span className="text-white font-bold text-sm">Company practice</span>
             </div>
             <p className="text-white/75 text-sm">
-              Unlock scheduled interviews, company-specific AI questions, and detailed feedback reports.
+              Practice questions are simulations. Review the credit estimate before starting.
             </p>
           </div>
           <button
             onClick={() => navigate('/premium')}
             className="flex-shrink-0 bg-white text-indigo-600 font-bold px-5 py-2.5 rounded-xl text-sm hover:bg-indigo-50 transition-colors whitespace-nowrap shadow-sm"
           >
-            Upgrade to Premium →
+            View credits →
           </button>
         </div>
 
@@ -147,14 +147,14 @@ const CompanyPrep = () => {
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${levelColor[role.level]}`}>
                             {role.level}
                           </span>
-                          <span className="text-xs text-gray-400">{role.questions} questions</span>
+                          <span className="text-xs text-gray-400">Interview practice</span>
                         </div>
                       </div>
                       <button
-                        onClick={() => handleSchedule(company, role)}
+                        onClick={() => configureInterview(company, role)}
                         className="flex-shrink-0 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
                       >
-                        Schedule →
+                        Configure →
                       </button>
                     </div>
                   ))}

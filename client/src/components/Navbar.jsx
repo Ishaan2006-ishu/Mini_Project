@@ -70,7 +70,7 @@ const Navbar = () => {
 
   const links = [
     { to: '/dashboard',     label: 'Dashboard' },
-    { to: '/interview-setup',   label: 'New Interview' },
+    { to: '/interview-setup',   label: 'Interview Studio' },
     { to: '/resumes', label: 'Resume Studio' },
     { to: '/company-prep',  label: 'Company Prep' },
     { to: '/premium',       label: 'Credits' },

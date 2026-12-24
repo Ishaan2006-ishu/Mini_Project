@@ -20,7 +20,7 @@ export default function InterviewReport({ session }) {
             {!session.completedAt && ' This unfinished interview cannot be resumed.'}
           </p>
         ) : (
-          <p className="text-sm text-gray-600">{level} · {answered.length} of {count} questions answered</p>
+          <p className="text-sm text-gray-600">{session.mode && session.mode + ' / ' + session.state + ' / '}{level} · {answered.length} of {count} questions answered</p>
         )}
         {report?.partial && (
           <p className="card text-amber-800"><strong>Partial report. </strong>{report.reason}</p>

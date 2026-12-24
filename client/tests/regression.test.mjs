@@ -19,7 +19,7 @@ const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
   'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
-  'context/AuthContext', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
+  'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
   const url = new URL('../src/' + name + '.jsx', import.meta.url)
   const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
     { jsx: { runtime: 'automatic' } })
@@ -28,7 +28,7 @@ for (const name of ['components/Navbar', 'components/Loader', 'components/Protec
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === '../services/api') {
-      return { shortCircuit: true, url: 'data:text/javascript,export const sessionAPI={},authAPI={},interviewAPI={},planAPI={},resumeAPI={},paymentAPI={},walletAPI={}' }
+      return { shortCircuit: true, url: 'data:text/javascript,export const sessionAPI={},authAPI={},interviewAPI={},companyAPI={},planAPI={},resumeAPI={},paymentAPI={},walletAPI={}' }
     }
     if (specifier.startsWith('.') && !specifier.endsWith('.jsx')) {
       const url = new URL(specifier, context.parentURL)
@@ -46,6 +46,8 @@ const { default: Protected } = await import('../src/components/ProtectedRoute.js
 const { default: Feedback } = await import('../src/pages/Feedback.jsx')
 const { default: Report } = await import('../src/components/InterviewReport.jsx')
 const { default: Answer } = await import('../src/components/InterviewAnswer.jsx')
+const { default: Companies } = await import('../src/pages/CompanyPrep.jsx')
+const { default: Setup } = await import('../src/pages/InterviewSetup.jsx')
 const { default: Live } = await import('../src/pages/LiveInterview.jsx')
 const { default: Studio } = await import('../src/pages/ResumeStudio.jsx')
 const { default: Practice } = await import('../src/pages/PracticeSelect.jsx')
@@ -56,7 +58,7 @@ const { default: Login } = await import('../src/pages/Login.jsx')
 const { default: Register } = await import('../src/pages/Register.jsx')
 const { AuthProvider } = await import('../src/context/AuthContext.jsx')
 const { useMcqAttempt } = await import('../src/pages/useMcqAttempt.js')
-const { sessionAPI, authAPI, interviewAPI, planAPI, resumeAPI, walletAPI, paymentAPI } = await import('../services/api')
+const { sessionAPI, authAPI, interviewAPI, companyAPI, planAPI, resumeAPI, walletAPI, paymentAPI } = await import('../services/api')
 hooks.deregister()
 
 const page = (child, auth = { user: { name: 'Fixture' } }, entry = '/') =>
@@ -129,7 +131,7 @@ async function mount(t, child, entry = '/') {
     await act(async () => root.unmount())
     dom.window.close()
     for (const key of ['window', 'document', 'localStorage', 'IS_REACT_ACT_ENVIRONMENT']) delete globalThis[key]
-    for (const api of [sessionAPI, authAPI, interviewAPI, planAPI, resumeAPI, walletAPI, paymentAPI]) {
+    for (const api of [sessionAPI, authAPI, interviewAPI, companyAPI, planAPI, resumeAPI, walletAPI, paymentAPI]) {
       for (const key of Object.keys(api)) delete api[key]
     }
   })
@@ -406,6 +408,66 @@ for (const expiry of [false, true]) {
     assert.equal(host.textContent, 'Report')
   })
 }
+
+test('interview studio opens a company role without creating a session or order', async t => {
+  companyAPI.getCompanies = async () => ({ data: { companies: [
+    { name: 'Fixture', id: 'fixture', roles: [{ title: 'Engineer', level: 'Entry' }] },
+  ] } })
+  walletAPI.get = async () => ({ data: { wallet: { enabled: true, available: 40,
+    quotes: { company: { amount: 30, version: 'fixture' } } } } })
+  interviewAPI.start = t.mock.fn()
+  const host = await mount(t, h(Auth.Provider, { value: { user: { name: 'Student' } } },
+    h(Routes, null, h(Route, { path: '/', element: h(Companies) }),
+      h(Route, { path: '/interview-setup', element: h(Setup) }))))
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent.includes('Configure')).click())
+  assert.match(host.textContent, /Company practice is a simulation/)
+  assert.match(host.textContent, /Engineer at Fixture/)
+  assert.match(host.textContent, /30 credits/)
+  assert.equal(interviewAPI.start.mock.callCount(), 0)
+})
+
+test('interview studio enforces JD input and sends a versioned configuration without client pricing', async t => {
+  sessionAPI.getRoles = async () => ({ data: { roles: ['Developer'] } })
+  walletAPI.get = async () => ({ data: { wallet: { enabled: true, available: 0,
+    quotes: { jd: { amount: 0, version: 'off' }, technical: { amount: 25, version: 'price' } } } } })
+  interviewAPI.start = t.mock.fn(async () => ({ data: { success: true, session: { id: 'new' } } }))
+  const host = await mount(t, h(Auth.Provider, { value: { user: { name: 'Student' } } },
+    h(Routes, null, h(Route, { path: '/', element: h(Setup) }),
+      h(Route, { path: '/live-interview/new', element: 'Session ready' }))))
+  const button = label => [...host.querySelectorAll('button')].find(b => b.textContent.includes(label))
+  for (const label of ['Developer', 'Fresher', 'Job description']) await act(async () => button(label).click())
+  assert.ok(button('Start Live Interview').disabled)
+  const jd = host.querySelector('textarea')
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(jd, 'Build web services')
+    jd.dispatchEvent(new window.Event('input', { bubbles: true }))
+  })
+  await act(async () => button('Start Live Interview').click())
+  const config = interviewAPI.start.mock.calls[0].arguments[0]
+  assert.equal(config.mode, 'jd')
+  assert.equal(config.quoteVersion, 'off')
+  assert.equal(config.durationMinutes, 20)
+  assert.equal(config.channel, 'text')
+  assert.equal(config.jobDescription, 'Build web services')
+  assert.ok(config.requestKey)
+  assert.equal(config.amount, undefined)
+  assert.match(host.textContent, /Session ready/)
+})
+
+test('interview studio reloads a paused session and resumes the same turn by version', async t => {
+  const session = { kind: 'voice', state: 'paused', count: 5, version: 4, mode: 'hr', contractVersion: 1,
+    turns: [{ seq: 1, question: 'First?' }], channel: 'text', durationMinutes: 10,
+    serverNow: new Date(0), deadlineAt: new Date(60000), remainingMs: 50000, pauseUntil: new Date(300000) }
+  sessionAPI.getSession = async () => ({ data: { session } })
+  interviewAPI.control = t.mock.fn(async () => ({ data: { session: { ...session, state: 'active', version: 5 } } }))
+  const host = await mount(t, h(Routes, null, h(Route, { path: '/:id', element: h(Live) })), '/item')
+  assert.match(host.textContent, /Paused/)
+  assert.ok(host.querySelector('textarea').disabled)
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Resume interview').click())
+  assert.deepEqual(interviewAPI.control.mock.calls[0].arguments, ['item', 'resume', 4])
+  assert.equal(host.querySelector('textarea').disabled, false)
+  assert.match(host.textContent, /First\?/)
+})
 
 test('resumed interview retries only the saved answer and finishes by version', async t => {
   const session = { kind: 'voice', state: 'evaluating', count: 5, version: 3,

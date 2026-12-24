@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 const SILENCE_MS = 1800
 const NO_RESPONSE_MS = 60000
 
-export default function InterviewAnswer({ turn, disabled, onSend }) {
+export default function InterviewAnswer({ turn, disabled, onSend, channel }) {
   const [draft, setDraft] = useState('')
   const [interim, setInterim] = useState('')
   const [listening, setListening] = useState(false)
@@ -11,8 +11,8 @@ export default function InterviewAnswer({ turn, disabled, onSend }) {
   const recognition = useRef(null)
   const timer = useRef(null)
   const request = useRef(null)
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
-  const canSpeak = Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance)
+  const Recognition = channel !== 'text' && (window.SpeechRecognition || window.webkitSpeechRecognition)
+  const canSpeak = channel !== 'text' && Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance)
 
   const cancel = useCallback(() => {
     clearTimeout(timer.current)

@@ -150,7 +150,7 @@ const History = () => {
                       <span className="text-xs opacity-70">{s.completedAt ? '/10' : 'Open'}</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 text-sm capitalize">{s.role}{s.partial ? ' · Partial' : s.legacy ? ' · Legacy' : ''}</p>
+                      <p className="font-semibold text-gray-900 text-sm capitalize">{s.role}{s.mode && ' / ' + s.mode + ' / ' + s.state}{s.partial ? ' · Partial' : s.legacy ? ' · Legacy' : ''}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className={`badge capitalize ${dc[s.difficulty] || 'bg-gray-100 text-gray-600'}`}>{s.difficulty}</span>
                         <span className={`badge capitalize ${tc[getSessionType(s)]}`}>{getSessionType(s)}</span>
