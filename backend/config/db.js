@@ -1,9 +1,12 @@
 const mongoose = require('mongoose');
 
-const connectDB = async () => {
+const connectDB = async (development = false) => {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
-    console.log('MongoDB connected');
+    const local = require('./local');
+    if (development && !local.manualFeatures()) throw Error('Development configuration rejected');
+    await mongoose.connect(process.env.MONGO_URI, development ? { dbName: local.database } : {});
+    if (development) await local.provision(mongoose.connection.db);
+    console.log(development ? 'Atlas connected to mockmate_dev' : 'MongoDB connected');
   } catch (error) {
     const code = error.cause?.code || error.code || error.name;
     console.error('MongoDB connection failed', /^[A-Za-z0-9_]+$/.test(code) ? code : 'connection error');

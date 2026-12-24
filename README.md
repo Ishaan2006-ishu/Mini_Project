@@ -64,7 +64,7 @@ npm install
 
 ### Environment Configuration
 
-Follow [the local setup guide](docs/DEVELOPMENT.md#local-development). The backend reads the existing Atlas configuration in backend/.env. Manual activity persists in that database. See [owner review](docs/PRODUCT_COMPLETION.md).
+Follow [the local setup guide](docs/DEVELOPMENT.md#local-development). The backend reads the existing Atlas configuration in backend/.env. Development activity persists only in mockmate_dev. Register student@example.test for a one-time 100-credit demo award. See [owner review](docs/PRODUCT_COMPLETION.md).
 
 ### Running Locally
 
@@ -86,7 +86,7 @@ Use the local URL printed by Vite to open the application.
 
 - AI responses depend on the configured OpenRouter model and API availability.
 - Password recovery, Google sign-in and test payments require service configuration. See [development instructions](docs/DEVELOPMENT.md).
-- Configure the frontend API base URL to point to the running backend.
+- Vite routes development requests to the local API on port 5800.
 
 ## Project Purpose
 

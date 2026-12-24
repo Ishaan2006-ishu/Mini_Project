@@ -72,7 +72,17 @@ const reserve = (id, version) => credits.atomic(s =>
 const change = (id, state) => credits.atomic(s => credits.transition(user, id, state, s));
 
 module.exports = generate => {
-  test('Atlas demo tools require an explicit development launch and approval', t => {
+  test('development rejects ambiguous database targets before provisioning', async () => {
+    const { developmentUri, provision } = require('../config/local');
+    for (const uri of ['mongodb://localhost/db', 'mongodb+srv://fixture.mongodb.net.invalid/db',
+      'mongodb+srv://fixture.mongodb.net/db?dbName=other', 'invalid']) {
+      assert.throws(() => developmentUri(uri));
+    }
+    const uri = developmentUri('mongodb+srv://fixture.mongodb.net/other?retryWrites=true');
+    assert.equal(uri, 'mongodb+srv://fixture.mongodb.net/mockmate_dev?retryWrites=true');
+    await assert.rejects(provision({ databaseName: 'other' }), /Refusing/);
+  });
+  test('Atlas demo tools require the development launcher and the designated database', t => {
     const before = process.env;
     const args = process.argv;
     t.after(() => { process.env = before; process.argv = args; });
@@ -80,7 +90,8 @@ module.exports = generate => {
     process.env = { NODE_ENV: 'development', MONGO_URI: 'mongodb+srv://fixture.mongodb.net/db' };
     process.argv = ['node', 'server.js', '--development'];
     assert.equal(manualFeatures(), false);
-    process.env.DEV_ATLAS_MANUAL = 'true';
+    process.env.MONGO_URI = require('../config/local').developmentUri(process.env.MONGO_URI);
+    assert.equal(new URL(process.env.MONGO_URI).pathname, '/mockmate_dev');
     assert.equal(manualFeatures(), true);
     process.env.NODE_ENV = 'production';
     assert.equal(manualFeatures(), false);
@@ -88,9 +99,13 @@ module.exports = generate => {
     process.argv = ['node', 'server.js'];
     assert.equal(manualFeatures(), false);
   });
-  test('designated demo student receives 100 once, only on the local replica without Atlas approval', async t => {
+  test('designated demo student receives 100 once, only on the development database', async t => {
     const db = fixture(t);
     const before = { ...process.env };
+    const args = process.argv;
+    process.argv = ['node', 'server.js', '--development'];
+    t.after(() => { process.argv = args; });
+    process.env.NODE_ENV = 'development';
     t.after(() => {
       for (const key of ['DEV_DEMO_EMAILS', 'MONGO_URI', 'NODE_ENV']) {
         if (before[key] === undefined) delete process.env[key];
@@ -103,13 +118,13 @@ module.exports = generate => {
     const demo = { ...student, email: 'student@example.test', googleSub: undefined };
     process.env.MONGO_URI = 'mongodb://other.invalid/db';
     await starter(demo);
-    process.env.MONGO_URI = require('../config/local').uri;
+    process.env.MONGO_URI = 'mongodb+srv://fixture.mongodb.net/mockmate_dev';
     await starter({ ...demo, email: 'other@example.test' });
     await starter({ ...demo, role: 'admin' });
     process.env.NODE_ENV = 'production';
     await starter(demo);
     assert.equal(db.Wallet.length, 0);
-    process.env.NODE_ENV = 'test';
+    process.env.NODE_ENV = 'development';
     await Promise.all([starter(demo), starter(demo)]);
     assert.equal(db.Wallet[0].available, 100);
     assert.equal(db.LedgerEntry.length, 1);

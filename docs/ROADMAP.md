@@ -4,7 +4,7 @@
 
 M5, M6 and M7 are paused by owner decision. The milestone lists below retain their historical scope. Work on feature/product-completion starts from M4 and preserves reviewed functionality.
 
-1. PC-01 establishes configured Atlas startup for manual development, sign-in, demo eligibility, credit history, quotes and test payments.
+1. PC-01 establishes Atlas startup pinned to mockmate_dev for manual development, sign-in, demo eligibility, credit history, quotes and test payments.
 2. PC-02 connects scanned documents, private versions, corrections, provider feedback and job comparison to interview setup.
 3. PC-03 delivers automatic voice turns, accessible fallback, evidence-based follow-ups, recovery and validated reports.
 4. PC-04 connects dashboard, navigation, company goals, targeted practice, answer review and compatible analytics.

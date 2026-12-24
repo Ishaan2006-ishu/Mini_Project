@@ -1,16 +1,34 @@
-const port = 27185;
-const replica = 'mockmateDev';
-const address = '127.0.0.1:' + port;
-const uri = 'mongodb://' + address + '/mockmate_development?replicaSet=' + replica + '&directConnection=true';
+const database = 'mockmate_dev';
 
-// Allow development-only tools against Atlas only with an explicit owner opt-in.
-function manualFeatures() {
-  if (process.env.MONGO_URI === uri) return true;
-  if (process.env.NODE_ENV !== 'development' || process.env.DEV_ATLAS_MANUAL !== 'true' ||
-      !process.argv.includes('--development')) return false;
-  try {
-    const target = new URL(process.env.MONGO_URI);
-    return target.protocol === 'mongodb+srv:' && target.hostname.toLowerCase().endsWith('.mongodb.net');
-  } catch { return false; }
+function developmentUri(value) {
+  let target;
+  try { target = new URL(value); } catch { throw Error('Invalid development Atlas URI.'); }
+  if (target.protocol !== 'mongodb+srv:' || !target.hostname.toLowerCase().endsWith('.mongodb.net') ||
+      target.hash || [...target.searchParams.keys()].some(k => k.toLowerCase() === 'dbname')) {
+    throw Error('Use an Atlas SRV connection string without a dbName option.');
+  }
+  target.pathname = '/' + database;
+  return target.href;
 }
-module.exports = { uri, manualFeatures };
+
+function manualFeatures() {
+  if (process.env.NODE_ENV !== 'development' || !process.argv.includes('--development')) return false;
+  try { return developmentUri(process.env.MONGO_URI) === process.env.MONGO_URI; }
+  catch { return false; }
+}
+
+async function provision(db) {
+  if (db.databaseName !== database || !manualFeatures()) throw Error('Refusing non-development database.');
+  const users = db.collection('users');
+  await users.createIndex({ email: 1 }, { unique: true });
+  await users.createIndex({ googleSub: 1 }, { unique: true, sparse: true });
+  await db.collection('transactions').createIndex({ razorpayOrderId: 1 }, { unique: true });
+  const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map(c => c.name));
+  for (const name of ['wallets', 'ledgerentries', 'creditreservations', 'entitlements', 'paymentclaims',
+    'webhookevents', 'sessions', 'resumeassets']) {
+    if (existing.has(name)) continue;
+    try { await db.createCollection(name); }
+    catch (error) { if (error.code !== 48) throw error; }
+  }
+}
+module.exports = { database, developmentUri, manualFeatures, provision };
