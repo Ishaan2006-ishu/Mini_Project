@@ -1,5 +1,7 @@
 if (require.main === module) {
-  require('dotenv').config();
+  const local = process.argv.includes('--isolated');
+  if (local) require('./scripts/development').configure();
+  else require('dotenv').config();
   const connectDB = require('./config/db');
   const { APP_CONSTANTS } = require('./utils/constants');
   const app = require('./app');
@@ -11,7 +13,7 @@ if (require.main === module) {
     }
   });
   const PORT = process.env.PORT || 5800;
-  app.listen(PORT, () =>
+  app.listen(PORT, local ? '127.0.0.1' : undefined, () =>
     console.log(`🚀 Server running on port ${PORT} (${APP_CONSTANTS.NODE_ENV})`)
   );
 }

@@ -72,6 +72,33 @@ const reserve = (id, version) => credits.atomic(s =>
 const change = (id, state) => credits.atomic(s => credits.transition(user, id, state, s));
 
 module.exports = generate => {
+  test('designated demo student receives 100 once, only on the local replica', async t => {
+    const db = fixture(t);
+    const before = { ...process.env };
+    t.after(() => {
+      for (const key of ['DEV_DEMO_EMAILS', 'MONGO_URI', 'NODE_ENV']) {
+        if (before[key] === undefined) delete process.env[key];
+        else process.env[key] = before[key];
+      }
+    });
+    process.env.DEV_STARTER_POLICY = 'demo';
+    process.env.DEV_DEMO_EMAILS = 'student@example.test';
+    process.env.DEV_CREDIT_PRICES = '{"starter":500}';
+    const demo = { ...student, email: 'student@example.test', googleSub: undefined };
+    process.env.MONGO_URI = 'mongodb://other.invalid/db';
+    await starter(demo);
+    process.env.MONGO_URI = require('../config/local').uri;
+    await starter({ ...demo, email: 'other@example.test' });
+    await starter({ ...demo, role: 'admin' });
+    process.env.NODE_ENV = 'production';
+    await starter(demo);
+    assert.equal(db.Wallet.length, 0);
+    process.env.NODE_ENV = 'test';
+    await Promise.all([starter(demo), starter(demo)]);
+    assert.equal(db.Wallet[0].available, 100);
+    assert.equal(db.LedgerEntry.length, 1);
+  });
+
   test('starter credit is opt-in, verified student only and once across price changes', async t => {
     const db = fixture(t);
     await starter({ ...student, googleSub: undefined });

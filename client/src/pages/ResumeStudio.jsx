@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import useQuote from '../components/useQuote'
 import { resumeAPI } from '../services/api'
@@ -40,6 +41,7 @@ export default function ResumeStudio() {
   const [busy, setBusy] = useState('Loading versions…')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [progress, setProgress] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const quote = useQuote('resume')
   const dirty = current && Object.keys(labels).some(key => fields[key] !== current.fields[key])
@@ -73,7 +75,7 @@ export default function ResumeStudio() {
     setError('')
     try { await action() }
     catch (err) { setError(message(err)) }
-    finally { setBusy('') }
+    finally { setProgress(null); setBusy('') }
   }
   function show(resume) {
     if (resume.id !== current?.id) setJD('')
@@ -92,8 +94,13 @@ export default function ResumeStudio() {
     if (!/\.(pdf|docx)$/i.test(file.name) || !file.size || file.size > 10 * 1024 * 1024) {
       return setError('Choose a non-empty PDF or DOCX up to 10 MB.')
     }
-    run('Scanning and extracting text…', async () => {
-      const { data: { resume } } = await resumeAPI.upload(file, retain)
+    run('Uploading your document…', async () => {
+      setProgress(0)
+      const { data: { resume } } = await resumeAPI.upload(file, retain, ({ loaded }) => {
+        const percent = Math.min(100, Math.floor(100 * loaded / file.size))
+        setProgress(percent)
+        if (percent === 100) setBusy('Scanning for malware and extracting sections…')
+      })
       show(resume)
       setRetain(false)
       setLibrary({ ...library, versions: [{ _id: resume.id, name: resume.name, createdAt: resume.createdAt }, ...library.versions] })
@@ -150,7 +157,8 @@ export default function ResumeStudio() {
           <p className="text-sm text-gray-600 mt-1">Check your experience against a role and choose a version for future interviews.</p></div>
         <button className={secondary} disabled={!!busy || !!dirty} onClick={reload}>Refresh versions</button>
       </div>
-      {busy && <p role="status" className="p-3 bg-indigo-50 mb-4 rounded-xl">{busy}</p>}
+      {busy && <p role="status" className="p-3 bg-indigo-50 mb-4 rounded-xl">{busy}
+        {progress !== null && <progress className="block w-full mt-2 accent-indigo-600" aria-label="Upload progress" max="100" value={progress} />}</p>}
       {error && <p role="alert" className="p-3 bg-red-50 text-red-800 mb-4 rounded-xl">{error}</p>}
       {library && <fieldset disabled={!!busy} className="grid min-w-0 gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
         <aside className={card}>
@@ -166,7 +174,7 @@ export default function ResumeStudio() {
             </button>)}
           </div>
           {library.uploads ? <>
-            <label className="block text-sm font-semibold">Upload new version
+            <label className="block rounded-xl border border-dashed border-indigo-300 bg-indigo-50 p-3 text-sm font-semibold">Upload new version
               <input type="file" disabled={!!dirty} accept=".pdf,.docx" onChange={upload}
                 className="block mt-2 w-full text-xs file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:p-2" />
             </label>
@@ -199,6 +207,7 @@ export default function ResumeStudio() {
                   onClick={() => edit({ selected: !selected })}>{selected ? 'Clear selection' : 'Select for interviews'}</button>
               </div>
               {selected && <p className="text-sm text-indigo-700 mt-3">Future interview context uses the saved skills, projects, education and experience. No interview has started.</p>}
+              {selected && !dirty && current.quality.readable && <Link className="inline-block mt-3 font-semibold text-indigo-700 underline" to="/interview-setup" state={{ mode: 'resume' }}>Practice with this resume →</Link>}
             </section>
 
             <section className={card}>

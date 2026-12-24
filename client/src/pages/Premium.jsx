@@ -191,9 +191,9 @@ const Premium = () => {
         {/* Header */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-            ⭐ MockMate Premium
+            Razorpay sandbox
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Credits and plans</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">Wallet and credit packs</h1>
           <p className="text-sm text-gray-500 max-w-md mx-auto">
             Test checkout only. No real payments or automatic renewals.
           </p>
@@ -211,7 +211,7 @@ const Premium = () => {
           {loading ? (
             <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">Loading plans...</div>
           ) : plans.length === 0 ? (
-            <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">No test offers configured.</div>
+            <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">No sandbox offers are available. Check DEV_BILLING_OFFERS in the local development settings.</div>
           ) : plans.map(plan => (
             <div
               key={plan.planId}
@@ -232,7 +232,7 @@ const Premium = () => {
               <div className="mb-5">
                 <h2 className="text-base font-bold text-gray-900 mb-1">{plan.name}</h2>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-2xl font-bold text-gray-900">{plan.price}</span>
+                  <span className="text-2xl font-bold text-gray-900">{plan.price} <small className="text-xs font-medium">test price</small></span>
                   <span className="text-sm text-gray-400">{plan.period}</span>
                 </div>
               </div>

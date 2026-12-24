@@ -9,7 +9,7 @@ const one = (model, filter, session) => model.findOne(filter, null, { session })
 const add = (model, row, session) => model.create([row], { session });
 const key = (user, type, ref) => [user, type, ref].join(':');
 
-async function post(user, type, referenceId, available, reserved, session, actor = 'system') {
+async function post(user, type, referenceId, available, reserved, session, actor = 'system', activity) {
   if (!session || ![available, reserved].every(Number.isSafeInteger)) throw Error('Invalid posting');
   const _id = key(user, type, referenceId);
   const prior = await one(LedgerEntry, { _id }, session);
@@ -30,21 +30,26 @@ async function post(user, type, referenceId, available, reserved, session, actor
   const wallet = await Wallet.findOneAndUpdate(filter,
     { $inc: { available, reserved } }, { session, returnDocument: 'after' }).lean();
   if (!wallet) throw new CreditError('Insufficient credits or invalid balance.', 402);
-  const entry = { _id, user, type, referenceId, actor, availableDelta: available, reservedDelta: reserved,
+  const entry = { _id, user, type, referenceId, actor, activity, availableDelta: available, reservedDelta: reserved,
     available: wallet.available, reserved: wallet.reserved };
   await add(LedgerEntry, entry, session);
   return entry;
 }
 
 function eligible(user) {
-  return pricing.enabled() && process.env.DEV_STARTER_POLICY === 'google' &&
-    Boolean(user.googleSub) && user.role === 'student';
+  if (!pricing.enabled() || user.role !== 'student') return false;
+  if (process.env.DEV_STARTER_POLICY === 'demo') {
+    return process.env.MONGO_URI === require('../config/local').uri &&
+      Boolean(user.email) && (process.env.DEV_DEMO_EMAILS || '').split(',')
+        .some(email => email.trim().toLowerCase() === user.email.toLowerCase());
+  }
+  return process.env.DEV_STARTER_POLICY === 'google' && Boolean(user.googleSub);
 }
 async function starter(user, session) {
   if (!eligible(user)) return;
   const ref = 'welcome';
   if (!await one(LedgerEntry, { _id: key(user.id, 'starter', ref) }, session)) {
-    await post(user.id, 'starter', ref, pricing.prices().starter, 0, session);
+    await post(user.id, 'starter', ref, process.env.DEV_STARTER_POLICY === 'demo' ? 100 : pricing.prices().starter, 0, session);
   }
 }
 
@@ -76,7 +81,7 @@ async function reserve(user, id, activity, fingerprint, version, expiresAt, sess
       { $inc: { used: 1 } }, { session });
     if (result.modifiedCount !== 1) throw new CreditError('Plan allowance changed. Refresh your quote.');
   }
-  await post(user, 'reserve', id, -current.amount, current.amount, session);
+  await post(user, 'reserve', id, -current.amount, current.amount, session, 'system', activity);
   await add(CreditReservation, { _id: id, user, activity, fingerprint, expiresAt,
     pricingVersion: version, amount: current.amount, entitlement: current.entitlement, state: 'reserved' }, session);
   return true;
@@ -99,7 +104,7 @@ async function transition(user, id, state, session, actor) {
     if (restored.modifiedCount !== 1) throw new CreditError('Allowance unavailable.');
   }
   await post(user, state, id, state === 'settled' ? 0 : row.amount,
-    state === 'refunded' ? 0 : -row.amount, session, actor);
+    state === 'refunded' ? 0 : -row.amount, session, actor, row.activity);
 }
 
 // The session write and the final accounting entry must commit together.
@@ -152,4 +157,4 @@ async function refund(admin, user, id, reason) {
   return atomic(session => transition(user, id, 'refunded', session, admin.id + ': ' + reason.trim()));
 }
 
-module.exports = { refund, CreditError, atomic, starter, quote, reserve, transition, finalize, grant, reverse, summary };
+module.exports = { eligible, refund, CreditError, atomic, starter, quote, reserve, transition, finalize, grant, reverse, summary };

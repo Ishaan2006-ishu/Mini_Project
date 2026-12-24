@@ -49,7 +49,7 @@ export const resumeAPI = {
   list: () => api.get('/resumes'),
   get: id => api.get('/resumes/' + id),
   download: id => api.get('/resumes/' + id + '?download=1', { responseType: 'blob' }),
-  upload: (file, retain) => api.post('/resumes', file, { timeout: 60000, headers: {
+  upload: (file, retain, onUploadProgress) => api.post('/resumes', file, { timeout: 60000, onUploadProgress, headers: {
     'Content-Type': file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' :
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'X-Resume-Name': encodeURIComponent(file.name), 'X-Retain-Original': String(retain),

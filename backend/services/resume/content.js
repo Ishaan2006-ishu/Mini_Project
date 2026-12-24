@@ -2,9 +2,9 @@ const { check } = require('./files');
 const limits = { text: 30000, skills: 2000, projects: 5000, education: 5000, experience: 5000 };
 const headings = {
   skills: /^(technical |core |key )?skills|^technologies/i,
-  projects: /^(academic |personal |selected )?projects?/i,
+  projects: /^(academic |personal |selected |key |technical )?projects?/i,
   education: /^(education|academic background|qualifications)/i,
-  experience: /^(professional |work |relevant )?experience|^employment history|^internships?/i,
+  experience: /^(professional |work |relevant |industry |professional work |internship )?experience|^employment history|^internships?/i,
 };
 
 function extract(text) {
@@ -15,13 +15,13 @@ function extract(text) {
       section = null;
       continue;
     }
-    const [heading, ...rest] = line.split(':');
+    const [heading] = line.split(/:|\s+[–—-]\s+/);
     const key = Object.keys(headings).find(field => {
       const match = heading.trim().match(headings[field]);
       return match && match[0].length === heading.trim().length;
     });
     if (key) section = key;
-    const value = key ? rest.join(':').trim() : line;
+    const value = key ? line.slice(heading.length).replace(/^\s*[:–—-]\s*/, '') : line;
     if (section && value && result[section].length < limits[section]) {
       result[section] = (result[section] + '\n' + value).trim().slice(0, limits[section]);
     }

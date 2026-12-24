@@ -1,6 +1,6 @@
 const crypto = require('node:crypto');
 const net = require('node:net');
-const { fork } = require('node:child_process');
+const { fork, spawn } = require('node:child_process');
 const path = require('node:path');
 
 const limit = 10 * 1024 * 1024;
@@ -14,7 +14,7 @@ function check(ok, status, message) {
 
 function configured() {
   return process.env.RESUME_UPLOADS === 'true' && /^[a-f0-9]{64}$/i.test(process.env.RESUME_STORAGE_KEY || '') &&
-    process.env.RESUME_SCANNER === 'clamd';
+    (process.env.RESUME_SCANNER === 'clamd' || windowsScanner());
 }
 
 // Keep authenticated ciphertext in the same private document as the version.
@@ -39,8 +39,35 @@ const storage = {
   },
 };
 
+function windowsScanner() {
+  return process.platform === 'win32' && process.env.NODE_ENV === 'development' &&
+    process.env.MONGO_URI === require('../../config/local').uri && process.env.RESUME_SCANNER === 'amsi';
+}
+
+function scanWindows(bytes, format) {
+  return new Promise((resolve, reject) => {
+    const exe = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const child = spawn(exe, ['-NoProfile', '-NonInteractive', '-Command',
+      'Add-Type -Path .\\ResumeScan.dll -ErrorAction Stop; exit [ResumeScan]::Read($env:FORMAT, [int]$env:SIZE)'], {
+      cwd: path.resolve(__dirname, '../../.local'),
+      windowsHide: true, timeout: 20000, stdio: ['pipe', 'pipe', 'ignore'],
+      env: { FORMAT: format, SIZE: String(bytes.length), SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP },
+    });
+    let reply = '';
+    child.once('error', reject);
+    child.stdin.once('error', reject);
+    child.stdout.on('data', data => { reply += data; });
+    child.once('close', code => {
+      if (code !== 0 || !['CLEAN', 'REJECT'].includes(reply.trim())) return reject(Error('scan'));
+      resolve(reply.trim() === 'CLEAN');
+    });
+    child.stdin.end(bytes);
+  });
+}
+
 // Local ClamAV INSTREAM. Only the exact clean verdict permits parsing.
-function scan(bytes) {
+function scan(bytes, format) {
+  if (windowsScanner()) return scanWindows(bytes, format);
   return new Promise((resolve, reject) => {
     const socket = net.createConnection({ host: '127.0.0.1', port: 3310 });
     const timer = setTimeout(() => socket.destroy(Error('timeout')), 15000);
@@ -104,7 +131,7 @@ async function ingest(bytes, name, type) {
   const signature = format === 'pdf' ? '%PDF-' : 'PK\x03\x04';
   check(type === types[format] && bytes.subarray(0, signature.length).toString('latin1') === signature,
     415, 'Document contents must match the file type.');
-  const clean = await pipeline.scan(bytes).catch(() => null);
+  const clean = await pipeline.scan(bytes, format).catch(() => null);
   check(clean !== false, 422, 'The security scan rejected this document.');
   check(clean === true, 503, 'Security scan unavailable. No file was saved.');
   const text = await pipeline.parse(bytes, format);

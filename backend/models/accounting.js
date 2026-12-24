@@ -12,7 +12,7 @@ function model(name, fields) {
 
 const Wallet = model('Wallet', { available: units, reserved: units });
 const ledger = new mongoose.Schema({
-  _id: id, user, createdAt, referenceId: id, actor: id, type: id,
+  _id: id, user, createdAt, referenceId: id, actor: id, type: id, activity: String,
   availableDelta: Number, reservedDelta: Number, available: units, reserved: units,
 }, options);
 ledger.pre(['updateOne', 'updateMany', 'replaceOne', 'findOneAndReplace', 'findOneAndUpdate',

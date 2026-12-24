@@ -18,7 +18,7 @@ router.get('/wallet/ledger', protect, payments.endpoint(async req => {
     }
     filter.$or = [{ createdAt: { $lt: date } }, { createdAt: date, _id: { $lt: key } }];
   }
-  const entries = await LedgerEntry.find(filter).select('type createdAt availableDelta reservedDelta available reserved')
+  const entries = await LedgerEntry.find(filter).select('type activity createdAt availableDelta reservedDelta available reserved')
     .sort({ createdAt: -1, _id: -1 }).limit(51).lean();
   return { entries: entries.slice(0, 50), more: entries.length > 50 };
 }));
