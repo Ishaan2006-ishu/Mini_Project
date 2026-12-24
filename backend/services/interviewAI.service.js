@@ -48,6 +48,7 @@ exports.generateInterviewQuestion = async (context, signal) => {
 };
 
 exports.evaluateInterviewAnswer = (context, signal) => ask(context,
+  context.previousQuestions ? 'The last question was skipped. Return {"nextQuestion":"a new question distinct from previousQuestions"}. Never evaluate a skip.' :
   'Give specific brief feedback on the last answer. Return {"quickFeedback":"...","nextQuestion":' +
   (context.isLast ? 'null}.' : '"one relevant new or follow-up question"}.'), 500, signal);
 

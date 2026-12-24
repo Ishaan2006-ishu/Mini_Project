@@ -485,3 +485,45 @@ test('resumed interview retries only the saved answer and finishes by version', 
   assert.deepEqual(interviewAPI.finish.mock.calls[0].arguments, ['item', { version: 5 }])
   assert.equal(host.textContent, 'Report')
 })
+
+test('speech ends in editable review, only manual submission sends the transcript', async t => {
+  let rec
+  const sent = t.mock.fn()
+  function Voice() {
+    window.SpeechRecognition = class {
+      start() { rec = this }
+      stop() { this.onend() }
+      abort() {}
+    }
+    return h(Answer, { turn, onSend: sent })
+  }
+  const host = await mount(t, h(Voice))
+  const click = text => act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === text).click())
+  await click('Use microphone')
+  await act(async () => rec.onresult({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'Example' } }] }))
+  await click('Done speaking')
+  assert.equal(sent.mock.callCount(), 0)
+  assert.equal(host.querySelector('textarea').value, 'Example')
+  assert.equal(host.querySelector('textarea').disabled, false)
+  await click('Send answer')
+  assert.equal(sent.mock.calls[0].arguments[0].answerMode, 'voice')
+})
+
+test('microphone denial leaves text enabled and retry releases its track', async t => {
+  const stop = t.mock.fn()
+  let denied = true
+  function Voice() {
+    window.navigator.mediaDevices = { getUserMedia: async () => {
+      if (denied) throw { name: 'NotAllowedError' }
+      return { getTracks: () => [{ stop }] }
+    } }
+    return h(Answer, { turn })
+  }
+  const host = await mount(t, h(Voice))
+  await act(async () => host.querySelector('button').click())
+  assert.match(host.textContent, /Permission denied/)
+  assert.equal(host.querySelector('textarea').disabled, false)
+  denied = false
+  await act(async () => host.querySelector('button').click())
+  assert.equal(stop.mock.callCount(), 1)
+})

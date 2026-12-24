@@ -18,6 +18,7 @@ const TurnSchema = new mongoose.Schema({
   seq: { type: Number, required: true, min: 1, max: 10 },
   question: { type: String, required: true, maxlength: 2000 },
   answer: { type: String, maxlength: 4000 },
+  skipped: Boolean,
   answerMode: { type: String, enum: ['voice', 'text'] },
   requestKey: String,
   answeredAt: Date,

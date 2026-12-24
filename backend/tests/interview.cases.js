@@ -90,6 +90,21 @@ module.exports = app => {
 
   const studio = { ...config, mode: 'technical', durationMinutes: 10, difficulty: 'hard', tone: 'supportive', topic: 'APIs' };
 
+  test('skips persist once, consume turns and never become answer evidence', async t => {
+    const { start, send, finish, turn, get, report } = fixture(t);
+    await start(studio);
+    const skip = { seq: 1, requestKey: 'skip-001', skip: true };
+    assert.equal((await send({ ...skip, answer: 'fake' })).status, 400);
+    assert.equal((await send(skip)).data.session.turns[1].seq, 2);
+    await send(skip);
+    assert.equal(turn.mock.callCount(), 1);
+    assert.equal((await get()).data.session.turns[0].skipped, true);
+    turn.mock.mockImplementationOnce(async () => ({ quickFeedback: 'OK', nextQuestion: 'Third?' }));
+    await send(answer(2));
+    assert.equal((await finish()).data.session.report.partial, true);
+    assert.deepEqual(report.mock.calls[0].arguments[0].turns.map(t => t.seq), [2]);
+  });
+
   test('studio validates mode-specific inputs before creating sessions or calling AI', async t => {
     const { start, db, first } = fixture(t);
     for (const invalid of [{ mode: 'coding' }, { mode: 'full' }, { mode: 'resume' }, { mode: 'company' },

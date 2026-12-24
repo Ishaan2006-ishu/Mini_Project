@@ -24,7 +24,7 @@ const transitions = {
   active: ['evaluating', 'paused', 'finalizing', 'completed', 'cancelled', 'expired'],
   paused: ['active', 'cancelled', 'expired'],
   evaluating: ['active', 'ready', 'failed', 'expired', 'cancelled'],
-  ready: ['finalizing', 'expired', 'cancelled'],
+  ready: ['completed', 'finalizing', 'expired', 'cancelled'],
   finalizing: ['completed', 'failed', 'expired'],
 };
 const deadline = row => row.interview?.endsAt || row.deadlineAt;
@@ -49,8 +49,8 @@ function view(row) {
     busyUntil: leaseUntil || undefined,
     startKey: state === 'generating' ? interview.startKey : undefined,
     pendingKey: state === 'evaluating' ? last.requestKey : undefined,
-    turns: turns.map(({ seq, question, answer, answerMode, quickFeedback }) =>
-      ({ seq, question, answer, answerMode, quickFeedback })),
+    turns: turns.map(({ seq, question, answer, answerMode, skipped, quickFeedback }) =>
+      ({ seq, question, answer, answerMode, skipped, quickFeedback })),
     report: completedAt ? report : undefined,
     overallScore: completedAt ? row.overallScore : undefined,
   };
@@ -156,8 +156,12 @@ async function evaluate(row, signal) {
     return { report: validateReport(result, context.turns, row.count) };
   }
   const isLast = turns.length === row.count || expired(row);
+  if (turns.at(-1).skipped) {
+    if (isLast) return { state: 'ready', turns };
+    context.previousQuestions = turns.map(turn => turn.question);
+  }
   const result = await ai.evaluateInterviewAnswer({ ...context, isLast }, signal);
-  const quickFeedback = text(result.quickFeedback);
+  const quickFeedback = turns.at(-1).skipped ? undefined : text(result.quickFeedback);
   const updated = [...turns.slice(0, -1), { ...turns.at(-1), quickFeedback }];
   if (isLast || expired(row)) return { state: 'ready', turns: updated };
   const question = questionText(result.nextQuestion, row);
@@ -268,13 +272,16 @@ async function start(user, body, account) {
 async function respond(user, id, body) {
   const row = await inspect(await load(user, id));
   const { seq, answer, answerMode, requestKey } = body || {};
+  const skip = body?.skip === true;
+  check(!skip || (row.interviewContext && answer === undefined && answerMode === undefined),
+    400, 'Skip must be separate from an answer.');
   check(Number.isInteger(seq) && seq > 0 && seq <= row.count && keyValid(requestKey) &&
-    typeof answer === 'string' && answer.trim() && answer.length <= 4000 &&
-    ['voice', 'text'].includes(answerMode), 400, 'Invalid answer, mode, sequence or request key.');
+    (skip || typeof answer === 'string' && answer.trim() && answer.length <= 4000 &&
+    ['voice', 'text'].includes(answerMode)), 400, 'Invalid answer, mode, sequence or request key.');
   const { state, turns } = row.interview;
   const prior = turns.find(turn => turn.requestKey === requestKey);
   if (prior) {
-    check(prior.seq === seq && prior.answer === answer.trim() && prior.answerMode === answerMode,
+    check(prior.seq === seq && (skip ? prior.skipped : prior.answer === answer.trim() && prior.answerMode === answerMode),
       409, 'Request key already used for another answer.');
     if (prior === turns.at(-1) && state === 'evaluating') return run(row);
     return row;
@@ -283,7 +290,7 @@ async function respond(user, id, body) {
   check(!row.completedAt && state === 'active' && last && !last.answer &&
     seq === last.seq && seq === turns.length && !expired(row),
     409, 'Stale or expired turn. Reload saved progress.');
-  const confirmed = { ...last, answer: answer.trim(), answerMode, requestKey, answeredAt: new Date() };
+  const confirmed = skip ? { ...last, skipped: true, requestKey } : { ...last, answer: answer.trim(), answerMode, requestKey, answeredAt: new Date() };
   return run(row, { state: 'evaluating', turns: [...turns.slice(0, -1), confirmed] });
 }
 
@@ -296,6 +303,7 @@ async function finish(user, id, body) {
   check(!row.completedAt && body?.version === version &&
     ['active', 'ready', 'finalizing'].includes(state), 409, 'Stale or busy interview. Reload saved progress.');
   if (!answered(row).length) {
+    if (state === 'ready') return complete(row, unscored('All questions were skipped. No answer evidence.'));
     check(expired(row), 409, 'Answer at least one question before ending early.');
     return complete(row, unscored('Time expired before any answer was confirmed.'));
   }

@@ -81,6 +81,7 @@ function Round({ id }) {
   }
 
   const last = session?.turns.at(-1)
+  const savedTurns = session?.turns.filter(turn => turn.answer || turn.skipped) || []
   const confirmed = session?.turns.filter(turn => turn.answer) || []
   const state = session?.state
   const studio = Boolean(session?.contractVersion)
@@ -104,7 +105,7 @@ function Round({ id }) {
         {session && <>
           {studio && <p className="text-indigo-300 capitalize">{session.mode} / {session.difficulty} / {session.durationMinutes} minutes {session.company && ' / ' + session.company}</p>}
           <h1 className="text-2xl font-bold">{session.role} · {session.level}</h1>
-          <p>{confirmed.length} of {session.count} answers saved · {seconds ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'Time expired'}</p>
+          <p>{confirmed.length} of {session.count} answers saved {savedTurns.length > confirmed.length && " / " + (savedTurns.length - confirmed.length) + " skipped"} · {seconds ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'Time expired'}</p>
           {studio && <div className="flex items-center flex-wrap gap-4">
             {active && session.pauseBudgetMs > 0 && <button className="text-indigo-200 underline" disabled={busy}
               onClick={() => control('pause')}>Pause interview</button>}
@@ -118,18 +119,18 @@ function Round({ id }) {
               <button className="text-rose-300 underline" disabled={busy}
                 onClick={() => { if (window.confirm('Cancel this interview without a score?')) control('cancel') }}>Cancel interview</button>}
           </div>}
-          {confirmed.length > 0 && <details>
+          {savedTurns.length > 0 && <details>
             <summary className="cursor-pointer text-indigo-300">Saved transcript</summary>
-            {confirmed.map(turn => <div className="py-3 break-words" key={turn.seq}>
+            {savedTurns.map(turn => <div className="py-3 break-words" key={turn.seq}>
               <strong>{turn.seq}. {turn.question}</strong>
-              <p>{turn.answer}</p>
+              <p>{turn.skipped ? 'Skipped' : turn.answer}</p>
               <p className="text-indigo-200">{turn.quickFeedback}</p>
             </div>)}
           </details>}
           {(active || paused) && last && <section hidden={paused} className="rounded-2xl bg-gray-800 p-6 space-y-5">
             {confirmed.at(-1)?.quickFeedback && <p className="text-indigo-200">{confirmed.at(-1).quickFeedback}</p>}
             <h2 className="text-xl font-semibold break-words">{last.seq}. {last.question}</h2>
-            <InterviewAnswer key={last.seq} turn={last} channel={session.channel} disabled={paused || busy || Boolean(error)} onSend={send} />
+            <InterviewAnswer key={last.seq} turn={last} channel={session.channel} disabled={paused || busy || Boolean(error)} onSend={send} canSkip={studio} />
           </section>}
           {state === 'failed' && <p>Opening question unavailable. <Link className="underline" to="/interview-setup">Start again</Link></p>}
           {!studio && !waiting && state === 'generating' && <button disabled={busy} className="btn-primary"
