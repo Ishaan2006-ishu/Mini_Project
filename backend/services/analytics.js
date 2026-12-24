@@ -23,10 +23,12 @@ async function aggregate(rows) {
     const version = mcq ? 'accuracy' : report.rubricVersion || 'original';
     const level = interview?.level;
     const company = row.company || '';
-    const topic = interviewContext?.topic || '';
-    const key = JSON.stringify([mode, type, version, role, difficulty, level, company, topic]);
+    const topic = row.topic || interviewContext?.topic || '';
+    const assessment = row.source ? [row.source, row.untimed ? 'untimed' : row.durationMinutes + ' min',
+      row.count + ' questions'].join(' / ') : '';
+    const key = JSON.stringify([mode, type, version, role, difficulty, level, company, topic, assessment]);
     if (!groups.has(key)) groups.set(key, {
-      mode, type, version, role, difficulty, level, company, topic,
+      mode, type, version, role, difficulty, level, company, topic, assessment,
       count: 0, sum: 0, best: 0, trend: [], skills: [],
       distribution: { excellent: 0, good: 0, average: 0, poor: 0 },
     });
@@ -41,6 +43,9 @@ async function aggregate(rows) {
     group.best = Math.max(group.best, overallScore);
     group.distribution[overallScore >= 8 ? 'excellent' : overallScore >= 6 ? 'good' : overallScore >= 4 ? 'average' : 'poor']++;
     if (group.trend.length < 12) group.trend.unshift({ completedAt, score: overallScore });
+    if (mcq && topic) {
+      group.skills[0] = { label: topic, sum: group.sum, count: group.count };
+    }
     if (mcq || version !== 'studio-1' || report.mode !== mode) continue;
     for (const label of rubric(mode)) {
       const item = report.skills?.find(skill => skill.label === label);
@@ -67,7 +72,7 @@ async function aggregate(rows) {
 
 function summary(user) {
   return aggregate(Session.find({ user, completedAt: { $type: 'date' }, kind: { $in: ['voice', 'mcq'] } })
-    .select('kind type role company difficulty completedAt overallScore interviewContext.mode interviewContext.topic ' +
+    .select('kind type topic source untimed durationMinutes count role company difficulty completedAt overallScore interviewContext.mode interviewContext.topic ' +
       'interview.level interview.state interview.report.partial interview.report.mode interview.report.rubricVersion ' +
       'interview.report.overallScore interview.report.skills.label interview.report.skills.score interview.report.skills.seq')
     .sort('-completedAt -_id').lean().cursor({ batchSize: 100 }));

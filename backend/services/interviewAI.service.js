@@ -17,7 +17,7 @@ const focus = {
   technical: 'Test role fundamentals, trade-offs and practical scenarios.',
   resume: 'Ask about concrete projects, responsibilities and claims supported by the resume.',
   jd: 'Ask about the specific competencies in the job description.',
-  company: 'Simulate role-specific company scenarios. Never claim to know actual interview questions.',
+  company: 'Use the supplied practiceTemplate and its topics for role-specific simulations when available. Never assert hiring stages. Never claim to know actual interview questions.',
 };
 
 async function ask(context, task, maxTokens, signal, resume = false) {

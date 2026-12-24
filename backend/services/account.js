@@ -43,12 +43,12 @@ function parseProfile(body) {
 
 async function exportData(user) {
   const [sessions, transactions] = await Promise.all([
-    Session.find({ user: user.id }).select('role company type kind difficulty count durationMinutes createdAt completedAt deadlineAt overallScore questions.questionText questions.question questions.userAnswer questions.isCorrect questions.feedback questions.score interviewContext.mode interviewContext.topic interviewContext.tone interviewContext.channel interview.level interview.state interview.turns.skipped interview.turns.seq interview.turns.question interview.turns.answer interview.turns.answerMode interview.turns.answeredAt interview.turns.quickFeedback interview.report retries.seq retries.answer retries.createdAt').lean(),
+    Session.find({ user: user.id }).select('role company topic source untimed retryOf questions.bookmarked type kind difficulty count durationMinutes createdAt completedAt deadlineAt overallScore questions.questionText questions.question questions.userAnswer questions.isCorrect questions.feedback questions.score interviewContext.mode interviewContext.topic interviewContext.tone interviewContext.channel interview.level interview.state interview.turns.skipped interview.turns.seq interview.turns.question interview.turns.answer interview.turns.answerMode interview.turns.answeredAt interview.turns.quickFeedback interview.report retries.seq retries.answer retries.createdAt').lean(),
     Transaction.find({ user: user.id }).select('planId planName planPeriod amount currency status createdAt updatedAt').lean(),
   ]);
   const resumes = await require('../models/ResumeAsset').find({ user: user.id })
     .select('name format revision fields retained createdAt analysis.revision analysis.createdAt analysis.compared analysis.strengths analysis.weaknesses analysis.improvements analysis.compatibility analysis.rationale analysis.gaps').lean();
-  const data = { profile: profile(user), sessions, transactions, resumes };
+  const data = { profile: profile(user), companyGoals: user.companyGoals, sessions, transactions, resumes };
   if (require('./pricing').enabled()) {
     const { LedgerEntry, Entitlement } = require('../models/accounting');
     data.ledger = await LedgerEntry.find({ user: user.id })

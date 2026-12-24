@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const QuestionSchema = new mongoose.Schema({
+  bookmarked: Boolean,
   questionId: { type: String },
   question: { type: String },
   questionText: { type: String, required: true },
@@ -80,6 +81,10 @@ const SessionSchema = new mongoose.Schema({
   interviewContext: { type: Object, immutable: true },
   startFingerprint: { type: String, immutable: true },
   interview: InterviewSchema,
+  topic: { type: String, immutable: true },
+  source: { type: String, immutable: true, enum: ['curated', 'ai', 'retry'] },
+  untimed: { type: Boolean, immutable: true },
+  retryOf: { type: String, immutable: true },
   answerRevision: { type: Number, min: 0 },
   finalizedBy: { type: String, enum: ['submit', 'deadline'] },
   overallScore: Number,

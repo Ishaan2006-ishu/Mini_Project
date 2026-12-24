@@ -24,10 +24,10 @@ const evaluation = context => ({
 });
 
 module.exports = app => {
-  function request(path, body, user = owner) {
+  function request(path, body, user = owner, method) {
     const req = new IncomingMessage(new Socket());
     req.url = '/api/' + path;
-    req.method = body ? 'POST' : 'GET';
+    req.method = method || (body ? 'POST' : 'GET');
     req.body = body;
     if (user) req.headers.authorization = 'Bearer ' + jwt.sign({ id: user }, process.env.JWT_SECRET);
     const res = new ServerResponse(req);
@@ -218,6 +218,21 @@ module.exports = app => {
     assert.deepEqual(data.series[1].skills, [{ label: 'Clarity', average: 4, count: 1 }]);
   });
 
+  test('topic analytics separates generated, curated, timed and retry scores', async t => {
+    t.mock.method(User.collection, 'findOne', async q => ({ _id: q._id }));
+    const base = { kind: 'mcq', type: 'practice', role: 'Technical', difficulty: 'easy',
+      source: 'curated', topic: 'DSA', count: 2, untimed: true, overallScore: 5, completedAt: new Date() };
+    t.mock.method(Session, 'find', () => ({
+      select() { return this; }, sort() { return this; }, lean() { return this; },
+      cursor: () => [base, { ...base, overallScore: 10 }, { ...base, source: 'ai' },
+        { ...base, source: 'retry' }, { ...base, untimed: false, durationMinutes: 10 }, { ...base, topic: 'CN' }],
+    }));
+    const { data } = await request('analytics/summary');
+    assert.equal(data.total, 6);
+    assert.equal(data.series.length, 5);
+    assert.deepEqual(data.series[0].skills, [{ label: 'DSA', count: 2, average: 7.5 }]);
+  });
+
   test('studio validates mode-specific inputs before creating sessions or calling AI', async t => {
     const { start, db, first } = fixture(t);
     for (const invalid of [{ mode: 'coding' }, { mode: 'full' }, { mode: 'resume' }, { mode: 'company' },
@@ -282,6 +297,61 @@ module.exports = app => {
     assert.equal((await finish()).data.session.state, 'completed');
     assert.equal(db.Wallet[0].available, 100);
     assert.equal(db.CreditReservation.length, 0);
+  });
+
+  test('catalogue overlays ten required and four legacy companies without seeding and keeps checklist writes private', async t => {
+    const Company = require('../models/Company');
+    t.mock.method(User.collection, 'findOne', async q => ({ _id: q._id }));
+    t.mock.method(Company.collection, 'find', () => ({ toArray: async () => [] }));
+    const list = (await request('companies')).data.companies;
+    assert.equal(list.filter(c => c.roles[0].status === 'published').length, 14);
+    assert.match(list.find(c => c.slug === 'meta').roles[0].guide.guidance, /outdated/);
+    const entry = (await request('companies/paypal')).data.company;
+    assert.match(entry.roles[0].guide.source, /^https:/);
+    assert.equal(entry.roles[0].guideAudit, undefined);
+    const goal = { slug: entry.slug, title: entry.roles[0].title, completed: ['DSA'], revision: 0 };
+    t.mock.method(User.collection, 'updateOne', async (q, update) => {
+      assert.equal(String(q._id), owner);
+      assert.equal(update.$inc.goalRevision, 1);
+      assert.equal(update.$set.companyGoals[0].title, goal.title);
+      return { modifiedCount: 1 };
+    });
+    assert.equal((await request('goals', { ...goal, user: other })).data.revision, 1);
+    assert.equal((await request('goals', { ...goal, completed: ['fake'] })).status, 400);
+    assert.equal((await request('admin/companies/paypal', {}, owner, 'PATCH')).status, 403);
+  });
+
+  test('guide publication requires admin, source, revision and audit reason and hides withdrawn templates', async t => {
+    const Company = require('../models/Company');
+    let row;
+    t.mock.method(User.collection, 'findOne', async q => ({ _id: q._id, role: String(q._id) === owner ? 'admin' : 'student' }));
+    t.mock.method(Company.collection, 'find', () => ({ toArray: async () => row ? [row] : [] }));
+    t.mock.method(Company.collection, 'insertOne', async doc => {
+      row = new Company(doc).toObject();
+      return { acknowledged: true, insertedId: doc._id };
+    });
+    const role = (await request('companies/paypal')).data.company.roles[0];
+    const update = { ...role.guide, title: role.title, published: false, reviewed: '2025-01-01', revision: 0, reason: 'Review source' };
+    const patch = body => request('admin/companies/paypal', body, owner, 'PATCH');
+    assert.equal((await patch({ ...update, reason: '' })).status, 400);
+    assert.equal((await patch({ ...update, source: 'javascript:bad' })).status, 400);
+    assert.equal((await patch(update)).status, 200);
+    assert.equal(String(row.guideAudit[0].actor), owner);
+    assert.equal((await patch(update)).status, 409);
+    const hidden = (await request('companies/paypal', undefined, other)).data.company.roles[0];
+    assert.equal(hidden.status, 'unpublished');
+    assert.equal(hidden.guide, undefined);
+    t.mock.method(Company.collection, 'findOne', async () => row);
+    await assert.rejects(require('../services/interviewConfig').snapshot({}, { company: 'PayPal', role: role.title,
+      mode: 'company', topic: '', jd: '' }), /active role/);
+  });
+
+  test('company simulation receives only the selected published exercise from the catalogue', async t => {
+    const { start, first } = fixture(t);
+    t.mock.method(require('../models/Company').collection, 'findOne', async () => null);
+    const result = await start({ ...studio, mode: 'company', company: 'PayPal', role: 'Software Engineer' });
+    assert.equal(result.status, 200);
+    assert.match(first.mock.calls[0].arguments[0].practiceTemplate.exercise, /checkout/);
   });
 
   test('studio company validates the catalogue role and settles once', async t => {

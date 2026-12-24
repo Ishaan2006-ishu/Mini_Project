@@ -32,6 +32,11 @@ const CompanyRoleSchema = new mongoose.Schema(
 
 const CompanySchema = new mongoose.Schema(
   {
+    guideRevision: Number,
+    guides: [{ _id: false, title: String, published: Boolean, source: String, reviewed: String,
+      guidance: String, preparation: String, template: String, topics: [String] }],
+    guideAudit: [{ _id: false, actor: mongoose.Schema.Types.ObjectId, reason: String,
+      title: String, published: Boolean, revision: Number, at: Date }],
     name: {
       type: String,
       required: [true, 'Company name is required'],

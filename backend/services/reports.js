@@ -41,6 +41,7 @@ function format(session) {
   const { report, mode, role, difficulty, completedAt, overallScore, turns, questions, retries } = session;
   const lines = ['MockMate | ' + role, [mode || session.kind || 'Legacy', difficulty, new Date(completedAt).toISOString()].join(' / '),
     'Overall: ' + score(overallScore)];
+  if (session.source) lines.push([session.topic, session.source, session.untimed ? 'Untimed' : 'Timed'].filter(Boolean).join(' / '));
   if (turns) {
     lines.push('Coaching estimate only', turns.filter(t => t.answer).length + ' of ' + session.count + ' answered');
     if (report?.partial) lines.push('Partial report. ' + report.reason);

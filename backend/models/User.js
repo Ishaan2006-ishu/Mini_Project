@@ -30,6 +30,8 @@ const UserSchema = new mongoose.Schema(
     refreshExpires: { type: Date, select: false },
     college: String, education: String, graduationYear: Number,
     skills: { type: [String], default: [] },
+    companyGoals: [{ _id: false, slug: String, title: String, completed: [String] }],
+    goalRevision: Number,
     targetRole: String, targetCompany: String, targetDate: String, preparationGoals: String,
     onboarded: { type: Boolean, default: false },
     deletionRequestedAt: Date,

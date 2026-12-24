@@ -1,164 +1,76 @@
 const Company = require('../models/Company');
+const User = require('../models/User');
+const catalogue = require('../services/companyCatalogue');
+const { topics } = require('../services/practiceBank');
 
-const DEFAULT_COMPANIES = [
-  {
-    name: 'Google',
-    slug: 'google',
-    logo: '🔵',
-    color: 'from-blue-50 to-indigo-50',
-    border: 'border-blue-100',
-    sortOrder: 1,
-    roles: [
-      { title: 'Software Engineer (SDE-1)', level: 'Entry', questions: 8, sortOrder: 1 },
-      { title: 'Software Engineer (SDE-2)', level: 'Mid', questions: 10, sortOrder: 2 },
-      { title: 'Senior Software Engineer', level: 'Senior', questions: 10, sortOrder: 3 },
-      { title: 'Product Manager', level: 'Mid', questions: 8, sortOrder: 4 },
-    ],
-  },
-  {
-    name: 'Amazon',
-    slug: 'amazon',
-    logo: '🟠',
-    color: 'from-orange-50 to-amber-50',
-    border: 'border-orange-100',
-    sortOrder: 2,
-    roles: [
-      { title: 'SDE-1', level: 'Entry', questions: 8, sortOrder: 1 },
-      { title: 'SDE-2', level: 'Mid', questions: 10, sortOrder: 2 },
-      { title: 'SDE-3', level: 'Senior', questions: 10, sortOrder: 3 },
-      { title: 'Data Engineer', level: 'Mid', questions: 8, sortOrder: 4 },
-    ],
-  },
-  {
-    name: 'Microsoft',
-    slug: 'microsoft',
-    logo: '🟦',
-    color: 'from-sky-50 to-blue-50',
-    border: 'border-sky-100',
-    sortOrder: 3,
-    roles: [
-      { title: 'Software Engineer', level: 'Entry', questions: 8, sortOrder: 1 },
-      { title: 'Senior SDE', level: 'Senior', questions: 10, sortOrder: 2 },
-      { title: 'Cloud Architect', level: 'Senior', questions: 10, sortOrder: 3 },
-    ],
-  },
-  {
-    name: 'Meta',
-    slug: 'meta',
-    logo: '🔷',
-    color: 'from-indigo-50 to-purple-50',
-    border: 'border-indigo-100',
-    sortOrder: 4,
-    roles: [
-      { title: 'Software Engineer E3', level: 'Entry', questions: 8, sortOrder: 1 },
-      { title: 'Software Engineer E4', level: 'Mid', questions: 10, sortOrder: 2 },
-      { title: 'Staff Engineer', level: 'Senior', questions: 10, sortOrder: 3 },
-    ],
-  },
-  {
-    name: 'Apple',
-    slug: 'apple',
-    logo: '⬛',
-    color: 'from-gray-50 to-slate-50',
-    border: 'border-gray-200',
-    sortOrder: 5,
-    roles: [
-      { title: 'iOS Developer', level: 'Mid', questions: 8, sortOrder: 1 },
-      { title: 'macOS Engineer', level: 'Senior', questions: 10, sortOrder: 2 },
-      { title: 'ML Engineer', level: 'Mid', questions: 8, sortOrder: 3 },
-    ],
-  },
-  {
-    name: 'Netflix',
-    slug: 'netflix',
-    logo: '🔴',
-    color: 'from-red-50 to-rose-50',
-    border: 'border-red-100',
-    sortOrder: 6,
-    roles: [
-      { title: 'Senior Software Engineer', level: 'Senior', questions: 10, sortOrder: 1 },
-      { title: 'Backend Engineer', level: 'Mid', questions: 8, sortOrder: 2 },
-      { title: 'Data Scientist', level: 'Mid', questions: 8, sortOrder: 3 },
-    ],
-  },
-  {
-    name: 'Flipkart',
-    slug: 'flipkart',
-    logo: '🟡',
-    color: 'from-yellow-50 to-amber-50',
-    border: 'border-yellow-100',
-    sortOrder: 7,
-    roles: [
-      { title: 'SDE-1', level: 'Entry', questions: 8, sortOrder: 1 },
-      { title: 'SDE-2', level: 'Mid', questions: 10, sortOrder: 2 },
-      { title: 'Product Manager', level: 'Mid', questions: 8, sortOrder: 3 },
-    ],
-  },
-  {
-    name: 'Infosys',
-    slug: 'infosys',
-    logo: '🟢',
-    color: 'from-emerald-50 to-teal-50',
-    border: 'border-emerald-100',
-    sortOrder: 8,
-    roles: [
-      { title: 'Systems Engineer', level: 'Entry', questions: 6, sortOrder: 1 },
-      { title: 'Senior Systems Engineer', level: 'Mid', questions: 8, sortOrder: 2 },
-      { title: 'Technology Analyst', level: 'Mid', questions: 8, sortOrder: 3 },
-    ],
-  },
-  {
-    name: 'TCS',
-    slug: 'tcs',
-    logo: '🔵',
-    color: 'from-blue-50 to-cyan-50',
-    border: 'border-blue-100',
-    sortOrder: 9,
-    roles: [
-      { title: 'Assistant System Engineer', level: 'Entry', questions: 6, sortOrder: 1 },
-      { title: 'IT Analyst', level: 'Mid', questions: 8, sortOrder: 2 },
-      { title: 'Technical Lead', level: 'Senior', questions: 10, sortOrder: 3 },
-    ],
-  },
-];
+class Invalid extends Error {}
+function requireInput(ok) {
+  if (!ok) throw new Invalid('Check the role, source, review date and required fields.');
+}
+const valid = (s, max) => typeof s === 'string' && s.trim() && s.length <= max;
+const versionFilter = (key, n) => n ? { [key]: n } : { [key]: { $in: [0, null] } };
 
-const bootstrapCompaniesIfEmpty = async () => {
-  const count = await Company.estimatedDocumentCount();
-  if (count > 0) return;
-  await Company.insertMany(DEFAULT_COMPANIES);
-};
-
-// GET /api/companies
-exports.getCompanies = async (req, res, next) => {
+const endpoint = action => async (req, res) => {
   try {
-    await bootstrapCompaniesIfEmpty();
-
-    const docs = await Company.find({ isActive: true })
-      .sort({ sortOrder: 1, name: 1 })
-      .select('name slug logo color border roles sortOrder');
-
-    const companies = docs.map((company) => {
-      const activeRoles = (company.roles || [])
-        .filter((role) => role.isActive !== false)
-        .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-
-      return {
-        id: company._id,
-        name: company.name,
-        slug: company.slug,
-        logo: company.logo,
-        color: company.color,
-        border: company.border,
-        roles: activeRoles.map((role) => ({
-          title: role.title,
-          level: role.level,
-          questions: role.questions,
-        })),
-      };
-    });
-
-    res.status(200).json({ success: true, companies });
-  } catch (err) {
-    next(err);
+    const result = await action(req);
+    if (!result) return res.status(409).json({ message: 'Catalogue or goals changed. Reload and retry.' });
+    res.json({ success: true, ...result });
+  } catch (e) {
+    if (e instanceof Invalid) return res.status(400).json({ message: e.message });
+    if (e.code === 11000) return res.status(409).json({ message: 'Company changed. Reload and retry.' });
+    res.status(503).json({ message: 'Catalogue unavailable. Please retry.' });
   }
 };
+
+exports.getCompanies = endpoint(async req => {
+  const admin = req.user.role === 'admin';
+  const companies = (await catalogue.all()).map(c => catalogue.present(c, admin));
+  if (req.params.slug) {
+    const company = companies.find(c => c.slug === req.params.slug);
+    if (!company) throw new Invalid('Company unavailable.');
+    return { company };
+  }
+  return { companies, goals: req.user.companyGoals || [], revision: req.user.goalRevision || 0,
+    ...(admin && { topics: Object.keys(topics) }) };
+});
+
+exports.goal = endpoint(async req => {
+  const { slug, title, completed, revision, remove } = req.body || {};
+  const company = (await catalogue.all()).find(c => c.slug === slug);
+  const role = company && catalogue.present(company).roles.find(r => r.title === title);
+  const tasks = ['review', 'mock', ...(role?.guide?.topics || [])];
+  requireInput(role && revision === (req.user.goalRevision || 0) && Array.isArray(completed) &&
+    new Set(completed).size === completed.length && completed.every(t => tasks.includes(t)));
+  const goals = (req.user.companyGoals || []).filter(g => g.slug !== slug || g.title !== title);
+  if (!remove) goals.push({ slug, title, completed });
+  const saved = await User.updateOne({ _id: req.user.id, ...versionFilter('goalRevision', revision) },
+    { $set: { companyGoals: goals }, $inc: { goalRevision: 1 } }, { runValidators: true });
+  return saved.modifiedCount && { goals, revision: revision + 1 };
+});
+
+exports.publish = endpoint(async req => {
+  const company = (await catalogue.all()).find(c => c.slug === req.params.slug);
+  const { title, source, guidance, reviewed, preparation, template, topics: selected,
+    published, revision, reason } = req.body || {};
+  requireInput(company && company.roles.some(r => r.title === title && r.isActive !== false) &&
+    valid(reason, 300) && typeof published === 'boolean' && valid(source, 500) &&
+    URL.canParse(source) && new URL(source).protocol === 'https:' && !new URL(source).username &&
+    !new URL(source).password && valid(reviewed, 10) && /^\d{4}-\d{2}-\d{2}$/.test(reviewed) &&
+    Date.parse(reviewed) <= Date.now() && new Date(reviewed).toISOString().startsWith(reviewed) &&
+    [guidance, preparation, template].every(s => valid(s, 1000)) && Array.isArray(selected) &&
+    selected.length && selected.every(topic => typeof topic === 'string' && Object.hasOwn(topics, topic)) &&
+    new Set(selected).size === selected.length);
+  if (revision !== (company.guideRevision || 0)) return null;
+  const guides = (company.guides || []).filter(g => g.title !== title);
+  guides.push({ title, published, source, reviewed, guidance, preparation, template, topics: selected });
+  const audit = { actor: req.user.id, title, reason, published, revision: revision + 1, at: new Date() };
+  if (!company._id) {
+    await Company.create({ ...company, guides, guideAudit: [audit], guideRevision: 1 });
+  } else {
+    const result = await Company.updateOne({ _id: company._id, isActive: true,
+      ...versionFilter('guideRevision', revision) },
+    { $set: { guides }, $inc: { guideRevision: 1 }, $push: { guideAudit: audit } }, { runValidators: true });
+    if (!result.modifiedCount) return null;
+  }
+  return { revision: revision + 1 };
+});

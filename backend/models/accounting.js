@@ -21,7 +21,8 @@ ledger.pre('save', function () { if (!this.isNew) throw Error('Append-only ledge
 const LedgerEntry = mongoose.model('LedgerEntry', ledger);
 const CreditReservation = model('CreditReservation', {
   user, createdAt, pricingVersion: id, activity: id, fingerprint: id, amount: units,
-  entitlement: String, expiresAt: { type: Date, required: true },
+  entitlement: String, untimed: Boolean,
+  expiresAt: { type: Date, required() { return !(this.activity === 'mcq' && this.untimed); } },
   state: { type: String, enum: ['reserved', 'settled', 'released', 'refunded'], required: true },
 });
 const Entitlement = model('Entitlement', {

@@ -22,10 +22,11 @@ app.use(express.json());
 app.use('/api', require('./routes/billing.routes'));
 
 app.use('/api/auth', require('./routes/auth.routes'));
+app.use('/api', require('./routes/practice.routes'));
 app.use('/api', require('./routes/report.routes'));
 app.use('/api/sessions', require('./routes/session.routes'));
 app.use('/api/plans', require('./routes/plan.routes'));
-app.use('/api/companies', require('./routes/company.routes'));
+app.use('/api', require('./routes/company.routes'));
 app.use('/api/payments', require('./routes/payment.routes'));
 app.use('/api/interview',require('./routes/interview.routes'));
 

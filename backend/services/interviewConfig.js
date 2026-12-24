@@ -1,4 +1,4 @@
-const Company = require('../models/Company');
+const catalogue = require('./companyCatalogue');
 const Resume = require('../models/ResumeAsset');
 const assets = require('./resume/assets');
 const { redact } = require('./resume/content');
@@ -48,9 +48,14 @@ async function snapshot(account, config) {
     jobDescription: redact(jd).slice(0, 4000),
   };
   if (mode === 'company') {
-    const template = await Company.findOne({ name: company, isActive: true }).select('roles updatedAt').lean();
-    check(template?.roles.some(r => r.isActive !== false && r.title === role), 400, 'Choose an active role for this company.');
+    const template = await catalogue.byName(company);
+    const selection = template?.roles.find(r => r.title === role);
+    check(selection && selection.status !== 'unpublished', 400, 'Choose an active role for this company.');
     context.templateDate = template.updatedAt;
+    if (selection.guide) {
+      const { template: exercise, topics, reviewed } = selection.guide;
+      context.practiceTemplate = { exercise, topics, reviewed, revision: template.revision };
+    }
   }
   if (resumeId) {
     check(String(account.selectedResume) === resumeId, 409, 'Refresh the selected resume.');

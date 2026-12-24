@@ -75,10 +75,15 @@ module.exports = (app, generate) => {
       const row = state.row;
       if (!owns(q) || q.kind !== row.kind || q.type !== row.type || q.completedAt !== null ||
           row.completedAt || q.answerRevision !== row.answerRevision ||
-          q.deadlineAt.getTime() !== row.deadlineAt.getTime()) return null;
-      const op = Date.now() >= row.deadlineAt.getTime() ? '$lte' : '$gt';
-      if (!q.$expr[op]) return null;
-      assert.deepEqual(q.$expr[op], ['$deadlineAt', '$$NOW']);
+          q.deadlineAt?.getTime() !== row.deadlineAt?.getTime()) return null;
+      if (row.untimed) {
+        assert.equal(q.untimed, true);
+        assert.equal(q.$expr, undefined);
+      } else {
+        const op = Date.now() >= row.deadlineAt.getTime() ? '$lte' : '$gt';
+        if (!q.$expr[op]) return null;
+        assert.deepEqual(q.$expr[op], ['$deadlineAt', '$$NOW']);
+      }
       assert.equal(options.returnDocument, 'after');
       for (const [path, value] of Object.entries(update.$set)) {
         if (path.startsWith('questions.')) row.questions[path.split('.')[1]].userAnswer = value;
@@ -91,6 +96,120 @@ module.exports = (app, generate) => {
     });
     return state;
   }
+
+  const topicTest = { source: 'curated', topic: 'DSA', count: 2, untimed: true, requestKey: 'practice-key' };
+
+  test('all 18 topic banks have two valid distinct questions per level and public browsing hides keys', async t => {
+    fixture(t);
+    const { bank, levels, sample } = require('../services/practiceBank');
+    const { questionsFromProvider } = require('../services/mcq.service');
+    t.mock.method(Session, 'exists', async q => { assert.equal(q.user, owner); return null; });
+    const list = await request('topics');
+    safe(list);
+    assert.equal(list.data.topics.length, 18);
+    for (const topic of Object.keys(bank)) {
+      for (const level of levels) {
+        const set = questionsFromProvider(sample(topic, level, 2), 2);
+        set.forEach((q, i) => {
+          const item = bank[topic][level].find(entry => entry.questionText === q.questionText);
+          assert.equal(q.options['ABCD'.indexOf(q.correctAnswer)].slice(3), item.choices[item.index]);
+          assert.equal(q.questionId, 'q' + (i + 1));
+        });
+      }
+    }
+  });
+
+  test('curated untimed practice survives refresh and finalizes once without credits or provider', async t => {
+    const state = fixture(t);
+    const { db } = await require('./credits.cases').funded(t, 'mcq');
+    const calls = generate.mock.callCount();
+    const created = await begin(topicTest);
+    safe(created);
+    assert.equal(created.data.session.deadlineAt, null);
+    assert.equal(db.CreditReservation.length, 0);
+    assert.equal(generate.mock.callCount(), calls);
+    t.mock.timers.tick(86400000);
+    assert.equal((await save([answer('q1', 'A')])).status, 200);
+    const restored = await get();
+    safe(restored);
+    assert.equal(restored.data.session.answers.length, 1);
+    const report = (await submit([answer('q1', 'A')], 1)).data.result;
+    assert.equal(report.questions[1].userAnswer, '');
+    assert.equal(report.finalizedBy, 'submit');
+    assert.deepEqual((await submit([], 1)).data.result, report);
+    assert.equal(state.writes, 1);
+  });
+
+  test('generated topic practice passes only allowed topics and enforces server time', async t => {
+    fixture(t);
+    for (const patch of [{ topic: 'unknown' }, { source: 'custom' }, { untimed: 'yes' }, { count: 3 }]) {
+      assert.equal((await begin({ ...topicTest, ...patch })).status, 400);
+    }
+    const created = await begin({ ...topicTest, source: 'ai', count: 3, untimed: false });
+    safe(created);
+    assert.equal(generate.mock.calls.at(-1).arguments[4], 'DSA');
+    t.mock.timers.tick(60001);
+    assert.equal((await submit(choices)).data.result.finalizedBy, 'deadline');
+  });
+
+  test('revision and bookmarks are owner scoped and retries omit previous grading and choices', async t => {
+    const state = fixture(t);
+    await begin(topicTest);
+    const path = 'questions/' + id + ':q1/bookmark';
+    t.mock.method(Session.collection, 'updateOne', async (filter, update) => {
+      assert.equal(filter.completedAt.$type, 'date');
+      assert.equal(filter.kind, 'mcq');
+      if (String(filter.user) !== owner || !state.row.completedAt) return { matchedCount: 0 };
+      state.row.questions[0].bookmarked = update.$set['questions.$.bookmarked'];
+      return { matchedCount: 1 };
+    });
+    assert.equal((await request(path, {})).status, 404);
+    const retry = { source: 'retry', retryOf: id, questionId: 'q1', requestKey: 'new-attempt' };
+    assert.equal((await begin(retry)).status, 409);
+    const wrong = state.row.questions[0].correctAnswer === 'A' ? 'B' : 'A';
+    await submit([answer('q1', wrong)]);
+    assert.equal((await request(path, {}, other)).status, 404);
+    assert.equal((await request(path, {})).data.bookmarked, true);
+    assert.equal((await request('questions/bookmarks')).data.questions.length, 1);
+    assert.equal((await request('practice/revision')).data.questions.length, 1);
+    assert.equal((await request(path, undefined, owner, 'DELETE')).data.bookmarked, false);
+    assert.equal((await request('sessions/start', retry, other)).status, 404);
+    const original = state.row;
+    const result = await begin(retry);
+    safe(result);
+    assert.equal(result.data.session.questions.length, 1);
+    assert.equal(result.data.session.answers.length, 0);
+    assert.equal(original.questions[0].userAnswer, wrong);
+    assert.ok(original.completedAt);
+  });
+
+  test('targeted practice only accepts the published role and topics for a company', async t => {
+    fixture(t);
+    t.mock.method(require('../models/Company').collection, 'findOne', async () => null);
+    const targeted = { ...topicTest, company: 'PayPal', role: 'Software Engineer' };
+    assert.equal((await begin({ ...targeted, topic: 'English' })).status, 400);
+    assert.equal((await begin({ ...targeted, role: 'Unknown' })).status, 400);
+    assert.equal((await begin(targeted)).data.session.company, 'PayPal');
+  });
+
+  test('metered untimed AI practice holds only once and settles on explicit completion', async t => {
+    const state = fixture(t);
+    const { db, quoteVersion } = await require('./credits.cases').funded(t, 'mcq');
+    const params = { ...topicTest, source: 'ai', count: 3, quoteVersion };
+    const first = (await begin(params)).data.session;
+    assert.equal((await begin(params)).data.session.id, first.id);
+    assert.equal(first.deadlineAt, null);
+    assert.equal(db.CreditReservation[0].expiresAt, null);
+    assert.equal(db.Wallet[0].reserved, 5);
+    t.mock.timers.tick(86400000);
+    const path = 'sessions/' + first.id + '/submit';
+    const final = await request(path, { answers: choices });
+    assert.equal(final.data.result.finalizedBy, 'submit');
+    assert.deepEqual((await request(path, { answers: [] })).data.result, final.data.result);
+    assert.equal(state.writes, 1);
+    assert.equal(db.CreditReservation[0].state, 'settled');
+    assert.equal(db.Wallet[0].reserved, 0);
+  });
 
   test('metered MCQ replays the start and grades the held attempt once', async t => {
     fixture(t);
@@ -170,6 +289,7 @@ module.exports = (app, generate) => {
       { correctAnswer: undefined }, { correctAnswer: 'Z' }, { explanation: '' },
       { questionText: 'The correct answer is A.' },
       { options: ['A. One (correct)', 'B. Two', 'C. Three', 'D. Four'] },
+      { questionText: 'CHOOSE a number 1?' }, { questionText: 'Answer: A' },
       { questionText: questions[1].questionText }, { options: ['A. One'] },
       { options: ['A. One', 'B. One', 'C. Three', 'D. Four'] },
       { options: ['B. One', 'A. Two', 'C. Three', 'D. Four'] },
