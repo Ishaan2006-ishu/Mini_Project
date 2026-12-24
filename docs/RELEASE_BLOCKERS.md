@@ -59,3 +59,9 @@ Registry review found no remaining critical or high advisories in either lockfil
 - [ ] Check actual device permission prompts, microphone release, silence, browser speech support, keyboard and screen-reader operation and mobile layout in an isolated review environment.
 - [ ] Validate rubric quality and evidence relevance with approved synthetic provider runs. Automated validation checks ranges, references and literal quotes. It cannot judge coaching quality.
 - [ ] Verify conditional retry writes under concurrency, large-history query performance, document growth from repeated practice, and report export privacy with disposable MongoDB data before release.
+
+## M4 verification gates
+
+- [ ] Before pilot, have the owner or content reviewer check the starter bank for accuracy and difficulty, review employer references and confirm local recruitment guidance. The proposed launch floor is subject to editorial acceptance. Generated questions have structural checks and still need semantic quality review.
+- [ ] Exercise concurrent goal and guide revisions, snapshots, bookmarking, retry idempotency, deadline races and credit settlement on an isolated replica set. Review abandoned untimed AI reservations before enabling any paid use. Current development holds remain until explicit submission.
+- [ ] Verify narrow and wide browser layouts, keyboard navigation, reconnect behavior and the student/admin publishing flow. Complete the existing isolation, administration, monitoring and owner approval gates before a pilot.

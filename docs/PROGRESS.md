@@ -28,8 +28,8 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 | M0 | Completed and integrated locally on develop-v1 | M0-01 through M0-07 approved. Public release remains blocked. See RELEASE_BLOCKERS.md. |
 | M1 | Completed and integrated locally | M1-01 through M1-04 approved. Billing and external validation gates remain open. |
 | M2 | Integrated locally | Approved and fast-forwarded to f6205ac on develop-v1. |
-| M3 | M3-01 and M3-02 integrated locally | M3-03 and M3-04 await owner review on feature/m3-experience-analytics. |
-| M4 | Planned | Company Prep and Practice Zone. |
+| M3 | Integrated locally | Owner approved M3-03 and M3-04. Local develop-v1 is at 7c6f823. |
+| M4 | Awaiting owner review | M4-01 through M4-03 on feature/m4-company-practice. |
 | M5 | Planned | Coding Lab. |
 | M6 | Planned | Preparation Coach. |
 | M7 | Planned | Admin and release gates. |
@@ -198,10 +198,19 @@ Branch feature/m1-identity-profile includes the owner's direct signup commit a13
 - Targeted engine and React checks passed. Final npm.cmd --prefix backend test passed 109 service/API and 2 isolated worker tests. npm.cmd --prefix client test passed 27. All 138 tests passed with no skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed.
 - Owner approved local integration. Fast-forwarded develop-v1 from f6205ac to eef27a2. Reran the 138-test baseline, strict lint and production build successfully.
 
-## M3-03 and M3-04 | 24 December 2026 | Ready for owner review
+## M3-03 and M3-04 | 24 December 2026 | Integrated locally
 
 - Local feature/m3-experience-analytics from eef27a2. Commit 598f997 updates Session, account export, interview service and AI adapter, InterviewAnswer, LiveInterview and tests for separate skips, consent, silence and manual review.
 - Commit 1e0354b extends app, session controller, report routes, Session, account, interview, MCQ, report and analytics services and backend tests. Versioned skills, verified quotes, saved retries, scoped history and exports, batched aggregation.
 - Commit 7983904 updates InterviewSetup, InterviewAnswer, InterviewReport, Feedback, History, Dashboard, API and React tests. Preflight mic test, retry practice and grouped trends. DEVELOPMENT.md records behavior and review steps. RELEASE_BLOCKERS.md records remaining validation.
 - During development, targeted mock cases covered skipped turns, speech timeout, late grants, owner isolation, evidence, replay, pagination and metric separation. Final npm.cmd --prefix backend test passed 115 API/service and 2 worker tests. npm.cmd --prefix client test passed 34. All 151 passed without skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed.
-- Synthetic data, browser doubles, simulated persistence and mocked providers only. No shared data, live provider, billing change, push, PR or deployment. Next step is owner review of git diff develop-v1...HEAD before any local integration. M4 has not started.
+- Synthetic data, browser doubles, simulated persistence and mocked providers only. No shared data, live provider, billing change, push, PR or deployment. Owner approved local integration. Fast-forwarded develop-v1 from eef27a2 to 7c6f823. All 151 existing tests, strict lint and production build passed again on develop-v1.
+
+## M4-01 through M4-03 | 24 December 2026 | Ready for owner review
+
+- Local feature/m4-company-practice from 7c6f823. API commit 0075f12 updates app, company controller and routes, Company, User, Session and accounting models, companyCatalogue, interviewConfig, AI adapters, practiceBank, MCQ and revision routes, reports, analytics, account export and interview/MCQ tests.
+- M4-01 adds sourced guides for ten PRD companies and four older entries, role simulations, goals, checklists and audited guide publishing. Guidance identifies unverified or historical processes. Catalogue reads no longer seed the database.
+- M4-02 adds 108 curated questions across 18 topics, daily practice, generated topic tests, optional timing and server grading. Existing development-only credit flags apply to generation. M4-03 adds completed-question bookmarks, mistake review, independent reattempts, reports and comparable topic analytics.
+- Client commit 3223de8 updates App, Navbar, CompanyPrep, InterviewSetup, PracticeZone, PracticeSelect, PracticeActions, Session, useMcqAttempt, Feedback, History, Dashboard, API and regression tests.
+- Targeted backend and React runs covered permissions, publication, source handling, goals, template selection, topic validation, active key protection, timed and untimed grading, holds, revision and dashboard separation. Final npm.cmd --prefix backend test passed 125 service/API tests and 2 worker tests. npm.cmd --prefix client test passed 38. All 165 passed with zero skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed.
+- Synthetic fixtures, simulated MongoDB operations and mocked providers only. Public employer references reviewed separately. No shared data, real charges, migration, push, PR or deployment. Review git diff develop-v1...HEAD and follow DEVELOPMENT.md. RELEASE_BLOCKERS.md records open validation. Next action is owner review before local integration. M5 has not started.
