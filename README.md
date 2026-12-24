@@ -64,7 +64,7 @@ npm install
 
 ### Environment Configuration
 
-Create `.env` files using the project's `.env.example` files as references. Configure the required database connection, authentication secret, AI API, email service, payment credentials, and frontend/backend URLs. Never commit actual secrets or API keys.
+Follow [the local setup guide](docs/DEVELOPMENT.md#local-development). The development command uses a dedicated MongoDB replica set and creates private local settings. Install mongod and configure a supported antivirus scanner. Register student@example.test locally for the one-time 100-credit demo award. See [owner review](docs/PRODUCT_COMPLETION.md).
 
 ### Running Locally
 

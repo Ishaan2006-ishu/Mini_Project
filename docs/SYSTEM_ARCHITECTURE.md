@@ -1,5 +1,14 @@
 # MockMate Pro — System Architecture Blueprint
 
+## Owner amendment · Integrated M0–M4 development
+
+The React client and Express monolith continue using the existing owner-scoped contracts. The development launcher selects a dedicated loopback replica set. It checks the configured process location, binding, replica identity and membership before provisioning local indexes. Production startup remains separate. Local secrets and files stay outside Git. See [development setup](DEVELOPMENT.md).
+
+- **Accounting.** A local email allowlist, student role, exact local database URI and development policy gate the one-time award. Session issuance and the unique welcome posting share a transaction. Activity, deltas and post-operation balances support history. Keep versioned server quotes, conditional reservations, settlement, release, immutable purchase snapshots, payment claims and verified Razorpay test evidence. External calls stay outside retried database transactions.
+- **Documents.** Validate size, format and ownership before processing. The isolated Windows adapter sends bounded bytes via stdin to a compiled AMSI bridge and accepts only successful clean or no-detection results. Other installations use ClamAV INSTREAM. Reject outages and uncertain results before parsing. Keep restricted parsing, owner-bound encrypted originals and private version records. A selected revision is pinned for use by the interview engine. Changing the version cannot silently change an open session.
+- **Conversation.** Use browser synthesis and recognition when supported. A single active utterance or recognizer owns its callbacks. Cleanup invalidates stale callbacks. Silence ends recognition, final results can submit in voice mode and interim drafts stay editable. Reconnect reads confirmed progress. The API retains version checks, request keys, leases, deadlines and the pause budget. A provider citation must occur in the selected resume or the last answer as appropriate. A spoken follow-up can insert that verified phrase. Structured reports validate rubric labels, scores, referenced turns and verbatim evidence before persistence.
+- **Privacy and limits.** Browser speech may involve remote transcription. No microphone audio is retained by the API. Model requests use the existing provider integration. Never infer personal traits from voice or appearance. Existing approval, redaction, security and deployment gates remain in force.
+
 > Source: MockMate_Release_1.0_System_Architecture.docx, dated 22 December 2026; original planning baseline reviewed at main commit 919b3fd. This is the Markdown reference conversion, not a claim that the target features exist. Current Git and local environment decisions are recorded in AGENTS.md and docs/PROGRESS.md; public-release acceptance gates remain in force.
 
 Release 1.0 — Planning baseline for owner approval

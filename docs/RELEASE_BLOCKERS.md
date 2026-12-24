@@ -1,5 +1,7 @@
 # M0 review and public-release blockers
 
+See [M0–M4 acceptance](PRODUCT_COMPLETION.md) for observed local results and outstanding device, sandbox and provider checks. Development validation does not close public-release gates.
+
 22 December 2026 · M0 integrated locally · Public release blocked
 
 Checked items describe offline evidence only. An unchecked item requires separate validation or an explicit owner decision.

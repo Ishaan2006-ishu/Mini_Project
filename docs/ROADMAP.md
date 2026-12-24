@@ -1,8 +1,18 @@
 # MockMate Pro — Release 1.0 Roadmap
 
+## Current priority · Complete M0–M4 before advancing
+
+M5, M6 and M7 are paused by owner decision. The milestone lists below retain their historical scope. Work on feature/product-completion starts from M4 and preserves reviewed functionality.
+
+1. PC-01 establishes isolated startup, sign-in, demo eligibility, credit history, quotes and test payments.
+2. PC-02 connects scanned documents, private versions, corrections, provider feedback and job comparison to interview setup.
+3. PC-03 delivers automatic voice turns, accessible fallback, evidence-based follow-ups, recovery and validated reports.
+4. PC-04 connects dashboard, navigation, company goals, targeted practice, answer review and compatible analytics.
+5. Verify [acceptance scenarios](PRODUCT_COMPLETION.md), offline regressions, lint, production build and approved provider checks. Record remaining device and provider gaps for owner review. No automatic integration, deployment or downstream work.
+
 Source: milestone order in PRD section 9 and architecture section 11. This is a proposed engineering task breakdown (not extra product requirements). Task IDs below are local planning IDs; create GitHub issues only if the owner requests them. Do not implement downstream work before its dependencies pass. For each task: contract/schema → implementation and unit tests → frontend integration → relevant end-to-end checks → owner review → merge to develop-v1.
 
-## Current priority — M0: Stabilize the existing MVP
+## Original baseline — M0: Stabilize the existing MVP
 Before modifying app behavior, finish an evidence-based comparison with the current repository. Existing functionality noted in the original review is not proof of runtime correctness. Reuse code wherever possible.
 | Task | Deliverable and acceptance gate |
 | --- | --- |

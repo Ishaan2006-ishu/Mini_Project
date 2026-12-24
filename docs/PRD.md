@@ -1,5 +1,16 @@
 # MockMate Pro — Product Requirements Document
 
+## Owner amendment · M0–M4 product completion
+
+This amendment takes priority over earlier milestone sequencing and local demo assumptions. Pause M5, M6 and M7 until owner review of the integrated M0–M4 experience. Production eligibility, pricing, live billing and rollout remain separate owner decisions.
+
+- **PC-01 · Account and wallet.** A designated student on the isolated instance receives exactly 100 test credits on first successful sign-in. Require an explicit local allowlist. Show available and reserved balances, quotes, history, test packs, insufficient funds and recoverable payment states. Reserve and settle once. Release failed or cancelled work. Verify captured sandbox payments before granting a benefit. Keep basic curated questions free.
+- **PC-02 · Resume Studio.** Accept scanned PDF and DOCX files. Protect originals and expose upload progress and actionable failures. Support multiple versions, extraction, correction, selection, actual AI feedback and optional job comparison. Use saved projects, skills, experience and education when selected. Keep evidence scoped to its owner and version.
+- **PC-03 · Interview Studio.** After choosing voice, students hear an introduction and one question at a time. Start listening after narration or an explicit interruption. Submit final speech after a pause. Provide manual review, typing, silence recovery, microphone controls, interruption, pause, resume and reconnection. Adapt to the last confirmed answer and selected evidence. Omit unsupported scores and claims. Never infer attributes from appearance, voice or accent.
+- **PC-04 · Connected preparation.** Students can move between profile goals, resume-based rounds, company guides, practice, reports, history and compatible trends. Link evidence to specific answers and practical next steps. Use responsive layouts with keyboard access and clear in-progress, empty and error states.
+
+Acceptance requires the [workflow checks](PRODUCT_COMPLETION.md), including observed browser and integration results. A mocked pass alone cannot establish client readiness.
+
 > Source: MockMate_Release_1.0_PRD.docx, dated 22 December 2026; original planning baseline reviewed at main commit 919b3fd. This is the Markdown reference conversion, not a claim that the target features exist. Current Git and local environment decisions are recorded in AGENTS.md and docs/PROGRESS.md; public-release acceptance gates remain in force.
 
 Release 1.0 — Planning baseline for owner approval
