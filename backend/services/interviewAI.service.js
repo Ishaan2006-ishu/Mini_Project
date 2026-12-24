@@ -63,19 +63,20 @@ function grounded(question, source, evidence, followUp = false) {
   if (!evidence.some(value => typeof value === 'string' && normalize(value).includes(phrase))) {
     throw Error('Missing question evidence');
   }
-  if (normalize(question).includes(phrase)) return question;
   // A pronoun in a natural follow-up may refer to the verified phrase implicitly.
   // Supply that context from the source instead of asking the provider a second time.
   const quote = require('./resume/content').redact(source).trim();
-  if (question.includes('{detail}')) return question.replace('{detail}', () => quote);
+  if (question.includes('{detail}')) return question.replaceAll('{detail}', () => quote);
+  if (normalize(question).includes(phrase)) return question;
   return (followUp ? 'You mentioned ' : 'Your resume mentions ') + '“' + quote + '”. ' + question;
 }
 
 exports.evaluateInterviewAnswer = async (context, signal) => {
   if (context.mode && !context.isLast && !context.previousQuestions) {
     const answer = context.turns.at(-1).answer;
-    const result = await ask(context,
-      'Probe a decision, example, result or gap in the most recent answer. Choose one specific term or short phrase from the last answer (not the resume), copy it exactly as source and put the literal placeholder {detail} where this phrase belongs in nextQuestion. For an uncertain answer ask for a smaller example. Relate it to the role and selected resume where relevant. Return {"quickFeedback":"brief and specific","source":"exact phrase from latest answer","nextQuestion":"...?"}.', 600, signal);
+    // Distinguish the current answer from earlier turns, even when they cover the same topic.
+    const result = await ask({ ...context, latestAnswer: answer },
+      'Probe a decision, example, result or gap in latestAnswer. First copy one contiguous phrase of 1 to 5 words verbatim from latestAnswer into source. Never paraphrase, combine separate words or quote earlier turns. Put the literal placeholder {detail} where this phrase belongs in nextQuestion. For an uncertain answer ask for a smaller example. Relate it to the role and selected resume where relevant. Return {"source":"exact phrase from latestAnswer","quickFeedback":"brief and specific","nextQuestion":"...?"}.', 600, signal);
     result.nextQuestion = grounded(result.nextQuestion, result.source, [answer], true);
     return result;
   }
@@ -85,8 +86,19 @@ exports.evaluateInterviewAnswer = async (context, signal) => {
   (context.isLast ? 'null}.' : '"one relevant new or follow-up question"}.'), 500, signal);
 };
 
-exports.generateInterviewReport = (context, signal) => {
+exports.generateInterviewReport = async (context, signal) => {
   const seq = context.turns[0].seq;
+  // Let the model cite an excerpt without transcribing it. Keep the original
+  // whitespace and spelling, and bind each reference to its own answer.
+  const excerpts = new Map();
+  const turns = context.mode ? context.turns.map(({ seq, question, answer }) => ({
+    seq, question,
+    answer: answer.split(/(?<=[.!?])\s+|[\r\n]+/u).filter(part => part.trim()).map((part, index) => {
+      const id = 'Q' + seq + '.' + (index + 1);
+      excerpts.set(id, { seq, part });
+      return { id, text: part };
+    }),
+  })) : context.turns;
   const example = {
     overallScore: 6, summary: 'Specific summary of confirmed answers',
     ...(context.mode ? { skills: rubric(context.mode).map(label => ({
@@ -95,14 +107,22 @@ exports.generateInterviewReport = (context, signal) => {
     strengths: ['Supported strength'], weaknesses: ['Supported gap'],
     improvements: ['Specific exercise, topic and success criterion'],
     questionScores: context.turns.map(turn => ({
-      seq: turn.seq, score: 6, evidence: 'Short exact quote copied from this answer',
+      seq: turn.seq, score: 6, ...(context.mode ? { evidenceId: 'Q' + turn.seq + '.1' } : {}),
       feedback: 'Concrete advice', suggestedAnswer: 'Improved response using only supplied facts',
     })),
   };
-  return ask({ ...context, reportTask: true },
+  const result = await ask({ ...context, turns, reportTask: true },
     'Assess only confirmed answers. Return every field and array item in the template, matching skill labels and seq numbers exactly. ' +
     'Replace example scores with independent numeric scores from 0 to 10. For an unsupported skill use null score, null seq and explain the gap. ' +
-    'Each scored skill must cite an actual answer seq. Evidence must be a contiguous verbatim quote with identical spelling and case, no ellipses. ' +
+    'Each scored skill must cite an actual answer seq. For evidenceId select the most relevant excerpt id from that same answer. Never write a quote in place of an id. ' +
     'Give mode-specific coaching. Unsupported strengths or weaknesses may be empty lists. Include at least one practical improvement. ' +
     'Never invent personal accomplishments or predict hiring. Template ' + JSON.stringify(example), 5000, signal);
+  if (context.mode) {
+    for (const item of result.questionScores) {
+      const excerpt = excerpts.get(item.evidenceId);
+      if (!excerpt || excerpt.seq !== item.seq) throw Error('Unverified quote');
+      item.evidence = excerpt.part;
+    }
+  }
+  return result;
 };

@@ -49,7 +49,18 @@ module.exports = app => {
     assert.equal((await ai.evaluateInterviewAnswer(context)).nextQuestion, 'Why did you add retries?');
     reply.nextQuestion = 'How did you measure the impact?';
     assert.match((await ai.evaluateInterviewAnswer(context)).nextQuestion, /retries/);
-    assert.equal(create.mock.callCount(), 6);
+    reply.nextQuestion = 'You added retries. How did you test {detail}?';
+    assert.equal((await ai.evaluateInterviewAnswer(context)).nextQuestion, 'You added retries. How did you test retries?');
+    const prompt = create.mock.calls.at(-1).arguments[0].messages.at(-1);
+    assert.equal(JSON.parse(prompt.content).latestAnswer, 'I added retries');
+    context.turns = [{ seq: 1, question: 'How?', answer: 'I added retries. I used a timer.' },
+      { seq: 3, question: 'Why?', answer: 'To avoid excessive requests.' }];
+    reply = { questionScores: [{ seq: 1, evidenceId: 'Q1.2' }] };
+    const report = await ai.generateInterviewReport(context);
+    assert.equal(report.questionScores[0].evidence, 'I used a timer.');
+    reply.questionScores[0].evidenceId = 'Q3.1';
+    await assert.rejects(ai.generateInterviewReport(context), /Unverified quote/);
+    assert.equal(create.mock.callCount(), 9);
   });
 
   function request(path, body, user = owner, method) {
