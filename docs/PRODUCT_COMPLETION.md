@@ -1,5 +1,23 @@
 # M0–M4 owner acceptance
 
+## Atlas development review, 24 December 2026
+
+Start with the [two dev commands](DEVELOPMENT.md#local-development). Open http://localhost:3000/login and create student@example.test with a password you choose. Complete onboarding. If you already registered in mockmate_dev, sign in instead. Use synthetic documents. The development database is separate from deployment accounts. Demo credits are simulated but AI calls consume provider budget.
+
+| Area | Evidence from Chrome on mockmate_dev | Remaining review |
+|---|---|---|
+| Account | Registration without OTP, profile, onboarding, reload, repeat login, JSON export, deletion confirmation cancelled, logout. Student could not see management controls. Empty Google credential returned 401. | Use Continue with Google with an approved account. For a matching password account link it in Profile. Test recovery mail only with an approved inbox. Verify management with an authorized admin. |
+| Wallet | One welcome entry after repeat logins. Available balance went from 100 to 90 after comparison, 85 after AI practice and 75 after analysis. Cancelled mocks left zero reserved. | Verify the new student starts at 100 and repeat sign-in adds nothing. |
+| Test checkout | An initial 502 was followed by a successful sandbox order and visible Razorpay frame. Blocked checkout script showed a persistent link to the saved transaction. | In Wallet choose a pack, verify Test Mode, use only Razorpay sandbox details, then check Transactions and confirm exactly one grant after reload. No capture or webhook was exercised here. |
+| Resume Studio | Scanned PDF and DOCX, edited revision, selected resume, downloaded original, saved AI comparison and standalone analysis. | Review extraction quality using synthetic multi-page files. |
+| Interview Studio | Resume opening, answer-specific follow-up, pause, resume, manual switch, early finish, downloaded partial report and focused retry setup. Actual AI with simulated speech events. HR, technical, job description and company openings and cancellations passed. A fresh JD follow-up cited the answer about tab order and asked for a regression test. Skipping advanced the round. | Select voice, test the mic, allow permission, listen to the introduction, interrupt and answer, pause for automatic submission, check the next question, then deny permission and type. Speech recognition may send audio to a browser provider. |
+| Practice and reports | Company search, persistent checklist and goal, targeted free set, five-question timed AI set with answer recovery, explanations, bookmarks, incorrect-answer retry submission, downloads, resume filter and dashboard comparisons. Narrow layouts checked at 390px for company and practice. | Review older role tests, additional filters and full keyboard navigation. |
+| Full technical round | Restored after two answers, resumed after provider validation failures, submitted all five and retried report generation. Confirmed the completed report after refresh and a single 25-credit charge with zero held. | AI output remains variable. If prompted, use Retry saved step on the same interview. |
+
+Development accounts are restricted to student privileges on registration. Do not promote accounts or issue credit adjustments for this checklist. The UI may show pending sandbox transactions from interrupted tests. Check transaction history before starting another checkout. Deployment is outside this review.
+
+## Historical local database checks
+
 Use the [development launcher](DEVELOPMENT.md#local-development). The evidence below was recorded on a separate local database. The current launcher uses Atlas. Only perform approved manual writes with designated test accounts. Provider prompts use real AI budget. The UI prices are test fixtures. This checklist tracks acceptance separately from automated coverage.
 
 | Workflow | Reproduce and expected result | Evidence on this workstation |

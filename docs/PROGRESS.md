@@ -228,3 +228,11 @@ Branch feature/m1-identity-profile includes the owner's direct signup commit a13
 The owner requested normal npm run dev against backend/.env. The development launcher no longer starts or provisions a local database. Windows uses system certificate verification. Development disables automatic collection and index creation and scheduled repairs. Runtime settings and provider credentials were preserved. Demo eligibility and Windows scanning require explicit opt-in on Atlas. Prior local test results remain historical.
 
 Backend network-denied tests passed 129 service checks and two worker checks. Both development commands started and MongoDB connected. No automated account, billing or resume workflows were run against shared data. M5?M7 remain paused.
+
+## PC-01 through PC-04 · Atlas owner review, 24 December 2026
+
+This supersedes the previous startup entry. On feature/product-completion, aaa425d pins the dev launcher and driver to mockmate_dev, provisions only that development database, enables scanning and demo credits, and sets strict local ports. 84259fc adds checkout timeout and transaction recovery in Premium. fc6c2c6 updates the interview provider contract and resolves citations from saved answer excerpts. See docs/DEVELOPMENT.md and docs/PRODUCT_COMPLETION.md for startup and browser evidence.
+
+Running npm test in backend passed 130 application checks and 2 worker checks. In client, npm test passed 40, npm run lint -- --max-warnings 0 and npm run build passed. Offline tests had no database access. Separate Chrome checks used synthetic Atlas development records, bounded OpenRouter requests and Razorpay test orders. The first checkout returned 502. A subsequent test order opened checkout. No payment was made. Repeated AI evidence validation failures were recovered without resetting progress or bypassing validation.
+
+Owner checks remain for Google identity, password recovery email, microphone and speaker behavior, privileged UI, legacy role flows, sandbox capture and webhooks. No role changes or live payments. Review is local. No merge, push or deployment. M5 through M7 remain paused.
