@@ -10,7 +10,7 @@ const QuestionSchema = new mongoose.Schema({
   isCorrect: { type: Boolean },
   explanation: { type: String },
   feedback: { type: String },
-  score: { type: Number, default: 0 }
+  score: Number
 });
 
 // Embedded interview data keeps each turn transition in one document.
@@ -27,10 +27,12 @@ const TurnSchema = new mongoose.Schema({
 
 const score = { type: Number, min: 0, max: 10 };
 const ReportSchema = new mongoose.Schema({
+  rubricVersion: String, mode: String,
+  skills: { type: [{ _id: false, label: String, score, reasoning: String, seq: Number }], default: undefined },
   partial: Boolean, reason: String, overallScore: score, technicalScore: score,
   communicationScore: score, confidenceScore: score, summary: String,
   strengths: [String], weaknesses: [String], improvements: [String],
-  questionScores: [{ _id: false, seq: Number, score, feedback: String, suggestedAnswer: String }],
+  questionScores: [{ _id: false, seq: Number, score, evidence: String, feedback: String, suggestedAnswer: String }],
 }, { _id: false });
 
 const InterviewSchema = new mongoose.Schema({
@@ -80,10 +82,10 @@ const SessionSchema = new mongoose.Schema({
   interview: InterviewSchema,
   answerRevision: { type: Number, min: 0 },
   finalizedBy: { type: String, enum: ['submit', 'deadline'] },
-  overallScore: {
-    type: Number,
-    default: 0
-  },
+  overallScore: Number,
+  retries: { type: [{
+    _id: false, seq: Number, requestKey: String, answer: { type: String, maxlength: 4000 }, createdAt: Date,
+  }], default: undefined },
   questions: [QuestionSchema],
   completedAt: {
     type: Date

@@ -133,11 +133,33 @@ async function start(user, body) {
   });
 }
 
-async function history(user) {
-  const rows = await Session.find({ user })
+async function history(user, params = {}, reportsOnly = false) {
+  const { mode, difficulty, date, page = '1' } = params;
+  const filter = { user };
+  if (reportsOnly) filter.completedAt = { $type: 'date' };
+  check(typeof page === 'string' && /^[1-9]\d{0,6}$/.test(page), 400, 'Invalid page.');
+  if (mode) {
+    check(['technical', 'hr', 'jd', 'company', 'resume', 'mcq', 'legacy'].includes(mode), 400, 'Invalid mode.');
+    if (mode === 'mcq') filter.kind = 'mcq';
+    else if (mode === 'legacy') {
+      filter.kind = { $ne: 'mcq' };
+      filter['interviewContext.mode'] = { $exists: false };
+    } else filter['interviewContext.mode'] = mode;
+  }
+  if (difficulty) {
+    check(['easy', 'medium', 'hard'].includes(difficulty), 400, 'Invalid difficulty.');
+    filter.difficulty = difficulty;
+  }
+  if (date) {
+    check(typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      Number.isFinite(Date.parse(date)) && new Date(date).toISOString().startsWith(date), 400, 'Invalid date.');
+    const range = { $gte: new Date(date), $lt: new Date(Date.parse(date) + 86400000) };
+    filter.$or = [{ completedAt: range }, { completedAt: null, createdAt: range }];
+  }
+  const rows = await Session.find(filter)
     .select('role type kind difficulty company count durationMinutes createdAt deadlineAt completedAt overallScore interviewContext.mode interview.endsAt interview.state interview.report.partial')
-    .sort('-createdAt').limit(20).lean();
-  return rows.map(summary);
+    .sort('-createdAt -_id').skip((Number(page) - 1) * 20).limit(21).lean();
+  return { sessions: rows.slice(0, 20).map(summary), hasMore: rows.length > 20, page: Number(page) };
 }
 
 function requireMcq(row) {

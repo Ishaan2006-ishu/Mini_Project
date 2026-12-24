@@ -218,6 +218,10 @@ module.exports = (app, generate) => {
     assert.equal((await save(choices)).status, 409);
     const history = await request('sessions/history');
     assert.equal(history.data.sessions[0].overallScore, 3.3);
+    const exported = await request('reports/' + id + '/export');
+    assert.match(exported.data.text, /Accuracy: 1\/3/);
+    assert.match(exported.data.text, /private explanation 0/);
+    assert.equal((await request('reports/' + id + '/export', undefined, other)).status, 404);
     assert.equal(history.data.sessions[0].questions, undefined);
     assert.equal(state.writes, 1);
   });

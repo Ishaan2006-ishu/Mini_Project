@@ -12,10 +12,13 @@ const other = '0123456789abcdef01234568';
 const config = { role: 'Developer', level: 'fresher', requestKey: 'start-001' };
 const answer = seq => ({ seq, answer: 'Answer ' + seq, answerMode: 'text', requestKey: 'answer-00' + seq });
 const evaluation = context => ({
+  skills: require('../services/interviewReport').rubric(context.mode).map(label =>
+    ({ label, score: 7, reasoning: 'Answer gives a concrete example.', seq: context.turns[0].seq })),
   overallScore: 7, technicalScore: 8, communicationScore: 6,
   summary: 'Structured answer.', strengths: ['Clarity'], weaknesses: ['Examples'],
   improvements: ['Give a concrete example.'],
-  questionScores: context.turns.map(({ seq }) => ({
+  questionScores: context.turns.map(({ seq, answer }) => ({
+    evidence: answer,
     seq, score: 7, feedback: 'Explain tradeoffs.', suggestedAnswer: 'Compare alternatives.',
   })),
 });
@@ -103,6 +106,116 @@ module.exports = app => {
     await send(answer(2));
     assert.equal((await finish()).data.session.report.partial, true);
     assert.deepEqual(report.mock.calls[0].arguments[0].turns.map(t => t.seq), [2]);
+  });
+
+  test('skipping the entire session finishes unscored and calls no report provider', async t => {
+    const { start, send, finish, turn, report } = fixture(t);
+    await start(studio);
+    turn.mock.mockImplementation(async ctx => ({ nextQuestion: 'Next ' + ctx.previousQuestions.length + '?' }));
+    for (let seq = 1; seq <= 5; seq++) {
+      assert.equal((await send({ seq, skip: true, requestKey: 'skip-key-' + seq })).status, 200);
+    }
+    const result = (await finish()).data.session;
+    assert.equal(result.report.partial, true);
+    assert.equal(result.overallScore, null);
+    assert.equal(report.mock.callCount(), 0);
+    assert.equal(turn.mock.callCount(), 4);
+  });
+
+  test('all studio rubrics reject fabricated evidence, missing suggestions and invalid skill scores', () => {
+    const { validateReport } = require('../services/interviewReport');
+    for (const mode of ['technical', 'company', 'hr', 'jd', 'resume']) {
+      const turns = [answer(1)];
+      const raw = evaluation({ mode, turns });
+      const validate = () => validateReport(raw, turns, 5, mode);
+      assert.equal(validate().mode, mode);
+      raw.skills[1].score = 11;
+      assert.throws(validate);
+      raw.skills[1].score = null;
+      assert.throws(validate);
+      raw.skills[1].seq = null;
+      assert.equal(validate().skills[1].score, null);
+      raw.questionScores[0].evidence = 'invented';
+      assert.throws(validate);
+      raw.questionScores[0].evidence = 'Answer';
+      delete raw.questionScores[0].suggestedAnswer;
+      assert.throws(validate);
+    }
+  });
+
+  test('saved reports export only for their owner and replay separate retries without regrading', async t => {
+    const { start, send, finish, db, get, report } = fixture(t);
+    await start({ ...studio, mode: 'hr' });
+    await send();
+    const path = 'reports/' + db.row._id;
+    assert.equal((await request(path + '/export')).status, 404);
+    const saved = (await finish()).data.session;
+    assert.equal(saved.report.skills[0].label, 'Behavioral reasoning');
+    assert.equal(saved.report.questionScores[0].evidence, 'Answer 1');
+    assert.equal((await request(path + '/export', undefined, other)).status, 404);
+    assert.match((await request(path + '/export')).data.text, /Evidence: Answer 1/);
+    t.mock.method(Session.collection, 'updateOne', async (query, update) => {
+      assert.equal(query['interview.report.questionScores.seq'], 1);
+      assert.equal(query['interview.state'], 'completed');
+      assert.deepEqual(Object.keys(update), ['$push']);
+      if (String(query.user) !== owner || db.row.retries?.length) return { modifiedCount: 0 };
+      db.row.retries = [update.$push.retries];
+      return { modifiedCount: 1 };
+    });
+    const retry = { seq: 1, answer: 'Different example', requestKey: 'retry-001' };
+    assert.equal((await request(path + '/retry', retry, other)).status, 404);
+    assert.equal((await request(path + '/retry', retry)).status, 200);
+    assert.equal((await request(path + '/retry', retry)).status, 200);
+    assert.equal((await request(path + '/retry', { ...retry, answer: 'Edited' })).status, 409);
+    const restored = (await get()).data.session;
+    assert.deepEqual(restored.report, saved.report);
+    assert.equal(restored.retries.length, 1);
+    assert.equal(restored.retries[0].answer, retry.answer);
+    assert.equal(report.mock.callCount(), 1);
+  });
+
+  test('history filters and paginates on the server before serializing safe summaries', async t => {
+    t.mock.method(User.collection, 'findOne', async q => ({ _id: q._id, name: 'Fixture' }));
+    t.mock.method(Session.collection, 'find', (q, options) => {
+      assert.equal(String(q.user), owner);
+      assert.equal(q.difficulty, 'hard');
+      assert.equal(q['interviewContext.mode'], 'hr');
+      assert.equal(+q.$or[0].completedAt.$gte, Date.UTC(2026, 0, 1));
+      assert.equal(options.skip, 20);
+      assert.equal(options.limit, 21);
+      return { toArray: async () => Array(21).fill({ kind: 'voice', interview: { turns: ['hidden'] } }) };
+    });
+    const page = await request('sessions/history?date=2026-01-01&mode=hr&difficulty=hard&page=2');
+    assert.equal(page.data.sessions.length, 20);
+    assert.equal(page.data.hasMore, true);
+    assert.doesNotMatch(JSON.stringify(page.data), /hidden/);
+    for (const invalid of ['date=2026-02-31', 'mode=coding', 'page=-1', 'difficulty=bad']) {
+      assert.equal((await request('reports?' + invalid)).status, 400);
+    }
+  });
+
+  test('analytics streams eligible sessions beyond page one and separates incompatible metrics', async t => {
+    t.mock.method(User.collection, 'findOne', async q => ({ _id: q._id, name: 'Fixture' }));
+    const base = { role: 'Dev', difficulty: 'easy', kind: 'mcq', completedAt: new Date(), overallScore: 6 };
+    const voice = { ...base, kind: 'voice', interviewContext: { mode: 'hr' }, interview: {
+      state: 'completed', report: { mode: 'hr', partial: false, overallScore: 6, rubricVersion: 'studio-1',
+        skills: [{ label: 'Clarity', score: 4, seq: 1 }, { label: 'Answer structure', score: null }] },
+    } };
+    t.mock.method(Session, 'find', q => {
+      assert.equal(q.user, owner);
+      return { select() { return this; }, sort() { return this; }, lean() { return this; },
+        cursor: () => [...Array(23).fill(base), { ...base, overallScore: 0 }, voice,
+          { ...voice, difficulty: 'hard' }, { ...voice, interviewContext: { mode: 'technical' },
+            interview: { state: 'completed', report: { ...voice.interview.report, mode: 'technical' } } },
+          { ...voice, interview: { ...voice.interview, report: { ...voice.interview.report, partial: true } } },
+          { ...voice, interview: { state: 'cancelled' } }, { ...base, overallScore: null }] };
+    });
+    const { data } = await request('analytics/summary');
+    assert.equal(data.total, 27);
+    assert.equal(data.series.length, 4);
+    assert.equal(data.series[0].average, 5.75);
+    assert.equal(data.series[0].trend.length, 12);
+    assert.deepEqual(data.series[1].skills, [{ label: 'Clarity', average: 4, count: 1 }]);
   });
 
   test('studio validates mode-specific inputs before creating sessions or calling AI', async t => {
@@ -521,6 +634,7 @@ module.exports = app => {
     db.row.questions = [{ questionText: 'Old prompt', userAnswer: 'Old answer', feedback: 'Old feedback' }];
     const result = (await get()).data.session;
     assert.equal(result.legacy, true);
+    assert.equal(result.turns[0].score, undefined);
     assert.equal(result.turns[0].answer, 'Old answer');
     assert.equal(result.report, undefined);
     assert.equal((await send()).status, 409);

@@ -114,7 +114,7 @@ exports.startSession = endpoint(async req => ({
   session: await mcq.start(req.user.id, req.body),
 }), 201);
 
-exports.getHistory = endpoint(async req => ({ sessions: await mcq.history(req.user.id) }));
+exports.getHistory = endpoint(req => mcq.history(req.user.id, req.query));
 
 exports.getSession = endpoint(async req => ({
   session: await mcq.readOrSubmit(req.user.id, req.params.id),

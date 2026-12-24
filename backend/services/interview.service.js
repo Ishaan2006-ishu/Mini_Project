@@ -51,6 +51,7 @@ function view(row) {
     pendingKey: state === 'evaluating' ? last.requestKey : undefined,
     turns: turns.map(({ seq, question, answer, answerMode, skipped, quickFeedback }) =>
       ({ seq, question, answer, answerMode, skipped, quickFeedback })),
+    retries: completedAt ? row.retries?.map(({ seq, answer, createdAt }) => ({ seq, answer, createdAt })) : undefined,
     report: completedAt ? report : undefined,
     overallScore: completedAt ? row.overallScore : undefined,
   };
@@ -153,7 +154,7 @@ async function evaluate(row, signal) {
   }
   if (state === 'finalizing') {
     const result = await ai.generateInterviewReport(context, signal);
-    return { report: validateReport(result, context.turns, row.count) };
+    return { report: validateReport(result, context.turns, row.count, context.mode) };
   }
   const isLast = turns.length === row.count || expired(row);
   if (turns.at(-1).skipped) {
