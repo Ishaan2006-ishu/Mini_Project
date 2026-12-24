@@ -90,9 +90,17 @@ export default function InterviewReport({ session }) {
         )}
         {report && (
           <section className="card space-y-4">
+            <h2 className="font-bold text-lg">Interview review</h2>
             <p>{report.summary}</p>
+            {report.skills?.some(skill => Number.isFinite(skill.score)) && <div className="border-l-4 border-teal-600 bg-teal-50 p-4 rounded-r-xl">
+              <h3 className="font-semibold text-teal-950">Practice next</h3>
+              {report.skills.filter(skill => Number.isFinite(skill.score)).sort((a, b) => a.score - b.score).slice(0, 1).map(skill =>
+                <Link className="text-teal-800 underline" key={skill.label} to="/interview-setup"
+                  state={{ topic: skill.label, mode: session.mode }}>Focus on {skill.label} →</Link>)}
+            </div>}
             {report.skills?.map(skill => <div key={skill.label} className="bg-indigo-50 rounded-xl p-4">
               <h2 className="font-semibold">{skill.label} &middot; {Number.isFinite(skill.score) ? skill.score + '/10' : 'Missing evidence'}</h2>
+              {Number.isFinite(skill.score) && <meter aria-label={skill.label} min="0" max="10" value={skill.score} className="w-full" />}
               <p>{skill.reasoning}</p>
               {skill.seq && <a className="underline text-indigo-700" href={'#answer-' + skill.seq}>Evidence in answer {skill.seq}</a>}
             </div>)}

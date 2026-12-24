@@ -168,7 +168,13 @@ const FeedbackView = ({ id }) => {
           <p className="mb-4 text-sm text-gray-600">Time expired. Only answers saved before the deadline were graded.</p>
         )}
         <ExportReport id={id} />
-        {result.kind === 'mcq' && <PracticeActions sessionId={id} />}
+        {result.kind === 'mcq' && <div className="flex flex-wrap items-center gap-x-4">
+          <PracticeActions sessionId={id} />
+          <button className="font-semibold text-indigo-700 text-sm underline" onClick={() => {
+            setActiveTab('questions');
+            setOpen(Math.max(0, questions.findIndex(q => !q.isCorrect)));
+          }}>Review answers and explanations</button>
+        </div>}
         {result.topic && <p className="mb-4 text-sm font-medium text-indigo-800">
           {result.topic} / {result.source} / {result.untimed ? 'Untimed' : 'Timed'} &middot; {correct}/{total} correct.
           {incorrect > 0 && ' Review mistakes in this topic under Incorrect answers.'}
@@ -309,6 +315,7 @@ const FeedbackView = ({ id }) => {
                   {/* Question header — always visible */}
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => setOpen(isOpen ? null : i)}
                     className="w-full p-4 text-left flex items-start justify-between gap-3"
                   >
@@ -446,7 +453,7 @@ const FeedbackView = ({ id }) => {
         <div className="flex flex-col sm:flex-row gap-3 mt-8">
           <button
             type="button"
-            onClick={() => navigate('/practice-zone')}
+            onClick={() => navigate('/practice-zone', { state: { topic: result.topic } })}
             className="btn-primary flex-1 flex items-center justify-center gap-2"
           >
             🔄 Practice Again

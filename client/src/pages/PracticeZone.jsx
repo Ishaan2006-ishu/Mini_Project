@@ -15,7 +15,10 @@ export default function PracticeZone() {
     <main className="max-w-3xl mx-auto px-4 py-8 space-y-5">
       <header className="flex flex-wrap justify-between items-center gap-2">
         <h1 className="text-2xl font-bold">Practice Zone</h1>
-        <Link className="text-indigo-700 underline" to="/practice-select">Role-based tests</Link>
+        <div className="flex flex-wrap gap-4 text-indigo-700 underline text-sm">
+          <Link to="/practice-select">Role-based tests</Link>
+          <Link to="/role-select">Interview MCQs</Link>
+        </div>
       </header>
       <div className="flex flex-wrap gap-2">
         {['Topics', 'Bookmarks', 'Incorrect answers'].map(label =>

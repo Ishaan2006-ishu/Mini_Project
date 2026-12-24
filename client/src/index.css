@@ -6,8 +6,19 @@
   * {
     box-sizing: border-box;
   }
+  :focus-visible {
+    outline: 3px solid #0d9488;
+    outline-offset: 3px;
+  }
+  button, a, input, textarea, select {
+    max-width: 100%;
+  }
+  h1, h2, h3, p {
+    overflow-wrap: anywhere;
+  }
   body {
     font-family: 'Inter', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
     background-color: #f0f4f8;
     color: #1a202c;
     -webkit-font-smoothing: antialiased;
@@ -28,7 +39,7 @@
     @apply border-red-400 focus:ring-red-400;
   }
   .card {
-    @apply bg-white rounded-xl border border-gray-200 shadow-sm p-6;
+    @apply bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6;
   }
   .badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;

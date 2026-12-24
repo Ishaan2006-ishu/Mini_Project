@@ -95,9 +95,9 @@ const History = () => {
             </p>
           </div>
           {activeTab === 'sessions' && (
-            <button onClick={() => navigate('/role-select')}
+            <button onClick={() => navigate('/interview-setup')}
               className="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition-colors">
-              + New Session
+              + New interview
             </button>
           )}
         </div>
@@ -157,15 +157,15 @@ const History = () => {
                 {sessions.map(s => (
                   <button key={s._id} onClick={() => navigate((s.completedAt ? '/feedback/' : s.kind === 'voice' ? '/live-interview/' : s.kind === 'mcq' ? '/session/' : '/feedback/') + s._id)}
                     className="card w-full text-left p-4 cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all flex items-center gap-4">
-                    <div className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center font-bold flex-shrink-0 ${
-                      s.overallScore >= 7 ? 'bg-green-100 text-green-700' : s.overallScore >= 5 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-600'
+                    <div className={`w-16 h-14 rounded-xl flex flex-col items-center justify-center font-bold flex-shrink-0 ${
+                      !Number.isFinite(s.overallScore) ? 'bg-gray-100 text-gray-600' : s.overallScore >= 7 ? 'bg-green-100 text-green-700' : s.overallScore >= 5 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-600'
                     }`}>
                       <span className="text-base leading-none">{s.completedAt ? (s.overallScore ?? '—') : '—'}</span>
-                      <span className="text-xs opacity-70">{s.completedAt ? '/10' : 'Open'}</span>
+                      <span className="text-xs opacity-70">{s.completedAt ? (Number.isFinite(s.overallScore) ? '/10' : 'Unscored') : 'Open'}</span>
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-gray-900 text-sm capitalize">{s.role}{s.kind === 'mcq' ? ' / MCQ ' + [s.topic, s.source].filter(Boolean).join(' / ') : s.mode && ' / ' + s.mode + ' / ' + s.state}{s.partial ? ' · Partial' : s.legacy ? ' · Legacy' : ''}</p>
-                      <div className="flex items-center gap-2 mt-1">
+                      <div className="flex flex-wrap items-center gap-2 mt-1">
                         <span className={`badge capitalize ${dc[s.difficulty] || 'bg-gray-100 text-gray-600'}`}>{s.difficulty}</span>
                         <span className={`badge capitalize ${tc[getSessionType(s)]}`}>{getSessionType(s)}</span>
                         <span className="text-xs text-gray-400">

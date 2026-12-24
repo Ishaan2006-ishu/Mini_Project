@@ -133,10 +133,30 @@ const Dashboard = () => {
           )}
         </div>
 
+        <section className="mb-6 rounded-3xl bg-slate-950 text-white px-5 py-6 sm:p-8">
+          <p className="text-xs uppercase tracking-widest text-teal-300 font-semibold">Your practice plan</p>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight">{user?.targetRole ? 'Prepare for ' + user.targetRole : 'Choose your next session'}</h2>
+          <p className="mt-2 text-sm text-slate-300">{user?.preparationGoals || 'Start a voice or text interview, or warm up with a free practice set.'}</p>
+          <div className="flex flex-wrap gap-3 mt-5">
+            <button onClick={() => navigate('/interview-setup')} className="px-4 py-3 rounded-xl font-semibold text-sm bg-teal-300 hover:bg-teal-200 text-slate-950">Start interview →</button>
+            <button onClick={() => navigate('/practice-zone')} className="px-4 py-3 rounded-xl font-semibold text-sm bg-slate-800 hover:bg-slate-700">Practice Zone</button>
+          </div>
+        </section>
+        <div className="grid sm:grid-cols-3 gap-3 mb-6">
+          {[
+            ['/resumes', 'Resume Studio', 'Review a version or compare a job'],
+            ['/company-prep', 'Company Prep', 'Set goals and track your checklist'],
+            ['/premium', 'Wallet', 'View credits, holds and test packs'],
+          ].map(([path, title, description]) => <button className="card p-4 text-left hover:border-indigo-400" key={path} onClick={() => navigate(path)}>
+            <span className="block font-semibold text-indigo-700">{title} →</span>
+            <span className="text-sm text-gray-600">{description}</span>
+          </button>)}
+        </div>
         <section className="card mb-5 space-y-3">
           <h2 className="text-lg font-bold">Performance trends</h2>
           <p className="text-sm text-gray-600">Totals cover all complete, scored assessments with a known mode.
             Scores and skill comparisons use the selected group only.</p>
+          {!group && <p className="p-4 bg-slate-50 text-slate-700 rounded-xl">Complete a scored session to see your first trend and skill breakdown.</p>}
           {group && <>
             <label className="block text-sm font-medium">Comparison group
               <select className="mt-1 block w-full border p-3 bg-white rounded-xl" value={selected}
@@ -165,6 +185,11 @@ const Dashboard = () => {
               <div className="space-y-3">
                 <h3 className="font-semibold">{group.mode === 'mcq' ? 'Matching topics' : 'Skills'} &middot; lowest average first</h3>
                 {!skillRows.length && <p className="text-sm text-gray-500">No comparable skill evidence.</p>}
+                {skillRows.length > 0 && <button className="text-sm text-indigo-700 underline mb-2" onClick={() => {
+                  const weakest = [...skillRows].sort((a, b) => a.average - b.average)[0]
+                  if (group.mode === 'mcq') navigate('/practice-zone', { state: { topic: weakest.label } })
+                  else navigate('/interview-setup', { state: { topic: weakest.label, mode: group.mode } })
+                }}>Practice lowest-scoring skill</button>}
                 {skillRows.map(skill => <div key={skill.label} className="text-sm">
                   <div className="flex justify-between gap-3">
                     <span>{skill.label} ({skill.count})</span><strong>{skill.average}/10</strong>
@@ -188,44 +213,6 @@ const Dashboard = () => {
               </div>
             </div>
           ))}
-        </div>
-
-        <button onClick={() => navigate('/resumes')}
-          className="mb-6 w-full text-left rounded-2xl border border-indigo-100 bg-white p-5 hover:border-indigo-400">
-          <span className="font-bold text-indigo-700">Resume Studio &rarr;</span>
-          <span className="mt-1 block text-sm text-gray-600">Review your resume, compare a job description and select an interview version.</span>
-        </button>
-
-        <div className="relative bg-indigo-600 rounded-2xl p-5 mb-6 overflow-hidden shadow-lg">
-          <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/5 pointer-events-none" />
-          <div className="absolute right-10 bottom-0 w-24 h-24 rounded-full bg-white/5 pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-white font-bold text-base mb-1">
-                Ready for your next session?
-              </h2>
-              <p className="text-white/70 text-sm">
-                Select a role and start practice or interview instantly.
-              </p>
-            </div>
-
-            <div className="flex gap-2 flex-shrink-0">
-              <button
-                onClick={() => navigate('/practice-zone')}
-                className="bg-white text-indigo-600 font-bold px-4 py-2 rounded-xl text-sm hover:bg-indigo-50 transition-colors shadow-sm"
-              >
-                🧪 Practice
-              </button>
-
-              <button
-                onClick={() => navigate('/interview-setup')}
-                className="bg-indigo-500 text-white font-bold px-4 py-2 rounded-xl text-sm hover:bg-indigo-400 transition-colors border border-white/20"
-              >
-                🎤 Interview
-              </button>
-            </div>
-          </div>
         </div>
 
         <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-5">
