@@ -27,8 +27,8 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 | --- | --- | --- |
 | M0 | Completed and integrated locally on develop-v1 | M0-01 through M0-07 approved. Public release remains blocked. See RELEASE_BLOCKERS.md. |
 | M1 | Completed and integrated locally | M1-01 through M1-04 approved. Billing and external validation gates remain open. |
-| M2 | Implemented locally, awaiting owner review | Resume Studio on feature/m2-resume-studio. |
-| M3 | Planned | Interview Studio and feedback. |
+| M2 | Integrated locally | Approved and fast-forwarded to f6205ac on develop-v1. |
+| M3 | M3-01 and M3-02 awaiting review | Interview Studio on feature/m3-interview-engine. M3-03 and M3-04 remain pending. |
 | M4 | Planned | Company Prep and Practice Zone. |
 | M5 | Planned | Coding Lab. |
 | M6 | Planned | Preparation Coach. |
@@ -182,10 +182,18 @@ Branch feature/m1-identity-profile includes the owner's direct signup commit a13
 - These checks used network-restricted test runners with synthetic data. MongoDB replica-set races, real Razorpay sandbox events, browser and provider behavior remain open. See DEVELOPMENT.md and RELEASE_BLOCKERS.md.
 - No shared database, migrations, index changes, push, PR, deployment or M2 work. Owner subsequently approved local integration. Fast-forwarded develop-v1 from 79c996e to f839d5d. All 111 tests, strict lint and production build passed after integration.
 
-## M2 Resume Studio | 23 December 2026 | Awaiting owner review
+## M2 Resume Studio | 23 December 2026 | Integrated locally
 
 - Local feature/m2-resume-studio from f839d5d. Backend 842db5d covers M2-01 through M2-03 in ResumeAsset, resume.routes, services/resume, the shared AI adapter, credits, hold repair, account export and tests. Existing pdf-parse and Mammoth are reused. The already locked JSZip is now an explicit dependency.
 - Client 8f5d6ca adds /resumes, API calls, dashboard and responsive navigation links, version review and manual corrections, retention and deletion, interview selection, quoted AI review and optional qualified JD comparison.
 - Targeted synthetic document, scanner failure, owner scope, edit, expiry, retry, concurrency and React tests passed. Final npm.cmd --prefix backend test passed 99 service/API and 2 isolated worker tests. npm.cmd --prefix client test passed 24. All 125 tests passed with no skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed.
 - Real parsing used synthetic documents. Scanner, AI, database and transaction behavior used test doubles. No shared data, real charging, migration, push, deployment or M3 work. New upload and analysis flags remain off. See DEVELOPMENT.md and RELEASE_BLOCKERS.md for manual validation and open gates.
-- Next action is owner review of git diff develop-v1...HEAD before local integration.
+- Owner approved M2. Fast-forwarded develop-v1 from f839d5d to f6205ac. All 125 baseline tests, strict lint and production build passed after integration.
+
+## M3-01 and M3-02 | 24 December 2026 | Awaiting owner review
+
+- Local feature/m3-interview-engine from f6205ac. Backend 6b15bb2 extends the M0-06 interview service, controller, routes, Session and ResumeAsset models, context validation, AI adapter, wallet, history, export and synthetic tests.
+- Client 2c2a3dd extends InterviewSetup, LiveInterview, interview answer and report components, navigation, Company Prep, history, API and React regressions.
+- Five non-coding modes, versioned configuration, owner snapshots, bounded generation recovery, pause/resume and cancellation. Resume and JD interviews remain uncharged. No commercial configuration changed.
+- Targeted engine and React checks passed. Final npm.cmd --prefix backend test passed 109 service/API and 2 isolated worker tests. npm.cmd --prefix client test passed 27. All 138 tests passed with no skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed.
+- Synthetic providers, simulated persistence and jsdom only. No shared data, push, deployment or M3 integration. Review git diff develop-v1...HEAD. M3-03 advanced voice work and M3-04 analytics remain pending owner direction.

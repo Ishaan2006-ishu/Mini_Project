@@ -46,3 +46,10 @@ Registry review found no remaining critical or high advisories in either lockfil
 - [ ] Review private storage and encryption at rest, key custody and rotation, access logs, capacity, retention, account erasure and backup expiry. Verify authenticated downloads with two isolated accounts. No public file URLs.
 - [ ] Exercise real replica-set transactions, competing edits and deletes, crash recovery, expired holds, retry and ambiguous acknowledgements. Confirm no duplicate billing or stale selection.
 - [ ] Validate approved AI privacy and retention terms, consent, redaction limits, output quality and estimate calibration. Check browser upload, download, mobile, accessibility and error recovery with synthetic documents. Keep real charging disabled.
+
+## M3-01 and M3-02 verification gates
+
+- [x] Synthetic mode validation, owner controls, deadline checks, frozen resume evidence, retry leases, cancellation, simulated credit accounting and React setup/reconnect checks passed.
+- [ ] Verify MongoDB server clock comparisons, version races, replica-set transactions, interrupted jobs, stale reservation repair and concurrent deletion on disposable infrastructure.
+- [ ] Verify approved provider behavior, feedback quality, prompt isolation, privacy of derived transcripts, retention and free-call abuse limits. Approve resume and JD interview pricing before any charging.
+- [ ] Verify real browsers, mobile layout, microphone and text fallback, network interruption and accessibility. Complete advanced voice UX and analytics separately. All earlier release gates remain open.
