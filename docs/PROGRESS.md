@@ -28,7 +28,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 | M0 | Completed and integrated locally on develop-v1 | M0-01 through M0-07 approved. Public release remains blocked. See RELEASE_BLOCKERS.md. |
 | M1 | Completed and integrated locally | M1-01 through M1-04 approved. Billing and external validation gates remain open. |
 | M2 | Integrated locally | Approved and fast-forwarded to f6205ac on develop-v1. |
-| M3 | M3-01 and M3-02 awaiting review | Interview Studio on feature/m3-interview-engine. M3-03 and M3-04 remain pending. |
+| M3 | M3-01 and M3-02 integrated locally | M3-03 and M3-04 await owner review on feature/m3-experience-analytics. |
 | M4 | Planned | Company Prep and Practice Zone. |
 | M5 | Planned | Coding Lab. |
 | M6 | Planned | Preparation Coach. |
@@ -190,10 +190,18 @@ Branch feature/m1-identity-profile includes the owner's direct signup commit a13
 - Real parsing used synthetic documents. Scanner, AI, database and transaction behavior used test doubles. No shared data, real charging, migration, push, deployment or M3 work. New upload and analysis flags remain off. See DEVELOPMENT.md and RELEASE_BLOCKERS.md for manual validation and open gates.
 - Owner approved M2. Fast-forwarded develop-v1 from f839d5d to f6205ac. All 125 baseline tests, strict lint and production build passed after integration.
 
-## M3-01 and M3-02 | 24 December 2026 | Awaiting owner review
+## M3-01 and M3-02 | 24 December 2026 | Integrated locally
 
 - Local feature/m3-interview-engine from f6205ac. Backend 6b15bb2 extends the M0-06 interview service, controller, routes, Session and ResumeAsset models, context validation, AI adapter, wallet, history, export and synthetic tests.
 - Client 2c2a3dd extends InterviewSetup, LiveInterview, interview answer and report components, navigation, Company Prep, history, API and React regressions.
 - Five non-coding modes, versioned configuration, owner snapshots, bounded generation recovery, pause/resume and cancellation. Resume and JD interviews remain uncharged. No commercial configuration changed.
 - Targeted engine and React checks passed. Final npm.cmd --prefix backend test passed 109 service/API and 2 isolated worker tests. npm.cmd --prefix client test passed 27. All 138 tests passed with no skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed.
-- Synthetic providers, simulated persistence and jsdom only. No shared data, push, deployment or M3 integration. Review git diff develop-v1...HEAD. M3-03 advanced voice work and M3-04 analytics remain pending owner direction.
+- Owner approved local integration. Fast-forwarded develop-v1 from f6205ac to eef27a2. Reran the 138-test baseline, strict lint and production build successfully.
+
+## M3-03 and M3-04 | 24 December 2026 | Ready for owner review
+
+- Local feature/m3-experience-analytics from eef27a2. Commit 598f997 updates Session, account export, interview service and AI adapter, InterviewAnswer, LiveInterview and tests for separate skips, consent, silence and manual review.
+- Commit 1e0354b extends app, session controller, report routes, Session, account, interview, MCQ, report and analytics services and backend tests. Versioned skills, verified quotes, saved retries, scoped history and exports, batched aggregation.
+- Commit 7983904 updates InterviewSetup, InterviewAnswer, InterviewReport, Feedback, History, Dashboard, API and React tests. Preflight mic test, retry practice and grouped trends. DEVELOPMENT.md records behavior and review steps. RELEASE_BLOCKERS.md records remaining validation.
+- During development, targeted mock cases covered skipped turns, speech timeout, late grants, owner isolation, evidence, replay, pagination and metric separation. Final npm.cmd --prefix backend test passed 115 API/service and 2 worker tests. npm.cmd --prefix client test passed 34. All 151 passed without skips. npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build passed.
+- Synthetic data, browser doubles, simulated persistence and mocked providers only. No shared data, live provider, billing change, push, PR or deployment. Next step is owner review of git diff develop-v1...HEAD before any local integration. M4 has not started.

@@ -53,3 +53,9 @@ Registry review found no remaining critical or high advisories in either lockfil
 - [ ] Verify MongoDB server clock comparisons, version races, replica-set transactions, interrupted jobs, stale reservation repair and concurrent deletion on disposable infrastructure.
 - [ ] Verify approved provider behavior, feedback quality, prompt isolation, privacy of derived transcripts, retention and free-call abuse limits. Approve resume and JD interview pricing before any charging.
 - [ ] Verify real browsers, mobile layout, microphone and text fallback, network interruption and accessibility. Complete advanced voice UX and analytics separately. All earlier release gates remain open.
+
+## M3-03 and M3-04 verification gates
+
+- [ ] Check actual device permission prompts, microphone release, silence, browser speech support, keyboard and screen-reader operation and mobile layout in an isolated review environment.
+- [ ] Validate rubric quality and evidence relevance with approved synthetic provider runs. Automated validation checks ranges, references and literal quotes. It cannot judge coaching quality.
+- [ ] Verify conditional retry writes under concurrency, large-history query performance, document growth from repeated practice, and report export privacy with disposable MongoDB data before release.

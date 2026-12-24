@@ -192,3 +192,20 @@ The versioned Studio contract extends the existing /api/interview routes. Legacy
 3. Verify a missing JD or readable selected resume prevents starting the corresponding round. Start with a synthetic selection and edit it separately. Confirm saved context remains stable and other users cannot read or change the round.
 4. Submit an answer, pause, refresh, resume and finish early. Check confirmed answers, remaining time, partial report, history and one settlement. Cancel another round and check the release.
 5. Simulate delayed or malformed provider responses, restart during a lease and retry the saved step. Check that failed generation releases the reservation and late responses cannot reopen cancelled rounds.
+
+## M3-03 and M3-04 | Interview experience and analytics
+
+### Interaction and persistence
+
+- Voice setup and live questions offer an optional local microphone signal check. Browser speech recognition may send audio for transcription. No recording starts on page load. Playback is on demand. Silence ends capture after 1.8 seconds following a result. No response stops listening after 60 seconds. Review the editable draft and press Send answer. Only confirmed turns survive refresh.
+- POST /api/interview/:id/respond accepts a Studio skip with seq, requestKey and skip set to true. It consumes one turn under the existing deadline and version checks. Skips never become evidence. A fully skipped interview finishes without a score. Early scored reports retain the original settlement rules.
+- New Studio reports use studio-1. Each skill needs a confirmed answer reference or a missing-evidence explanation with a null score. Each reviewed answer needs a verbatim quote, feedback and suggested answer. Grades are coaching estimates. Historical results retain their stored fields.
+- GET /api/reports and GET /api/sessions/history accept mode, difficulty, date (UTC completion date or creation date for open attempts) and page (one-based, 20 per page with hasMore). The first lists terminal records. GET /api/reports/:id and GET /api/reports/:id/export return the saved result and readable text in a JSON text field respectively.
+- POST /api/reports/:id/retry takes seq, answer and requestKey. A conditional append stores an independent self-review attempt alongside the session, outside the frozen report. Replaying the same key cannot append twice. Each reviewed answer is eligible. No separate price, AI call or regrade is introduced.
+- GET /api/analytics/summary streams projected owner records in batches of 100. Complete, scored MCQs and full interviews with known mode contribute to totals. Unknown-mode records, partial results, cancellations and retries stay out. UTC streaks start today. Comparison groups separate assessment type, mode, rubric version, role, difficulty, level, company and topic. Averages use every eligible record. The chart shows up to 12 recent points per group. Skill averages count only scored evidence.
+
+### Offline review
+
+1. Use the synthetic tests or a disposable local database with mocked services. Try mic denial, silence and manual transcript edits. Pause, refresh, resume, skip and finish early. Check the deadline and confirmed turns.
+2. Reopen the partial report through History. Follow skill references to saved quotes, save a separate retry, refresh and download the report. Verify the original score is unchanged. Compare with an older interview and a timed MCQ.
+3. Filter by mode, difficulty and UTC date. Change pages, then change filters. Check a dashboard group with over 20 synthetic completions. Switch between MCQ and interview metrics and verify the chart and evidence counts change together.
