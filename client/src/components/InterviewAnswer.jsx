@@ -3,63 +3,22 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 const SILENCE_MS = 1800
 const NO_RESPONSE_MS = 60000
 
-export default function InterviewAnswer({ turn, disabled, onSend, channel, canSkip }) {
-  const [draft, setDraft] = useState('')
-  const [voice, setVoice] = useState(false)
+function useMicrophoneTest(setNotice, disabled) {
   const [testing, setTesting] = useState(false)
   const test = useRef(null)
-  const [listening, setListening] = useState(false)
-  const [notice, setNotice] = useState('')
-  const recognition = useRef(null)
-  const timer = useRef(null)
-  const request = useRef(null)
-  const Recognition = channel !== 'text' && (window.SpeechRecognition || window.webkitSpeechRecognition)
-  const canSpeak = channel !== 'text' && Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance)
-
-  const cancel = useCallback(() => {
-    clearTimeout(timer.current)
-    test.current?.()
-    window.speechSynthesis?.cancel?.()
-    const rec = recognition.current
-    recognition.current = null
-    rec?.abort()
-  }, [])
-
-  const speak = useCallback(() => {
-    if (!canSpeak || recognition.current) return
-    try {
-      window.speechSynthesis.cancel()
-      const utterance = new window.SpeechSynthesisUtterance(turn.question)
-      utterance.rate = 0.92
-      window.speechSynthesis.speak(utterance)
-    } catch {
-      setNotice('Audio unavailable. Read the question above.')
-    }
-  }, [canSpeak, turn.question])
-
   useEffect(() => {
-    if (disabled) {
-      const reset = setTimeout(() => {
-        setListening(false)
+    if (disabled) return
+    return () => {
+      if (test.current) {
+        test.current()
         setTesting(false)
-      }, 0)
-      return () => clearTimeout(reset)
+        setNotice('')
+      }
     }
-    return cancel
-  }, [disabled, cancel])
-
-  const send = (value, mode) => {
-    const answer = value.trim()
-    if (disabled || !answer || answer.length > 4000) return
-    cancel()
-    if (request.current?.answer !== answer || request.current?.answerMode !== mode) {
-      request.current = { seq: turn.seq, answer, answerMode: mode, requestKey: crypto.randomUUID() }
-    }
-    onSend(request.current)
-  }
+  }, [disabled, setNotice])
 
   async function testMic() {
-    cancel()
+    window.speechSynthesis?.cancel?.()
     setTesting(true)
     setNotice('Allow microphone access and say a few words.')
     let stream, audio, interval, timeout
@@ -77,7 +36,7 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
       setNotice(message)
     }
     test.current = release
-    timeout = setTimeout(() => finish('Microphone test timed out. Retry or type below.'), 15000)
+    timeout = setTimeout(() => finish('Microphone test timed out. Retry or use text.'), 15000)
     try {
       stream = await window.navigator.mediaDevices.getUserMedia({ audio: true })
       if (test.current !== release) {
@@ -94,10 +53,77 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
         if (samples.some(n => Math.abs(n - 128) > 5)) finish('Sound detected. Microphone test complete.')
       }, 100)
       clearTimeout(timeout)
-      timeout = setTimeout(() => finish('No sound detected. Check your input or type below.'), 5000)
+      timeout = setTimeout(() => finish('No sound detected. Check your input or use text.'), 5000)
     } catch (error) {
-      finish(error.name === 'NotAllowedError' ? 'Permission denied. Enable microphone access in browser settings or type below.' : 'Microphone unavailable. Retry or type below.')
+      finish(error.name === 'NotAllowedError' ? 'Permission denied. Enable microphone access in browser settings or use text.' : 'Microphone unavailable. Retry or use text.')
     }
+  }
+
+  return { testing, testMic }
+}
+
+export function MicrophoneCheck() {
+  const [notice, setNotice] = useState('')
+  const { testing, testMic } = useMicrophoneTest(setNotice, false)
+  return <div className="space-y-2">
+    {!window.SpeechRecognition && !window.webkitSpeechRecognition &&
+      <p>Speech recognition unavailable. You can still type answers.</p>}
+    {window.navigator?.mediaDevices?.getUserMedia ?
+      <button type="button" disabled={testing} className="underline" onClick={testMic}>
+        {testing ? 'Testing microphone...' : 'Test microphone'}
+      </button> : <p>Microphone test unavailable in this browser.</p>}
+    <p role="status">{notice}</p>
+  </div>
+}
+
+export default function InterviewAnswer({ turn, disabled, onSend, channel, canSkip }) {
+  const [draft, setDraft] = useState('')
+  const [voice, setVoice] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [notice, setNotice] = useState('')
+  const { testing, testMic } = useMicrophoneTest(setNotice, disabled)
+  const recognition = useRef(null)
+  const timer = useRef(null)
+  const request = useRef(null)
+  const Recognition = channel !== 'text' && (window.SpeechRecognition || window.webkitSpeechRecognition)
+  const canSpeak = channel !== 'text' && Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance)
+
+  const cancel = useCallback(() => {
+    clearTimeout(timer.current)
+    window.speechSynthesis?.cancel?.()
+    const rec = recognition.current
+    recognition.current = null
+    rec?.abort?.()
+  }, [])
+
+  const speak = useCallback(() => {
+    if (!canSpeak || recognition.current) return
+    try {
+      window.speechSynthesis.cancel()
+      const utterance = new window.SpeechSynthesisUtterance(turn.question)
+      utterance.rate = 0.92
+      window.speechSynthesis.speak(utterance)
+    } catch {
+      setNotice('Audio unavailable. Read the question above.')
+    }
+  }, [canSpeak, turn.question])
+
+  useEffect(() => {
+    if (disabled) return
+    return () => {
+      cancel()
+      setListening(false)
+    }
+  }, [disabled, cancel])
+
+  const send = (value, mode) => {
+    const answer = value.trim()
+    if (disabled || !answer || answer.length > 4000) return
+    cancel()
+    if (request.current?.answer !== answer || request.current?.answerMode !== mode) {
+      request.current = { seq: turn.seq, answer, answerMode: mode, requestKey: crypto.randomUUID() }
+    }
+    onSend(request.current)
   }
 
   const listen = () => {
@@ -110,23 +136,21 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
       rec.continuous = true
       rec.interimResults = true
       rec.lang = 'en-IN'
-      let spoken = '', transcript = ''
+      let transcript = ''
+      let stopping = false
       const stop = () => {
-        if (recognition.current !== rec) return
+        if (recognition.current !== rec || stopping) return
+        stopping = true
         clearTimeout(timer.current)
-        timer.current = setTimeout(() => { rec.onend?.(); rec.abort() }, 1500)
+        timer.current = setTimeout(() => { rec.onend?.(); rec.abort?.() }, 1500)
         try { rec.stop() } catch { cancel(); setListening(false) }
       }
       rec.onresult = event => {
         if (recognition.current !== rec) return
-        let partial = ''
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) spoken += event.results[i][0].transcript + ' '
-          else partial += event.results[i][0].transcript
-        }
-        transcript = (spoken + partial).trim()
+        transcript = Array.from(event.results, result => result[0].transcript.trim()).join(' ').trim()
         setDraft(transcript)
         setVoice(true)
+        if (stopping) return
         clearTimeout(timer.current)
         timer.current = setTimeout(stop, SILENCE_MS)
       }
@@ -144,7 +168,6 @@ export default function InterviewAnswer({ turn, disabled, onSend, channel, canSk
         setListening(false)
         if (!transcript) {
           setNotice('No speech detected. Try again or type your answer.')
-
         } else if (transcript.length > 4000) {
           setNotice('Shorten the transcript to 4,000 characters before submitting.')
         } else setNotice('Review and edit your transcript before sending.')

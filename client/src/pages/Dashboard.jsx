@@ -47,81 +47,46 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActive] = useState('overview');
 
+  const [stats, setStats] = useState(null);
+  const [selected, setSelected] = useState(0);
+  const [reload, setReload] = useState(0);
+
   useEffect(() => {
-    sessionAPI
-      .getHistory()
-      .then((r) =>
-        setHistory(Array.isArray(r.data.sessions) ? r.data.sessions : [])
-      )
-      .catch(() => setHistory([]))
-      .finally(() => setLoading(false));
-  }, []);
+    let active = true;
+    Promise.all([sessionAPI.getHistory(), sessionAPI.summary()])
+      .then(([recent, summary]) => {
+        if (!active) return;
+        setHistory(recent.data.sessions);
+        setStats(summary.data);
+      })
+      .catch(() => { if (active) setStats(null); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [reload]);
 
   if (loading) return <Loader />;
+  if (!stats) return <><Navbar /><main className="card max-w-xl mx-auto my-8">
+    <p role="alert">Unable to load dashboard statistics.</p>
+    <button className="btn-primary" onClick={() => { setLoading(true); setReload(reload + 1); }}>Retry</button>
+  </main></>;
 
-  const completed = history.filter((s) => s.completedAt);
-  const scored = completed.filter((s) => Number.isFinite(s.overallScore));
-  const total = completed.length;
-
-  const avgScore = scored.length
-    ? (
-        scored.reduce((acc, s) => acc + s.overallScore, 0) / scored.length
-      ).toFixed(1)
-    : null;
-
-  const bestScore = scored.length
-    ? Math.max(...scored.map((s) => s.overallScore))
-    : null;
-
-  const uniqueRoles = [...new Set(history.map((s) => s.role))].length;
-
-  const scoreDist = { excellent: 0, good: 0, average: 0, poor: 0 };
-  scored.forEach((s) => {
-    const pct = (s.overallScore || 0) * 10;
-    if (pct >= 80) scoreDist.excellent++;
-    else if (pct >= 60) scoreDist.good++;
-    else if (pct >= 40) scoreDist.average++;
-    else scoreDist.poor++;
-  });
-
-  const roleCounts = {};
-  history.forEach((s) => {
-    roleCounts[s.role] = (roleCounts[s.role] || 0) + 1;
-  });
-  const topRoles = Object.entries(roleCounts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4);
-
-  const diffCounts = { easy: 0, medium: 0, hard: 0 };
-  history.forEach((s) => {
-    if (diffCounts[s.difficulty] !== undefined) diffCounts[s.difficulty]++;
-  });
-
-  const days = [
-    ...new Set(completed.map((s) => new Date(s.completedAt).toDateString())),
-  ].sort((a, b) => new Date(b) - new Date(a));
-
-  let streak = 0;
-  const today = new Date();
-  for (let i = 0; i < days.length; i++) {
-    const expected = new Date(today);
-    expected.setDate(today.getDate() - i);
-    if (days[i] === expected.toDateString()) streak++;
-    else break;
-  }
-
+  const { total, series, uniqueRoles, topRoles, streak, difficultyCounts: diffCounts } = stats;
+  const group = series[selected];
+  const avgScore = group?.average.toFixed(1);
+  const bestScore = group?.best ?? null;
+  const scoreDist = group?.distribution;
   const recentSessions = history.slice(0, 6);
 
   const kpis = [
     { icon: '🎯', label: 'Sessions Done', value: total },
     {
       icon: '📊',
-      label: 'Average Score',
+      label: 'Group average',
       value: avgScore ? avgScore + '/10' : '—',
     },
     {
       icon: '🏆',
-      label: 'Best Score',
+      label: 'Group best',
       value: bestScore !== null ? bestScore + '/10' : '—',
     },
     {
@@ -131,7 +96,7 @@ const Dashboard = () => {
     },
     {
       icon: '🔥',
-      label: 'Day Streak',
+      label: 'Day streak (UTC)',
       value: streak || 0,
     },
   ];
@@ -148,7 +113,7 @@ const Dashboard = () => {
             </h1>
             <p className="text-sm text-gray-500 mt-0.5">
               {total === 0
-                ? 'You have not started any sessions yet. Lets begin!'
+                ? 'No complete scored sessions yet.'
                 : 'You have completed ' +
                   total +
                   ' session' +
@@ -164,12 +129,50 @@ const Dashboard = () => {
           )}
         </div>
 
-        <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-semibold mb-1">Backend note</p>
-          <p className="text-amber-800 leading-relaxed">
-            The backend is deployed on Render, so the first request may take 50-60 seconds to respond.
-          </p>
-        </div>
+        <section className="card mb-5 space-y-3">
+          <h2 className="text-lg font-bold">Performance trends</h2>
+          <p className="text-sm text-gray-600">Totals cover all complete, scored assessments with a known mode.
+            Scores and skill comparisons use the selected group only.</p>
+          {group && <>
+            <label className="block text-sm font-medium">Comparison group
+              <select className="mt-1 block w-full border p-3 bg-white rounded-xl" value={selected}
+                onChange={event => setSelected(Number(event.target.value))}>
+                {series.map((item, index) => <option key={index} value={index}>
+                  {[item.mode.toUpperCase(), item.type, item.role, item.level, item.difficulty, item.company, item.topic, item.version].filter(Boolean).join(' / ')}
+                </option>)}
+              </select>
+            </label>
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div>
+                <h3 className="font-semibold">{group.mode === 'mcq' ? 'MCQ accuracy' : 'Interview estimates'} &middot; {group.count} completed</h3>
+                <p className="text-xs text-gray-600">Latest {group.trend.length}, oldest first &middot; out of 10</p>
+                <ol className="flex gap-2 overflow-x-auto py-3">
+                  {group.trend.map(({ completedAt, score }, i) => (
+                    <li key={i} className="flex-1 min-w-10 text-xs text-center" title={fmtDate(completedAt)}>
+                      <span>{score}</span>
+                      <div className="my-1 h-24 bg-indigo-50 rounded flex items-end overflow-hidden">
+                        <div className="w-full bg-indigo-600 rounded" style={{ height: score * 10 + '%' }} />
+                      </div>
+                      <time dateTime={completedAt}>{fmtDate(completedAt)}</time>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div className="space-y-3">
+                <h3 className="font-semibold">Skills &middot; lowest average first</h3>
+                {!group.skills.length && <p className="text-sm text-gray-500">No comparable skill evidence.</p>}
+                {group.skills.map(skill => <div key={skill.label} className="text-sm">
+                  <div className="flex justify-between gap-3">
+                    <span>{skill.label} ({skill.count})</span><strong>{skill.average}/10</strong>
+                  </div>
+                  <div className="mt-1 h-2 bg-gray-100 rounded">
+                    <div className="h-full rounded bg-teal-600" style={{ width: skill.average * 10 + '%' }} />
+                  </div>
+                </div>)}
+              </div>
+            </div>
+          </>}
+        </section>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
           {kpis.map(({ icon, label, value }) => (
@@ -248,10 +251,10 @@ const Dashboard = () => {
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="card p-5">
               <h3 className="text-sm font-bold text-gray-900 mb-4">
-                Score Distribution
+                Group score distribution
               </h3>
 
-              {scored.length === 0 ? (
+              {!group ? (
                 <p className="text-sm text-gray-400 italic">No scored sessions yet.</p>
               ) : (
                 <div className="space-y-3">
@@ -285,7 +288,7 @@ const Dashboard = () => {
                       <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                         <div
                           className={'h-full rounded-full transition-all duration-700 ' + color}
-                          style={{ width: (count / scored.length) * 100 + '%' }}
+                          style={{ width: (count / group.count) * 100 + '%' }}
                         />
                       </div>
                     </div>
@@ -299,7 +302,7 @@ const Dashboard = () => {
                 Difficulty Split
               </h3>
 
-              {history.length === 0 ? (
+              {total === 0 ? (
                 <p className="text-sm text-gray-400 italic">No sessions yet.</p>
               ) : (
                 <div className="space-y-3">
@@ -320,8 +323,8 @@ const Dashboard = () => {
                               : 'bg-red-400')
                           }
                           style={{
-                            width: history.length
-                              ? (diffCounts[d] / history.length) * 100 + '%'
+                            width: total
+                              ? (diffCounts[d] / total) * 100 + '%'
                               : '0%',
                           }}
                         />
@@ -380,9 +383,9 @@ const Dashboard = () => {
                   { tip: 'Try Hard difficulty to level up', done: diffCounts.hard > 0 },
                   {
                     tip: 'Try an Interview mode session',
-                    done: history.some((s) => s.type === 'interview'),
+                    done: stats.interviews > 0,
                   },
-                  { tip: 'Aim for 80%+ in every session', done: scoreDist.excellent > 0 },
+                  { tip: 'Aim for 80%+ in every session', done: scoreDist?.excellent > 0 },
                 ].map(({ tip, done }) => (
                   <li key={tip} className="flex items-start gap-2 text-sm text-indigo-800">
                     <span
@@ -443,7 +446,7 @@ const Dashboard = () => {
 
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-gray-900 text-sm capitalize truncate">
-                        {s.role}
+                        {s.role} {s.mode || s.kind} {s.partial && '(partial)'}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         <span
@@ -482,12 +485,12 @@ const Dashboard = () => {
                   </div>
                 ))}
 
-                {history.length > 6 && (
+                {history.length > 0 && (
                   <button
                     onClick={() => navigate('/history')}
                     className="w-full py-3 text-sm font-semibold text-indigo-600 hover:text-indigo-700 text-center transition-colors"
                   >
-                    {'View all ' + history.length + ' sessions →'}
+                    {'View all sessions'}
                   </button>
                 )}
               </div>

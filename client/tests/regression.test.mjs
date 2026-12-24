@@ -18,7 +18,7 @@ const { transformWithOxc } = await import('vite')
 const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
-  'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
+  'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
   'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
   const url = new URL('../src/' + name + '.jsx', import.meta.url)
   const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
@@ -43,6 +43,8 @@ const hooks = registerHooks({
   },
 })
 const { default: Protected } = await import('../src/components/ProtectedRoute.jsx')
+const { default: Dashboard } = await import('../src/pages/Dashboard.jsx')
+const { default: History } = await import('../src/pages/History.jsx')
 const { default: Feedback } = await import('../src/pages/Feedback.jsx')
 const { default: Report } = await import('../src/components/InterviewReport.jsx')
 const { default: Answer } = await import('../src/components/InterviewAnswer.jsx')
@@ -526,4 +528,98 @@ test('microphone denial leaves text enabled and retry releases its track', async
   denied = false
   await act(async () => host.querySelector('button').click())
   assert.equal(stop.mock.callCount(), 1)
+})
+
+test('dashboard uses the complete summary and switches comparison groups without mixing skills', async t => {
+  const group = { mode: 'hr', difficulty: 'hard', role: 'Developer', count: 24, average: 6.5, best: 9,
+    skills: [{ label: 'Behavioral reasoning', average: 6, count: 23 }], trend: [{ completedAt: new Date().toISOString(), score: 8 }],
+    distribution: { good: 24, average: 0, poor: 0, excellent: 0 } }
+  sessionAPI.summary = async () => ({ data: { total: 25, topRoles: [], difficultyCounts: { easy: 0, medium: 0, hard: 25 },
+    series: [group, { ...group, mode: 'mcq', count: 1, average: 8, skills: [] }] } })
+  sessionAPI.getHistory = async () => ({ data: { sessions: [] } })
+  const host = await mount(t, h(Auth.Provider, { value: { user: {} } }, h(Dashboard)))
+  assert.match(host.textContent, /25 sessions/)
+  assert.match(host.textContent, /Behavioral reasoning/)
+  const select = host.querySelector('select')
+  await act(async () => {
+    select.value = '1'
+    select.dispatchEvent(new window.Event('change', { bubbles: true }))
+  })
+  assert.match(host.textContent, /MCQ accuracy/)
+  assert.doesNotMatch(host.textContent, /Behavioral reasoning/)
+})
+
+test('history requests another server page and resets pagination on mode change', async t => {
+  const calls = []
+  sessionAPI.getHistory = async query => {
+    calls.push(query)
+    return { data: { sessions: [], hasMore: true } }
+  }
+  paymentAPI.getTransactionHistory = async () => ({ data: {} })
+  const host = await mount(t, h(Auth.Provider, { value: { user: {} } }, h(History)))
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Next').click())
+  assert.equal(calls.at(-1).page, 2)
+  const select = host.querySelector('select')
+  await act(async () => {
+    select.value = 'hr'
+    select.dispatchEvent(new window.Event('change', { bubbles: true }))
+  })
+  assert.equal(calls.at(-1).mode, 'hr')
+  assert.equal(calls.at(-1).page, 1)
+})
+
+test('report retry shows the saved practice separately and keeps missing skills unscored', async t => {
+  const session = { _id: 'saved', state: 'completed', turns: [turn], count: 1, overallScore: 5, report: {
+    skills: [{ label: 'Clarity', score: null, reasoning: 'Too little evidence' }],
+    questionScores: [{ seq: 1, score: 5, evidence: 'Example', suggestedAnswer: 'Give details' }],
+  } }
+  sessionAPI.retry = t.mock.fn(async (id, body) => ({ data: { retry: body } }))
+  const host = await mount(t, h(Auth.Provider, { value: { user: {} } }, h(Report, { session })))
+  assert.match(host.textContent, /Missing evidence/)
+  const field = host.querySelector('textarea')
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(field, 'Revised example')
+    field.dispatchEvent(new window.Event('input', { bubbles: true }))
+  })
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Save retry').click())
+  assert.match(host.textContent, /Attempt 1.*Revised example/)
+  assert.match(host.textContent, /5\/10/)
+  assert.equal(sessionAPI.retry.mock.calls[0].arguments[1].seq, 1)
+})
+
+test('silence ends recognition without submitting and a late permission grant releases the stream', async t => {
+  let rec, resolvePermission
+  const stop = t.mock.fn()
+  const sent = t.mock.fn()
+  function Voice() {
+    window.navigator.mediaDevices = { getUserMedia: () => new Promise(resolve => { resolvePermission = resolve }) }
+    window.SpeechRecognition = class {
+      start() { rec = this }
+      stop() { this.onend() }
+    }
+    return h(Answer, { turn, onSend: sent })
+  }
+  const host = await mount(t, h(Voice))
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const click = text => act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === text).click())
+  await click('Use microphone')
+  await act(async () => rec.onresult({ results: [{ 0: { transcript: 'Draft' } }] }))
+  await act(async () => t.mock.timers.tick(1800))
+  assert.equal(host.querySelector('textarea').disabled, false)
+  assert.equal(sent.mock.callCount(), 0)
+  await click('Test microphone')
+  await act(async () => t.mock.timers.tick(15000))
+  await act(async () => resolvePermission({ getTracks: () => [{ stop }] }))
+  assert.equal(stop.mock.callCount(), 1)
+  assert.equal(host.querySelector('textarea').value, 'Draft')
+})
+
+test('legacy MCQ details with no grading metadata do not imply a zero score or grade', async t => {
+  sessionAPI.getSession = async () => ({ data: { session: { completedAt: '2026-01-01',
+    kind: 'mcq', questions: [{ questionText: 'Old question', feedback: 'Old feedback' }] } } })
+  const host = await mount(t, h(Auth.Provider, { value: { user: {} } },
+    h(Routes, null, h(Route, { path: '/:id', element: h(Feedback) }))), '/old')
+  assert.match(host.textContent, /Old feedback/)
+  assert.match(host.textContent, /Score unavailable/)
+  assert.doesNotMatch(host.textContent, /Grade F|0%|0\/10/)
 })

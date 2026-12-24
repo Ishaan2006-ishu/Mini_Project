@@ -1,3 +1,4 @@
+import { MicrophoneCheck } from '../components/InterviewAnswer';
 import useQuote from '../components/useQuote'
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -257,6 +258,7 @@ const InterviewSetup = () => {
           <h2 className="font-semibold">{modes[mode]} &middot; {duration} minutes &middot; {difficulty} &middot; {tone}</h2>
           <p>{role || 'Choose a role'}{company && ' at ' + company} &middot; {selectedLevel?.detail || 'Choose experience'} &middot; {channel}</p>
           <p>Profile skills, preparation goals, included resume excerpts, job description and answers may be sent to the AI provider. Remove sensitive details first. Confirmed turns are saved for recovery.</p>
+          {channel === 'voice' && !starting && <MicrophoneCheck />}
           {channel === 'voice' && <p>Your browser may send speech for transcription. Typing stays available.</p>}
         </div>
         {/* Start Button */}

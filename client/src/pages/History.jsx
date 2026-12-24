@@ -14,7 +14,14 @@ const History = () => {
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading]   = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [filter, setFilter]     = useState('all')
+  const [query, setQuery] = useState({ page: 1, mode: '', difficulty: '', date: '' })
+  const [hasMore, setHasMore] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const change = patch => {
+    setLoading(true)
+    setFailed(false)
+    setQuery({ ...query, page: 1, ...patch })
+  }
   const [activeTab, setActiveTab] = useState(location.state?.tab || 'sessions') // 'sessions' or 'transactions'
 
   const fetchTransactions = async () => {
@@ -33,26 +40,25 @@ const History = () => {
   }
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [sessionsRes, transactionsRes] = await Promise.all([
-          sessionAPI.getHistory(),
-          paymentAPI.getTransactionHistory(),
-        ])
-        setSessions(sessionsRes.data.sessions || [])
-        setTransactions(transactionsRes.data.transactions || [])
-      } catch {
-        toast.error('Unable to load history. Please try again.')
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchData()
+    let active = true
+    sessionAPI.getHistory(query).then(({ data }) => {
+      if (!active) return
+      setSessions(data.sessions)
+      setHasMore(data.hasMore)
+    }).catch(() => {
+      if (active) setFailed(true)
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [query])
+
+  useEffect(() => {
+    let active = true
+    paymentAPI.getTransactionHistory()
+      .then(({ data }) => { if (active) setTransactions(data.transactions || []) })
+      .catch(() => { if (active) toast.error('Unable to load transactions. Please try again.') })
+    return () => { active = false }
   }, [])
 
-  if (loading) return <Loader />
-
-  const filtered = filter === 'all' ? sessions : sessions.filter(s => s.difficulty === filter)
   const dc = { easy: 'bg-green-100 text-green-700', medium: 'bg-yellow-100 text-yellow-700', hard: 'bg-red-100 text-red-700' }
   const tc = { practice: 'bg-emerald-100 text-emerald-700', interview: 'bg-indigo-100 text-indigo-700' }
   const getSessionType = (session) => (session?.type === 'practice' ? 'practice' : 'interview')
@@ -68,7 +74,7 @@ const History = () => {
   }
 
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    return new Date(date).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
   }
 
   const formatTime = (date) => {
@@ -84,7 +90,7 @@ const History = () => {
             <h1 className="text-xl font-bold text-gray-900">History</h1>
             <p className="text-sm text-gray-500 mt-0.5">
               {activeTab === 'sessions' 
-                ? `${sessions.length} sessions`
+                ? `Page ${query.page}`
                 : `${transactions.length} transactions`}
             </p>
           </div>
@@ -106,7 +112,7 @@ const History = () => {
                 : 'border-transparent text-gray-600 hover:text-gray-900'
             }`}
           >
-            Sessions ({sessions.length})
+            Sessions
           </button>
           <button
             onClick={() => setActiveTab('transactions')}
@@ -123,26 +129,34 @@ const History = () => {
         {/* Sessions Tab */}
         {activeTab === 'sessions' && (
           <>
-            <div className="flex gap-2 mb-5">
-              {['all', 'easy', 'medium', 'hard'].map(f => (
-                <button key={f} onClick={() => setFilter(f)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
-                    filter === f ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:border-indigo-300'
-                  }`}>{f}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-end gap-3 mb-5 text-sm">
+              {Object.entries({
+                mode: ['hr', 'technical', 'resume', 'jd', 'company', 'mcq', 'legacy'],
+                difficulty: ['easy', 'medium', 'hard'],
+              }).map(([key, options]) => <label key={key} className="capitalize">{key}
+                <select className="block p-2 border rounded-lg bg-white capitalize" value={query[key]}
+                  onChange={e => change({ [key]: e.target.value })}>
+                  <option value="">All</option>
+                  {options.map(value => <option key={value} value={value}>{value}</option>)}
+                </select>
+              </label>)}
+              <label>Date (UTC)
+                <input type="date" value={query.date} className="block p-2 border rounded-lg bg-white"
+                  onChange={e => change({ date: e.target.value })} />
+              </label>
             </div>
 
-            {filtered.length === 0 ? (
+            {loading ? <Loader /> : failed ? <p role="alert">Unable to load history. <button className="underline"
+              onClick={() => change(query)}>Retry</button></p> : sessions.length === 0 ? (
               <div className="card py-12 text-center">
                 <div className="text-4xl mb-3">📂</div>
                 <p className="text-gray-500 text-sm">No sessions found.</p>
               </div>
             ) : (
               <div className="space-y-3">
-                {filtered.map(s => (
-                  <div key={s._id} onClick={() => navigate((s.completedAt ? '/feedback/' : s.kind === 'voice' ? '/live-interview/' : s.kind === 'mcq' ? '/session/' : '/feedback/') + s._id)}
-                    className="card p-4 cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all flex items-center gap-4">
+                {sessions.map(s => (
+                  <button key={s._id} onClick={() => navigate((s.completedAt ? '/feedback/' : s.kind === 'voice' ? '/live-interview/' : s.kind === 'mcq' ? '/session/' : '/feedback/') + s._id)}
+                    className="card w-full text-left p-4 cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all flex items-center gap-4">
                     <div className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center font-bold flex-shrink-0 ${
                       s.overallScore >= 7 ? 'bg-green-100 text-green-700' : s.overallScore >= 5 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-600'
                     }`}>
@@ -150,7 +164,7 @@ const History = () => {
                       <span className="text-xs opacity-70">{s.completedAt ? '/10' : 'Open'}</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 text-sm capitalize">{s.role}{s.mode && ' / ' + s.mode + ' / ' + s.state}{s.partial ? ' · Partial' : s.legacy ? ' · Legacy' : ''}</p>
+                      <p className="font-semibold text-gray-900 text-sm capitalize">{s.role}{s.kind === 'mcq' ? ' / MCQ' : s.mode && ' / ' + s.mode + ' / ' + s.state}{s.partial ? ' · Partial' : s.legacy ? ' · Legacy' : ''}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className={`badge capitalize ${dc[s.difficulty] || 'bg-gray-100 text-gray-600'}`}>{s.difficulty}</span>
                         <span className={`badge capitalize ${tc[getSessionType(s)]}`}>{getSessionType(s)}</span>
@@ -160,10 +174,17 @@ const History = () => {
                       </div>
                     </div>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-300 flex-shrink-0"><polyline points="9 18 15 12 9 6"/></svg>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
+            {!failed && <nav aria-label="History pages" className="flex items-center justify-between my-5">
+              <button className="btn-primary" disabled={loading || query.page === 1}
+                onClick={() => change({ page: query.page - 1 })}>Previous</button>
+              <span>Page {query.page}</span>
+              <button className="btn-primary" disabled={loading || !hasMore}
+                onClick={() => change({ page: query.page + 1 })}>Next</button>
+            </nav>}
           </>
         )}
 

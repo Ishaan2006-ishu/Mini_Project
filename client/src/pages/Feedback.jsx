@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { sessionAPI } from '../services/api';
 import Navbar from '../components/Navbar';
-import InterviewReport from '../components/InterviewReport';
+import InterviewReport, { ExportReport } from '../components/InterviewReport';
 import Loader from '../components/Loader';
 
 const FeedBack = () => {
@@ -59,8 +59,28 @@ const FeedbackView = ({ id }) => {
   if (result.kind === 'voice') return <InterviewReport session={result} />;
 
   // ── Derived values ─────────────────────────────────────────────────────────
-  const score = Number(result.overallScore ?? 0);
+  const score = result.overallScore;
   const questions = Array.isArray(result.questions) ? result.questions : [];
+  const hasGrading = questions.some(q => typeof q.isCorrect === 'boolean') &&
+    questions.every(q => !q.userAnswer || typeof q.isCorrect === 'boolean');
+  if (!hasGrading) {
+    return <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <main className="max-w-3xl mx-auto px-4 py-8 space-y-4">
+        <button className="underline" onClick={() => navigate('/history')}>Back to History</button>
+        <h1 className="text-xl font-bold">{result.role} / Saved MCQ report</h1>
+        <p>Incomplete grading evidence. {Number.isFinite(score) ? 'Saved score ' + score + '/10' : 'Score unavailable'}</p>
+        <ExportReport id={id} />
+        {questions.map((q, index) => <article className="card" key={index}>
+          <h2>{index + 1}. {q.questionText || q.question}</h2>
+          {q.options?.map((option, i) => <p key={i}>{option}</p>)}
+          <p>Your answer: {q.userAnswer || 'Unavailable'}</p>
+          {q.correctAnswer && <p>Correct answer: {q.correctAnswer}</p>}
+          <p>{q.explanation || q.feedback}</p>
+        </article>)}
+      </main>
+    </div>;
+  }
   const total = questions.length;
   const correct = questions.filter((q) => q.isCorrect).length;
   const unanswered = questions.filter((q) => !q.userAnswer).length;
@@ -146,6 +166,7 @@ const FeedbackView = ({ id }) => {
         {result.finalizedBy === 'deadline' && (
           <p className="mb-4 text-sm text-gray-600">Time expired. Only answers saved before the deadline were graded.</p>
         )}
+        <ExportReport id={id} />
         <div className={`card border-2 ${scoreStyle.ring} ${scoreStyle.bg} mb-6 text-center py-8`}>
           <div className="text-5xl mb-2">{emoji}</div>
           <div className={`text-6xl font-black ${scoreStyle.text} mb-1`}>{percentage}%</div>
@@ -153,7 +174,7 @@ const FeedbackView = ({ id }) => {
             Grade {grade} · {label}
           </div>
           <p className="text-gray-500 text-sm">
-            {correct} correct out of {total} questions · Score {score}/10
+            {correct} correct out of {total} questions · {Number.isFinite(score) ? 'Score ' + score + '/10' : 'Score unavailable'}
           </p>
         </div>
 
