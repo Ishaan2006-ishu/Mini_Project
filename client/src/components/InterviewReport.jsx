@@ -64,6 +64,7 @@ export default function InterviewReport({ session }) {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       <main className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+        {session.mockId && <Link className="btn-primary mr-3" to={'/full-mock?id='+session.mockId}>Continue Full Mock</Link>}
         <Link to="/history" className="text-sm text-indigo-700">← History</Link>
         <h1 className="text-2xl font-bold text-gray-900">{role} · Interview feedback</h1>
         {session.completedAt && <ExportReport id={session._id} />}

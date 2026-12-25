@@ -59,6 +59,7 @@ const SessionView = ({ id }) => {
       <Navbar />
 
       <div className="max-w-6xl mx-auto px-4 py-8">
+        {session?.mockId && <Link className="block mb-3 text-indigo-700" to={'/full-mock?id='+session.mockId}>Return to Full Mock</Link>}
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-6">
           <div>
 

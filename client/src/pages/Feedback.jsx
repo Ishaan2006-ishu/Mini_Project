@@ -143,6 +143,7 @@ const FeedbackView = ({ id }) => {
             </svg>
             Back to History
           </button>
+          {result.mockId && <button className="btn-primary" onClick={()=>navigate('/full-mock?id='+result.mockId)}>Continue Full Mock</button>}
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold text-gray-900">Session Results</h1>
             {result.source && <span className="text-sm">{result.source === 'curated' ? 'General curated practice' :

@@ -70,6 +70,8 @@ import ResumeStudio from './pages/ResumeStudio';
 import Dashboard      from './pages/Dashboard';
 import RoleSelect     from './pages/RoleSelect';
 import PracticeSelect from './pages/PracticeSelect';
+import { lazy, Suspense } from 'react';
+import FullMock from './pages/FullMock';
 import PracticeZone from './pages/PracticeZone';
 import Session        from './pages/Session';
 import FeedBack       from './pages/Feedback';
@@ -81,6 +83,8 @@ import Profile        from './pages/Profile';
 // ── NEW: Live AI Interview ──────────────────────────────────────
 import InterviewSetup from './pages/InterviewSetup';
 import LiveInterview  from './pages/LiveInterview';
+
+const CodingLab = lazy(() => import('./pages/CodingLab'));
 
 const App = () => (
   <AuthProvider>
@@ -101,6 +105,8 @@ const App = () => (
       <Route path="/dashboard"       element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/role-select"     element={<ProtectedRoute><RoleSelect /></ProtectedRoute>} />
       <Route path="/practice-select" element={<ProtectedRoute><PracticeSelect /></ProtectedRoute>} />
+      <Route path="/coding" element={<ProtectedRoute><Suspense fallback={<p>Loading editor…</p>}><CodingLab /></Suspense></ProtectedRoute>} />
+      <Route path="/full-mock" element={<ProtectedRoute><FullMock /></ProtectedRoute>} />
       <Route path="/practice-zone" element={<ProtectedRoute><PracticeZone /></ProtectedRoute>} />
       <Route path="/session/:id"     element={<ProtectedRoute><Session /></ProtectedRoute>} />
       <Route path="/feedback/:id"    element={<ProtectedRoute><FeedBack /></ProtectedRoute>} />

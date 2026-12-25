@@ -90,3 +90,8 @@ export const interviewAPI = {
 }
 
 export default api
+
+export const labAPI = {
+  read: path => api.get('/lab/' + path).then(r => r.data),
+  send: (path, body) => api.post('/lab/' + path, body, { timeout: 40000 }).then(r => r.data),
+}

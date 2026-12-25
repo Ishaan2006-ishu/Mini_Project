@@ -112,7 +112,8 @@ function Round({ id }) {
   return (
     <main className="bg-gray-950 min-h-screen text-white px-4 py-8">
       <div className="max-w-3xl mx-auto space-y-5">
-        <Link className="text-indigo-300" to="/history">Back to history</Link>
+        {session?.mockId ? <Link className="text-indigo-300" to={'/full-mock?id='+session.mockId}>Return to Full Mock</Link> :
+          <Link className="text-indigo-300" to="/history">Back to history</Link>}
         {error && <p role="alert" className="text-amber-300">{error}</p>}
         {(error || waiting) && <button disabled={busy} className="btn-primary"
           onClick={() => run(() => sessionAPI.getSession(id))}>Reload saved progress</button>}

@@ -14,6 +14,8 @@ const Navbar = () => {
     { to: '/dashboard',     label: 'Dashboard' },
     { to: '/interview-setup',   label: 'Interview Studio' },
     { to: '/resumes', label: 'Resume Studio' },
+    { to: '/coding', label: 'Coding Lab' },
+    { to: '/full-mock', label: 'Full Mock' },
     { to: '/company-prep',  label: 'Company Prep' },
     { to: '/practice-zone', label: 'Practice Zone' },
     { to: '/premium',       label: 'Credits' },
@@ -57,7 +59,7 @@ const Navbar = () => {
         <div className="hidden xl:flex items-center gap-1">
           {links.map(({ to, label }) => (
             <Link key={to} to={to} aria-current={pathname === to ? "page" : undefined}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors no-underline ${
+              className={`px-2 py-1.5 rounded-lg text-sm font-medium transition-colors no-underline ${
                 pathname === to
                   ? 'bg-indigo-50 text-indigo-600'
                   : 'text-gray-600 hover:bg-gray-100'

@@ -145,6 +145,8 @@ const Dashboard = () => {
         <div className="grid sm:grid-cols-3 gap-3 mb-6">
           {[
             ['/resumes', 'Resume Studio', 'Review a version or compare a job'],
+            ['/coding', 'Coding Lab', 'Solve problems and track accepted submissions'],
+            ['/full-mock', 'Full Mock', 'Build a timed set of interview rounds'],
             ['/company-prep', 'Company Prep', 'Set goals and track your checklist'],
             ['/premium', 'Wallet', 'View credits, holds and test packs'],
           ].map(([path, title, description]) => <button className="card p-4 text-left hover:border-indigo-400" key={path} onClick={() => navigate(path)}>
