@@ -6,7 +6,7 @@ M5, M6 and M7 are paused by owner decision. The milestone lists below retain the
 
 1. PC-01 establishes Atlas startup pinned to mockmate_dev for manual development, sign-in, demo eligibility, credit history, quotes and test payments.
 2. PC-02 connects scanned documents, private versions, corrections, provider feedback and job comparison to interview setup.
-3. PC-03 delivers automatic voice turns, accessible fallback, evidence-based follow-ups, recovery and validated reports.
+3. PC-03 delivers spoken questions and explicit answer confirmation, accessible fallback, evidence-based follow-ups, recovery and validated reports.
 4. PC-04 connects dashboard, navigation, company goals, targeted practice, answer review and compatible analytics.
 5. Verify [acceptance scenarios](PRODUCT_COMPLETION.md), offline regressions, lint, production build and approved provider checks. Record remaining device and provider gaps for owner review. No automatic integration, deployment or downstream work.
 

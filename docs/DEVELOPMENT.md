@@ -57,7 +57,7 @@ npm run dev
 
 Open http://localhost:3000/login. Wait for MongoDB connected and the API at http://localhost:5800. If Windows blocks the npm PowerShell shim, npm.cmd run dev invokes the same script. Stop a running instance with Ctrl+C before starting another.
 
-The dev launcher reads the Atlas SRV URI from backend/.env, preserves connection options and selects only mockmate_dev. It checks the database name before creating development collections and unique indexes or scheduling expired reservation recovery. It rejects a conflicting shell URI or non-development NODE_ENV. No deployment accounts are copied. Use synthetic records only. Standard regression tests stay offline.
+The dev launcher reads the Atlas SRV URI from backend/.env, preserves connection options and selects only mockmate_dev. It checks the database name before creating development collections and unique indexes or scheduling expired reservation recovery. It rejects a conflicting shell URI or non-development NODE_ENV. Development adds missing company reference documents for five employers using insert-only upserts. No deployment accounts are copied. Use synthetic records only. Standard regression tests stay offline.
 
 On this workstation no extra setup is needed. First launch creates ignored backend/.env.development.local if missing. Preserve its unique session and document keys for subsequent runs. Windows uses AMSI with the installed antivirus and .NET Framework compiler. Other platforms require local clamd. Uploads fail closed if scanning fails.
 
@@ -211,7 +211,7 @@ The versioned Studio contract extends the existing /api/interview routes. Legacy
 
 ### Interaction and persistence
 
-- Voice setup and live questions offer an optional local microphone signal check. Browser speech recognition may send audio for transcription. Choosing voice enables narration and automatic microphone turns. After 1.8 seconds of silence, final results submit. Interim drafts require review. Listening stops after 60 seconds without input. Interrupt to answer early, or switch to manual review before editing. Only confirmed turns survive refresh.
+- Voice setup and live questions offer an optional local microphone signal check. Browser speech recognition may send audio for transcription. Voice defaults to spoken questions. Test speaker and microphone separately. Start recognition explicitly. Silence stops capture after 1.8 seconds. Review the draft and click Send answer. Only confirmed turns survive refresh.
 - POST /api/interview/:id/respond accepts a Studio skip with seq, requestKey and skip set to true. It consumes one turn under the existing deadline and version checks. Skips never become evidence. A fully skipped interview finishes without a score. Early scored reports retain the original settlement rules.
 - New Studio reports use studio-1. Each skill needs a confirmed answer reference or a missing-evidence explanation with a null score. Each reviewed answer needs a verbatim quote, feedback and suggested answer. Grades are coaching estimates. Historical results retain their stored fields.
 - GET /api/reports and GET /api/sessions/history accept mode, difficulty, date (UTC completion date or creation date for open attempts) and page (one-based, 20 per page with hasMore). The first lists terminal records. GET /api/reports/:id and GET /api/reports/:id/export return the saved result and readable text in a JSON text field respectively.

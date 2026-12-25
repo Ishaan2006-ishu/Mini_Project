@@ -236,3 +236,11 @@ This supersedes the previous startup entry. On feature/product-completion, aaa42
 Running npm test in backend passed 130 application checks and 2 worker checks. In client, npm test passed 40, npm run lint -- --max-warnings 0 and npm run build passed. Offline tests had no database access. Separate Chrome checks used synthetic Atlas development records, bounded OpenRouter requests and Razorpay test orders. The first checkout returned 502. A subsequent test order opened checkout. No payment was made. Repeated AI evidence validation failures were recovered without resetting progress or bypassing validation.
 
 Owner checks remain for Google identity, password recovery email, microphone and speaker behavior, privileged UI, legacy role flows, sandbox capture and webhooks. No role changes or live payments. Review is local. No merge, push or deployment. M5 through M7 remain paused.
+
+## PC-03 and PC-04 · Conversation and company review, 25 December 2026
+
+Local branch feature/product-completion. Backend 532cb1a adds source metadata, role retrieval, development-only insert-on-missing guides, generated practice context and offline tests. Client 912e4c0 adds speech adapters and explicit turn review, company selection and editing, source labels and retry handling. See PRODUCT_COMPLETION.md for the before/after Chrome checks, employer references, limitations and device steps.
+
+The initial parallel run had a PDF/DOCX worker failure and outdated UI expectations. Updated the fixtures for the new catalogue call and voice default. Reran sequentially without weakening the worker guard. Backend npm test passed 131 application checks plus two isolated worker checks. Client npm test passed 40. Client npm run lint -- --max-warnings 0 and npm run build passed.
+
+Synthetic browser activity was confined to mockmate_dev with bounded OpenRouter calls. Native browser synthesis events passed. Network-restricted recognition failed and the editable fallback remained available. Injected transcript events were used for the answer lifecycle. No physical audio or real speech accuracy claims. Owner acceptance remains pending. No push, merge, deployment, paid voice integration or payment. M5 through M7 remain paused.
