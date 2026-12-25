@@ -276,3 +276,12 @@ Local branch `feature/m6-preparation-coach`, integrated locally into `develop-v1
 - Synthetic browser review passed plan creation, task completion, rescheduling, coach chat, proposal regeneration/acceptance and reload persistence.
 - Live provider quality and production provider/privacy review remain open. No credit debit occurs for planning or chat.
 - No live payment, deployment, push or merge was performed.
+
+## M7 Release Readiness · 25 December 2026
+
+Local branch `feature/m7-release-readiness`. Added request correlation, liveness/readiness, general API throttling, security headers, production configuration guards, graceful shutdown and admin process metrics.
+
+- Focused M7 tests passed: 4/4.
+- Live replica-set, external provider, staging and hosting validation remains blocked or owner-gated.
+- Live Razorpay credentials fail closed in production startup.
+- No live payment, deployment, push or merge was performed.

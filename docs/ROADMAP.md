@@ -1,8 +1,8 @@
 # MockMate Pro — Release 1.0 Roadmap
 
-## Current priority · M6 owner review
+## Current priority · M8 brand and UI transformation
 
-M0–M4 and the four noncoding Full Mock stages are integrated locally through ef3d8f2. The owner [deferred Coding Lab](M5.md). The [AI Preparation Coach](M6.md) is on feature/m6-preparation-coach for manual acceptance. M7 remains gated.
+M0–M4 and the four noncoding Full Mock stages are integrated locally. M5 Coding Lab remains deferred. M6 is owner-approved and integrated locally. M7 release-readiness implementation is on `feature/m7-release-readiness`; external production gates remain open. M8 is the current UI transformation milestone.
 
 1. PC-01 establishes Atlas startup pinned to mockmate_dev for manual development, sign-in, demo eligibility, credit history, quotes and test payments.
 2. PC-02 connects scanned documents, private versions, corrections, provider feedback and job comparison to interview setup.

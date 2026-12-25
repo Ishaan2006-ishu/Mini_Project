@@ -3,6 +3,7 @@ if (require.main === module) {
   const local = process.argv.includes('--development');
   if (local) require('./scripts/development').configure();
   else require('dotenv').config();
+  if (!local) require('./config/production').validateProduction();
   if (local) {
     const mongoose = require('mongoose');
     mongoose.set('autoCreate', false);
@@ -19,8 +20,17 @@ if (require.main === module) {
       require('./services/repair').schedule();
     }
     const PORT = process.env.PORT || 5800;
-    app.listen(PORT, local ? '127.0.0.1' : undefined, () =>
+    const server = app.listen(PORT, local ? '127.0.0.1' : undefined, () =>
       console.log(`🚀 Server running on port ${PORT} (${APP_CONSTANTS.NODE_ENV})`)
     );
+    for (const signal of ['SIGTERM', 'SIGINT']) {
+      process.once(signal, () => {
+        server.close(async () => {
+          await require('mongoose').disconnect();
+          process.exit(0);
+        });
+        setTimeout(() => process.exit(1), 10000).unref();
+      });
+    }
   });
 }
