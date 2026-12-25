@@ -244,3 +244,7 @@ Local branch feature/product-completion. Backend 532cb1a adds source metadata, r
 The initial parallel run had a PDF/DOCX worker failure and outdated UI expectations. Updated the fixtures for the new catalogue call and voice default. Reran sequentially without weakening the worker guard. Backend npm test passed 131 application checks plus two isolated worker checks. Client npm test passed 40. Client npm run lint -- --max-warnings 0 and npm run build passed.
 
 Synthetic browser activity was confined to mockmate_dev with bounded OpenRouter calls. Native browser synthesis events passed. Network-restricted recognition failed and the editable fallback remained available. Injected transcript events were used for the answer lifecycle. No physical audio or real speech accuracy claims. Owner acceptance remains pending. No push, merge, deployment, paid voice integration or payment. M5 through M7 remain paused.
+
+## Owner acceptance · 25 December 2026
+
+Ishaan confirmed the corrected M0–M4 product through f7b6198 after manual testing and approved local integration including M4. M5 may proceed after integration checks. M6 remains gated.
