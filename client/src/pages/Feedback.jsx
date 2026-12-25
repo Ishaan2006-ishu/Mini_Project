@@ -145,6 +145,8 @@ const FeedbackView = ({ id }) => {
           </button>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold text-gray-900">Session Results</h1>
+            {result.source && <span className="text-sm">{result.source === 'curated' ? 'General curated practice' :
+              result.source === 'retry' ? 'Independent retry' : result.company ? 'AI company simulation' : 'AI-generated practice'}</span>}
             <span className={`badge capitalize ${diffBadge[result.difficulty] || 'bg-gray-100 text-gray-600'}`}>
               {result.difficulty}
             </span>

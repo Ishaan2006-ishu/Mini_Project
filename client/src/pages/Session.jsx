@@ -69,6 +69,10 @@ const SessionView = ({ id }) => {
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                   {session?.company ? `${session.company} · ` : ''}{session?.role} {session.topic} {session.untimed && ' / Untimed'}
                 </p>
+                {session.source && <p className="text-xs text-slate-600">
+                  {session.source === 'curated' ? 'General curated practice' : session.source === 'retry' ? 'Independent retry' :
+                    session.company ? 'AI company simulation' : 'AI-generated practice'}
+                </p>}
                 <h1 className="text-base font-bold text-gray-900">
                   Question {current + 1} of {qs.length}
                 </h1>

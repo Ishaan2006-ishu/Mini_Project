@@ -25,7 +25,8 @@ export default function useQuote(activity) {
     }
     return { requestKey: start.current.requestKey, quoteVersion: quote?.version }
   }
-  function refresh() {
+  function refresh(newAttempt = false) {
+    if (newAttempt === true) start.current = null
     setWallet(null)
     setRevision(value => value + 1)
   }

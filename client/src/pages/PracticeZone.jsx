@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import PracticeActions from '../components/PracticeActions'
 import useQuote from '../components/useQuote'
-import { sessionAPI } from '../services/api'
+import { companyAPI, sessionAPI } from '../services/api'
 
 const field = 'block mt-1 bg-white border border-gray-300 rounded-xl p-3 w-full text-gray-900'
 
@@ -36,6 +36,8 @@ function Setup({ preset }) {
   const navigate = useNavigate()
   const [data, setData] = useState(null)
   const [refresh, setRefresh] = useState(0)
+  const [companies, setCompanies] = useState([])
+  const [catalogueError, setCatalogueError] = useState(false)
   const [target, setTarget] = useState(preset)
   const [topic, setTopic] = useState(preset?.topic || '')
   const [difficulty, setDifficulty] = useState('easy')
@@ -47,6 +49,9 @@ function Setup({ preset }) {
   const quote = useQuote('mcq')
   useEffect(() => {
     let live = true
+    companyAPI.getCompanies().then(({ data }) => {
+      if (live) { setCompanies(data.companies); setCatalogueError(false) }
+    }).catch(() => { if (live) setCatalogueError(true) })
     sessionAPI.topics().then(res => {
       if (live) setData(res.data)
     }).catch(() => { if (live) setError('Could not load topics.') })
@@ -55,13 +60,22 @@ function Setup({ preset }) {
   if (!data) return error ? <p role="alert">{error} <button className="underline"
     onClick={() => { setError(''); setRefresh(refresh + 1) }}>Retry</button></p> : <p role="status">Loading topics...</p>
   if (!data.topics.length) return <p>No topics available yet.</p>
-  const selected = data.topics.find(item => item.topic === topic) || data.topics[0]
+  const roles = company => company?.roles.filter(r => r.guide && r.status !== 'unpublished') || []
+  const options = roles(companies.find(c => c.name === target?.company))
+  const guide = options.find(r => r.title === target?.role)?.guide
+  const available = guide ? data.topics.filter(t => guide.topics.includes(t.topic)) : data.topics
+  function choose(company, role) {
+    setTarget(company && role ? { company, role: role.title } : null)
+    setTopic(role?.guide.topics[0] || '')
+    setError('')
+  }
+  const missingGuide = target?.company && (!guide || !available.length)
+  const selected = available.find(item => item.topic === topic) || available[0] || data.topics[0]
   const prompts = selected.prompts[difficulty]
   const curated = source === 'curated'
   const counts = curated ? prompts.map((_, i) => i + 1) : [2, 5, 10, 15, 20, 25, 30]
   function changeTopic(value) {
     setTopic(value)
-    setTarget(null)
     setError('')
   }
   async function start() {
@@ -74,6 +88,7 @@ function Setup({ preset }) {
       const { data } = await sessionAPI.startSession({ ...config, ...quote.request(config) })
       navigate('/session/' + data.session.id)
     } catch (err) {
+      if (err.response?.data?.generationFailed === true) quote.refresh(true)
       setError(err.response?.data?.message || 'Could not start this assessment. Try again.')
     } finally { setBusy(false) }
   }
@@ -84,19 +99,38 @@ function Setup({ preset }) {
         <p className="text-sm">Complete a curated set on this topic.</p>
       </div>
       <button className="bg-white text-indigo-800 px-4 py-2 rounded-xl font-semibold" onClick={() => {
-        changeTopic(data.daily); setSource('curated'); setCount(2)
+        setTarget(null); changeTopic(data.daily); setSource('curated'); setCount(2)
       }}>Choose daily task</button>
     </section>
     <section className="card space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 text-sm font-medium">
+        <label>Company focus
+          <select className={field} disabled={busy} value={target?.company || ''} onChange={e => {
+            const company = companies.find(c => c.name === e.target.value)
+            choose(company?.name, roles(company)[0])
+          }}>
+            <option value="">General practice</option>
+            {companies.filter(c => roles(c).length).map(c => <option key={c.name}>{c.name}</option>)}
+          </select>
+        </label>
+        {target?.company && <label>Practice role
+          <select className={field} disabled={busy} value={target.role} onChange={e => choose(target.company, options.find(r => r.title === e.target.value))}>
+            {options.map(r => <option key={r.title}>{r.title}</option>)}
+          </select>
+        </label>}
+      </div>
+      {catalogueError && <p role="alert">Company list unavailable. <button onClick={() => setRefresh(refresh + 1)}>Retry</button></p>}
+      <p className="text-sm text-gray-600">{curated ? 'Free general questions from the MockMate bank' :
+        target?.company ? 'AI-generated company-style practice · simulated questions' : 'AI-generated general practice'}</p>
       {target?.company && <p className="text-indigo-800">{target.company} / {target.role} / Simulated practice
         <button className="ml-3 underline" onClick={() => setTarget(null)}>Clear target</button>
       </p>}
       <fieldset disabled={busy} className="grid sm:grid-cols-2 gap-4 text-sm font-medium">
         <label className="sm:col-span-2">Topic
           <select className={field} value={selected.topic} onChange={e => changeTopic(e.target.value)}>
-            {[...new Set(data.topics.map(t => t.category))].map(category =>
+            {[...new Set(available.map(t => t.category))].map(category =>
               <optgroup key={category} label={category}>
-                {data.topics.filter(t => t.category === category).map(t => <option key={t.topic}>{t.topic}</option>)}
+                {available.filter(t => t.category === category).map(t => <option key={t.topic}>{t.topic}</option>)}
               </optgroup>)}
           </select>
         </label>
@@ -125,6 +159,7 @@ function Setup({ preset }) {
           </select>
         </label>
       </fieldset>
+      {missingGuide && <p role="status">Waiting for a published topic. Clear the target to practise general questions.</p>}
       {curated ? <details className="rounded-xl bg-teal-50 p-4 text-sm">
         <summary className="cursor-pointer font-semibold text-teal-900">Free preview / {prompts.length} questions available</summary>
         <ol className="list-decimal pl-6 mt-3 space-y-2">{prompts.map(p => <li key={p}>{p}</li>)}</ol>
@@ -132,7 +167,7 @@ function Setup({ preset }) {
         {!minutes && <span className="block">Any reserved credits remain on hold until you submit.</span>}
       </p>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
-      <button className="btn-primary w-full" disabled={busy || (!curated && !quote.ready) || !counts.includes(count)} onClick={start}>
+      <button className="btn-primary w-full" disabled={busy || missingGuide || (!curated && !quote.ready) || !counts.includes(count)} onClick={start}>
         {busy ? 'Preparing assessment...' : curated ? 'Start free practice' : 'Start AI practice'}
       </button>
     </section>

@@ -48,6 +48,7 @@ const InterviewSetup = () => {
   const preset = useLocation().state;
   const [mode, setMode] = useState(preset?.company ? 'company' : ['resume', 'hr', 'jd'].includes(preset?.mode) ? preset.mode : 'technical');
   const [company, setCompany] = useState(preset?.company || '');
+  const [round, setRound] = useState('technical');
   const [companies, setCompanies] = useState([]);
   const [resume, setResume] = useState(null);
   const [includeResume, setIncludeResume] = useState(false);
@@ -56,7 +57,7 @@ const InterviewSetup = () => {
   const [tone, setTone] = useState('neutral');
   const [difficulty, setDifficulty] = useState(({ Entry: 'easy', Senior: 'hard' })[preset?.level] || 'medium');
   const [duration, setDuration] = useState(20);
-  const [channel, setChannel] = useState('text');
+  const [channel, setChannel] = useState('voice');
   const [reload, setReload] = useState(0);
   const [contextError, setContextError] = useState('');
   const companyMode = mode === 'company';
@@ -88,6 +89,7 @@ const InterviewSetup = () => {
     return () => { live = false; };
   }, [companyMode, useResume, reload]);
 
+  const guide = companyMode && companies.find(c => c.name === company)?.roles.find(r => r.title === role)?.guide;
   const choices = companyMode ? companies.find(c => c.name === company)?.roles.filter(r => r.status !== 'unpublished').map(r => r.title) || [] : roles;
   const quote = useQuote(mode === 'resume' ? 'resumeInterview' : mode);
   const valid = role.trim() && level && (!companyMode || choices.includes(role)) &&
@@ -97,7 +99,7 @@ const InterviewSetup = () => {
     if (!level) return toast.error('Please select your experience level');
     setStarting(true);
     try {
-      const config = { mode, role, level, company: company.trim(), difficulty, tone, topic: topic.trim(),
+      const config = { mode, ...(companyMode && { round }), role, level, company: company.trim(), difficulty, tone, topic: topic.trim(),
         durationMinutes: duration, channel, jobDescription: jobDescription.trim(),
         ...(useResume && { resumeId: resume.id, resumeRevision: resume.revision }) };
       const { data } = await interviewAPI.start({ ...config, ...quote.request(config) });
@@ -137,12 +139,24 @@ const InterviewSetup = () => {
           </div>
           {companyMode ? <>
             <label className="block text-sm font-semibold">Company
-              <select className={input} value={company} onChange={e => { setCompany(e.target.value); setRole(''); }}>
+              <select className={input} value={company} onChange={e => { setCompany(e.target.value); setRole(''); setTopic(''); }}>
                 <option value="">Choose company</option>
                 {companies.map(c => <option key={c.id}>{c.name}</option>)}
               </select>
             </label>
-            <p className="text-sm text-gray-600">Company practice is a simulation. Questions are not verified employer questions.</p>
+            <label className="block font-semibold">Practice round
+              <select className={input} value={round} onChange={e => { setRound(e.target.value); setTopic(''); }}>
+                <option value="technical">Technical</option><option value="behavioral">Behavioral</option>
+              </select>
+            </label>
+            <p className="text-sm text-gray-600">{guide ? 'AI-generated company simulation' : 'General AI practice until a guide is selected'} · No verified employer questions.</p>
+            {guide && <div className="rounded-xl bg-indigo-50 p-3 text-sm space-y-2">
+              <strong>Practice focus</strong>
+              <p>{guide.knowledge?.[round] || guide.template}</p>
+              <p>{guide.topics.join(' · ')}</p>
+              {guide.knowledge && <a className="underline" href={guide.knowledge.source} target="_blank" rel="noreferrer">
+                Employer context · {guide.knowledge.status} {guide.knowledge.reviewed}</a>}
+            </div>}
           </> : <label className="block text-sm font-semibold">Target company (optional)
             <input className={input} maxLength={120} value={company} onChange={e => setCompany(e.target.value)} />
           </label>}
@@ -169,7 +183,7 @@ const InterviewSetup = () => {
                   <button
                     key={label}
                     aria-pressed={role === label}
-                    onClick={() => setRole(label)}
+                    onClick={() => { setRole(label); if (companyMode) setTopic(''); }}
                     className={`px-3 py-2.5 rounded-lg text-sm font-medium border-2 text-left capitalize transition-all ${
                       role === label
                         ? 'border-indigo-500 bg-indigo-600 text-white'
@@ -259,7 +273,7 @@ const InterviewSetup = () => {
           <p>{role || 'Choose a role'}{company && ' at ' + company} &middot; {selectedLevel?.detail || 'Choose experience'} &middot; {channel}</p>
           <p>Profile skills, preparation goals, included resume excerpts, job description and answers may be sent to the AI provider. Remove sensitive details first. Confirmed turns are saved for recovery.</p>
           {channel === 'voice' && !starting && <MicrophoneCheck />}
-          {channel === 'voice' && <p>Voice mode reads questions aloud and sends your answer after a pause. Your browser may use a transcription service. Switch to manual review or typing at any time.</p>}
+          {channel === 'voice' && <p>Questions play aloud. Click Use microphone, review your transcript and select Send answer. Your browser may use a transcription service. You can type at any time.</p>}
         </div>
         {/* Start Button */}
         <p className="mb-3 text-sm text-gray-600" aria-live="polite">

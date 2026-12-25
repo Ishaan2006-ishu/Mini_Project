@@ -12,7 +12,7 @@ function Round({ id }) {
   const navigate = useNavigate()
   const [session, setSession] = useState(null)
   const [now, setNow] = useState(0)
-  const [manual, setManual] = useState(false)
+  const [muted, setMuted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const running = useRef(false)
@@ -117,7 +117,7 @@ function Round({ id }) {
         {(error || waiting) && <button disabled={busy} className="btn-primary"
           onClick={() => run(() => sessionAPI.getSession(id))}>Reload saved progress</button>}
         {(!session && !error || busy || waiting) && <p role="status">
-          {state === 'finalizing' ? 'Preparing your report…' : state === 'evaluating' || (active && busy) ? 'Reviewing your answer…' : 'Processing interview...'}
+          {state === 'finalizing' ? 'Preparing your report…' : state === 'evaluating' ? 'Reviewing your answer and preparing the next turn…' : active && busy ? 'Saving progress…' : 'Processing interview...'}
         </p>}
         {studio && session.jobState === 'retry' && !busy && !error && <p role="alert" className="rounded-xl bg-amber-950 p-4 text-amber-100">
           The interviewer could not complete this step. Your confirmed answers are safe. Retry the saved step when available.
@@ -126,6 +126,11 @@ function Round({ id }) {
           {studio && <p className="text-indigo-300 capitalize">{session.mode} / {session.difficulty} / {session.durationMinutes} minutes {session.company && ' / ' + session.company}</p>}
           <h1 className="text-2xl font-bold">{session.role} · {session.level}</h1>
           <p>{confirmed.length} of {session.count} answers saved {savedTurns.length > confirmed.length && " / " + (savedTurns.length - confirmed.length) + " skipped"} · {seconds ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'Time expired'}</p>
+          {session.mode === 'company' && <p className="text-sm text-teal-200">
+            {session.practiceTemplate ? 'AI company simulation · ' + session.practiceTemplate.round : 'General AI practice'}
+            {session.practiceTemplate?.source && <a className="ml-2 underline" target="_blank" rel="noreferrer"
+              href={session.practiceTemplate.source}>Employer context · {session.practiceTemplate.status}</a>}
+          </p>}
           <progress className="block w-full accent-teal-400" aria-label="Interview progress" value={savedTurns.length} max={session.count} />
           {studio && <div className="flex items-center flex-wrap gap-4">
             {active && session.pauseBudgetMs > 0 && <button className="text-indigo-200 underline" disabled={busy}
@@ -152,7 +157,7 @@ function Round({ id }) {
             {confirmed.at(-1)?.quickFeedback && <p className="text-indigo-200">{confirmed.at(-1).quickFeedback}</p>}
             <h2 className="text-xl font-semibold break-words">{last.seq}. {last.question}</h2>
             <InterviewAnswer key={last.seq} turn={last} channel={session.channel}
-              automatic={studio && session.channel === 'voice' && !manual} onManual={setManual}
+              automatic={studio && session.channel === 'voice'} muted={muted} onMute={setMuted}
               disabled={paused || busy || Boolean(error)} onSend={send} canSkip={studio} />
           </section>}
           {state === 'failed' && <p>Opening question unavailable. <Link className="underline" to="/interview-setup">Start again</Link></p>}

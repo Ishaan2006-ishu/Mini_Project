@@ -71,7 +71,7 @@ const CompanyPrep = () => {
       state: {
         company: company.name,
         role: role.title,
-        level: role.level, topic: role.guide?.topics.join(', ').slice(0, 250),
+        level: role.level, topic: role.guide?.topics[0],
       },
     })
   }
@@ -187,6 +187,18 @@ const CompanyPrep = () => {
                         <h4 className="font-semibold">Recruitment guidance</h4>
                         <p>{guide.guidance} Rounds can vary by opening and location.</p>
                         <a href={guide.source} target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline">Check employer source</a>
+                        {guide.knowledge && <section className="space-y-2 rounded-xl bg-indigo-50 p-4">
+                          <h4 className="font-semibold">Company context · {guide.knowledge.status}</h4>
+                          <p>{guide.knowledge.profile}</p>
+                          <p>{guide.knowledge.stages}</p>
+                          <a className="text-indigo-700 underline" href={guide.knowledge.source} target="_blank" rel="noreferrer">
+                            Employer reference · {guide.knowledge.reviewed}
+                          </a>
+                          <h4 className="font-semibold">Original MockMate questions</h4>
+                          <p>Technical · {guide.knowledge.technical}</p>
+                          <p>Behavioral · {guide.knowledge.behavioral}</p>
+                          <p className="text-xs">Employer references inform the scenario. No past interview questions are claimed.</p>
+                        </section>}
                         <h4 className="font-semibold">MockMate preparation</h4>
                         <p>{guide.preparation}</p>
                         <div className="flex flex-wrap gap-2">
@@ -242,7 +254,10 @@ function GuideEditor({ company, role, topics, refresh }) {
     setBusy(true)
     try {
       await companyAPI.publish(company.slug, {
-        ...Object.fromEntries(form), title: role.title, revision: company.revision,
+        ...Object.fromEntries(form),
+        ...(form.get('knowledge-profile') && { knowledge: Object.fromEntries(
+          [...form].filter(([key]) => key.startsWith('knowledge-')).map(([key, value]) => [key.slice(10), value])) }),
+        title: role.title, revision: company.revision,
         topics: form.getAll('topics'), published: form.has('published'),
       })
       refresh()
@@ -260,6 +275,17 @@ function GuideEditor({ company, role, topics, refresh }) {
               type={key === 'source' ? 'url' : key === 'reviewed' ? 'date' : 'text'} /> :
             <textarea className="block w-full p-2 border rounded" required maxLength={1000} name={key} defaultValue={guide[key]} />}
         </label>)}
+      <fieldset className="space-y-2"><legend>Employer context and original exercises</legend>
+        {['profile', 'source', 'reviewed', 'stages', 'technical', 'behavioral'].map(field =>
+          <label className="block capitalize" key={field}>{field}
+            <input className="w-full p-2 border rounded" maxLength={500} name={'knowledge-' + field}
+              type={field === 'source' ? 'url' : field === 'reviewed' ? 'date' : 'text'}
+              defaultValue={guide.knowledge?.[field]} required={!!guide.knowledge} />
+          </label>)}
+        <label>Source status <select name="knowledge-status" defaultValue={guide.knowledge?.status}>
+          <option value="reviewed">Reviewed</option><option value="historical">Historical</option>
+        </select></label>
+      </fieldset>
       <fieldset className="flex flex-wrap gap-2"><legend>Topics</legend>
         {topics.map(topic => <label key={topic}><input type="checkbox" name="topics" value={topic}
           defaultChecked={guide.topics?.includes(topic)} /> {topic}</label>)}

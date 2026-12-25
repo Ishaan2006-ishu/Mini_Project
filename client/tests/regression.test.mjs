@@ -426,7 +426,7 @@ test('interview studio opens a company role without creating a session or order'
     h(Routes, null, h(Route, { path: '/', element: h(Companies) }),
       h(Route, { path: '/interview-setup', element: h(Setup) }))))
   await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent.includes('Configure')).click())
-  assert.match(host.textContent, /Company practice is a simulation/)
+  assert.match(host.textContent, /General AI practice until a guide is selected/)
   assert.match(host.textContent, /Engineer at Fixture/)
   assert.match(host.textContent, /30 credits/)
   assert.equal(interviewAPI.start.mock.callCount(), 0)
@@ -453,7 +453,7 @@ test('interview studio enforces JD input and sends a versioned configuration wit
   assert.equal(config.mode, 'jd')
   assert.equal(config.quoteVersion, 'off')
   assert.equal(config.durationMinutes, 20)
-  assert.equal(config.channel, 'text')
+  assert.equal(config.channel, 'voice')
   assert.equal(config.jobDescription, 'Build web services')
   assert.ok(config.requestKey)
   assert.equal(config.amount, undefined)
@@ -666,9 +666,10 @@ test('AI topic setup binds timing, difficulty and count to the displayed quote',
   walletAPI.get = async () => ({ data: { wallet: { enabled: true, available: 10, quotes: { mcq: { amount: 5, version: 'fixture' } } } } })
   sessionAPI.topics = async () => ({ data: topicData })
   sessionAPI.startSession = t.mock.fn(async () => { throw Error('offline') })
+  companyAPI.getCompanies = async () => ({ data: { companies: [] } })
   const host = await mount(t, authenticated(h(Zone)))
   for (const [index, value] of [[1, 'ai'], [2, 'medium'], [3, '10'], [4, '15']]) {
-    const select = host.querySelectorAll('select')[index]
+    const select = host.querySelectorAll('fieldset select')[index]
     await act(async () => {
       select.value = value
       select.dispatchEvent(new window.Event('change', { bubbles: true }))
@@ -701,6 +702,7 @@ test('revision actions reference saved questions and never resubmit earlier answ
     options: ['A. One'], questionText: 'Old prompt', explanation: 'Explanation', correctAnswer: 'A', userAnswer: 'B' }] } })
   sessionAPI.bookmark = t.mock.fn(async () => ({ data: { bookmarked: true } }))
   sessionAPI.startSession = t.mock.fn(async () => { throw Error('offline') })
+  companyAPI.getCompanies = async () => ({ data: { companies: [] } })
   const host = await mount(t, authenticated(h(Zone)))
   await act(async () => buttonWith(host, 'Incorrect answers').click())
   await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Bookmark').click())
@@ -713,7 +715,7 @@ test('revision actions reference saved questions and never resubmit earlier answ
   assert.equal(retry.correctAnswer, undefined)
 })
 
-test('voice mode introduces the round, listens after speech and submits final words once', async t => {
+test('voice mode introduces the round, waits for microphone activation and explicit submission', async t => {
   let rec, speech
   const sent = t.mock.fn()
   const Recognition = class {
@@ -734,12 +736,20 @@ test('voice mode introduces the round, listens after speech and submits final wo
   assert.match(speech.text, /Welcome to MockMate/)
   assert.equal(rec, undefined)
   await act(async () => speech.onend())
-  assert.match(host.textContent, /Listening/)
+  assert.equal(rec, undefined)
+  const click = label => act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === label).click())
+  await click('Use microphone')
   await act(async () => rec.onresult({ results: [{ isFinal: true, 0: { transcript: 'I tested retries' } }] }))
   await act(async () => t.mock.timers.tick(1800))
   await act(async () => rec.onend())
+  assert.equal(sent.mock.callCount(), 0)
+  await click('Resume speaking')
+  await act(async () => rec.onresult({ results: [{ isFinal: false, 0: { transcript: 'twice' } }] }))
+  await click('Done speaking')
+  await click('Send answer')
+  await click('Send answer')
   assert.equal(sent.mock.callCount(), 1)
-  assert.equal(sent.mock.calls[0].arguments[0].answer, 'I tested retries')
+  assert.equal(sent.mock.calls[0].arguments[0].answer, 'I tested retries twice')
 })
 
 test('interruption cancels narration and keeps interim speech editable after an error', async t => {
