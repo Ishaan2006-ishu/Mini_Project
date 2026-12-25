@@ -9,6 +9,8 @@ const { CreditError } = require('../services/credits')
 const { AttemptError } = require('../services/mcq.service')
 
 router.use(protect)
+// Owner deferral. Keep attempts and judge services intact but do not dispatch any jobs.
+router.use(['/runs','/problems'], (_req,res)=>res.status(404).json({message:'Coding Lab is deferred.'}))
 const endpoint = fn => async (req,res) => {
   try {
     if (req.method==='POST') check(req.body && typeof req.body==='object' && !Array.isArray(req.body),400,'Invalid request.')

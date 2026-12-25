@@ -33,6 +33,7 @@ async function load(user,id) {
 async function start(account,body) {
   const user=account.id
   const stages=stagesOf(body.stages)
+  check(!stages.includes('coding'),409,'Coding is deferred. Choose other rounds.')
   const role=typeof body.role==='string' && body.role.trim()
   check(role && role.length<=120 && coding.key(body.requestKey),400,'Select a role.')
   const problem=problems.find(p=>p.id===body.problem)

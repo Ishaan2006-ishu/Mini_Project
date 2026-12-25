@@ -5,17 +5,13 @@ import useQuote from '../components/useQuote'
 import {labAPI, companyAPI, resumeAPI} from '../services/api'
 
 const stages = {
-  aptitude: 'Aptitude MCQs', concepts:'Technical MCQs', coding:'Coding assessment',
+  aptitude: 'Aptitude MCQs', concepts:'Technical MCQs',
   technical:'Technical interview', hr:'HR interview',
 }
 const time = {aptitude:5, concepts:5, coding:20, technical:10, hr:10}
 const field='w-full mt-1 p-3 rounded-xl border bg-white text-sm'
 const errorMessage=e=>e.response?.data?.message || 'Request interrupted. Reload saved progress before retrying.'
 function path(row,stage,id) {
-  if (stage==='coding') {
-    const saved=row.active.submission || row.active.lastRun
-    return '/coding?'+(saved?'run='+saved:'problem='+row.problem)+'&mock='+row._id
-  }
   return (['technical','hr'].includes(stage)?'/live-interview/':'/session/')+id
 }
 
@@ -35,7 +31,6 @@ function Setup() {
   const [options,setOptions]=useState()
   const [company,setCompany]=useState('')
   const [role,setRole]=useState('Software Engineer')
-  const [problem,setProblem]=useState('net-change')
   const [difficulty,setDifficulty]=useState('easy')
   const [include,setInclude]=useState(false)
   const [jd,setJD]=useState('')
@@ -44,9 +39,9 @@ function Setup() {
   const [busy,setBusy]=useState(false)
   useEffect(()=>{
     let live=true
-    Promise.all([labAPI.read('problems'),companyAPI.getCompanies(),resumeAPI.list()]).then(async ([catalogue,companies,library])=>{
+    Promise.all([companyAPI.getCompanies(),resumeAPI.list()]).then(async ([companies,library])=>{
       const resume=library.data.selected && (await resumeAPI.get(library.data.selected)).data.resume
-      if(live)setOptions({problems:catalogue.problems,companies:companies.data.companies,resume})
+      if(live)setOptions({companies:companies.data.companies,resume})
     }).catch(e=>{if(live)setError(errorMessage(e))})
     return ()=>{live=false}
   },[])
@@ -64,7 +59,7 @@ function Setup() {
   }
   async function start() {
     setBusy(true);setError('')
-    const config={company,role,difficulty,problem,stages:selected,jobDescription:jd,
+    const config={company,role,difficulty,stages:selected,jobDescription:jd,
       ...(include && {resumeId:options.resume.id,resumeRevision:options.resume.revision})}
     try {
       const row=await labAPI.send('mocks',{...config,...quote.request(config)})
@@ -108,9 +103,7 @@ function Setup() {
             </div>}
           </div>))}
       </fieldset>
-      {selected.includes('coding') && <label className="block">Coding problem<select value={problem} className={field} onChange={e=>setProblem(e.target.value)}>
-        {options.problems.map(p=><option key={p.id} value={p.id}>{p.title} · {p.difficulty}</option>)}</select></label>}
-      <p className="text-sm text-slate-600">Coding uses a remote judge. Interview answers, selected resume and job context may go to the AI provider. Use synthetic data. Browser voice is optional.</p>
+      <p className="text-sm text-slate-600">Interview answers, selected resume and job context may go to the AI provider. Use synthetic data. Browser voice is optional.</p>
       <p>{quote.message} · One reservation for the entire mock. Each selected round needs a score for settlement. <button className="underline" onClick={quote.refresh}>Refresh cost</button></p>
       <button className="btn-primary w-full disabled:opacity-50" onClick={start} disabled={!role.trim()||busy||!quote.ready||selected.length<2}>{busy?'Saving…':'Create mock'}</button>
     </section>:!error && <p>Loading options…</p>}
@@ -151,11 +144,11 @@ function Progress({id}) {
       <section className="card p-5 space-y-4">{row.stages.map((s,i)=>{
         const result=row.results[i]
         return <div key={s} className="border-b pb-4">
-          <h3 className="font-semibold">{i+1}. {stages[s]} · {time[s]} min</h3>
-          {row.active?.stage===s && <p className="mt-2 text-sm text-slate-600">{s==='coding'?'Submit code before the deadline. Your first graded submission counts. ':''}After finishing, record the round here to continue.</p>}
+          <h3 className="font-semibold">{i+1}. {stages[s] || "Coding (deferred)"} · {time[s]} min</h3>
+          {row.active?.stage===s && <p className="mt-2 text-sm text-slate-600">After finishing, record the round here to continue.</p>}
           {result?<><p>{result.score??'Unscored'}{result.score!=null?'/10':''} {result.partial?'· Partial':''} · {result.detail}</p>
-            <Link className="underline text-indigo-700" to={s==='coding'?'/coding?run='+result.id:'/feedback/'+result.id}>Review evidence</Link></>:
-            report?<p>Missing evidence</p>:i===row.index?<div className="flex flex-wrap gap-3 mt-3">
+            {s!=='coding' && <Link className="underline text-indigo-700" to={'/feedback/'+result.id}>Review evidence</Link>}</>:
+            report?<p>Missing evidence</p>:i===row.index && s==='coding'?<p>End this earlier mock to keep your recorded rounds and release the reservation.</p>:i===row.index?<div className="flex flex-wrap gap-3 mt-3">
               {row.active?<><Link className="btn-secondary" to={path(row,s,row.active.id)}>Open round</Link>
                 <button disabled={busy} className="btn-primary" onClick={()=>act('advance')}>Record completed round</button></>:
                 <button disabled={busy} className="btn-primary" onClick={()=>act('begin')}>Begin round</button>}

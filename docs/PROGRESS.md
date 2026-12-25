@@ -30,7 +30,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 | M2 | Integrated locally | Approved and fast-forwarded to f6205ac on develop-v1. |
 | M3 | Integrated locally | Owner approved M3-03 and M3-04. Integrated at 7c6f823. |
 | M4 | Accepted and integrated locally | Included in develop-v1 through 8f36201. |
-| M5 | Live judge verification blocked | Coding Lab and Full Mock on feature/m5-coding-lab. See [review record](M5.md). |
+| M5 | Noncoding Full Mock approved | Coding Lab deferred. See [review record](M5.md). |
 | M6 | Planned | Preparation Coach. |
 | M7 | Planned | Admin and release gates. |
 
@@ -259,3 +259,9 @@ Recorded acceptance in 8f36201 and fast-forwarded develop-v1 locally from the ap
 - [M5 evidence and next checks](M5.md) record Chrome desktop and mobile checks with synthetic development data, actual OpenRouter responses, credit hold, release, settlement and recovery. Judge0 metadata succeeded but submissions returned HTTP 502. All five stages passed together only with simulated grading. Actual code execution and the live combined path are outstanding. Obtain authorized no-cost CE access before further live verification.
 
 Local commits only. No M5 merge, push, production changes, payment or deployment. Await verified judge results and owner acceptance before M6.
+
+## M5 scope decision · 25 December 2026
+
+The owner deferred Coding Lab, accepted the noncoding baseline for integration and authorized M6. Student routes and execution requests are closed. Four configurable stages, preserved code, prior reports, holds and partial completion remain. See M5.md for historical evidence.
+
+Pre-integration checks passed 145 service, 2 worker and 40 client tests, strict client lint and production build. Chrome confirmed the dashboard and direct coding route, four available stages and a saved noncoding report after refresh.

@@ -230,3 +230,11 @@ test('five rounds retain context, follow server order and settle the parent only
   assert.equal(transition.mock.callCount(),1)
   assert.equal(children.length,4)
 })
+
+test('deferred coding cannot reserve a new mock and noncoding reports score selected stages only',async()=>{
+  await assert.rejects(full.start({id:'student'},{stages:['coding','hr']}),/deferred/)
+  const report=full.summarize(['aptitude','hr'],[{stage:'aptitude',score:8,tip:'Review'},{stage:'hr',score:7,tip:'Explain'}])
+  assert.equal(report.score,7.5)
+  assert.equal(report.complete,true)
+  assert.doesNotMatch(JSON.stringify(report),/coding/i)
+})
