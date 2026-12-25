@@ -27,6 +27,8 @@ function configuration(body, level) {
   check([10, 20, 30].includes(durationMinutes), 400, 'Choose 10, 20 or 30 minutes.');
   check(['easy', 'medium', 'hard'].includes(difficulty) && ['neutral', 'supportive', 'challenging'].includes(tone) &&
     ['text', 'voice'].includes(channel), 400, 'Invalid difficulty, tone or answer preference.');
+  const round = body.round ?? 'technical';
+  check(['technical', 'behavioral'].includes(round), 400, 'Choose a valid practice round.');
   const jd = input(body.jobDescription, 4000);
   const resumeId = input(body.resumeId, 24);
   const company = input(body.company);
@@ -35,7 +37,7 @@ function configuration(body, level) {
   check(mode !== 'resume' || resumeId, 400, 'Select a readable resume in Resume Studio.');
   if (resumeId) check(/^[a-f0-9]{24}$/.test(resumeId) && Number.isSafeInteger(body.resumeRevision) &&
     body.resumeRevision > 0, 400, 'Specify a valid resume revision.');
-  return { mode, durationMinutes, difficulty, tone, channel, company, role: input(body.role),
+  return { mode, ...(mode === 'company' && { round }), durationMinutes, difficulty, tone, channel, company, role: input(body.role),
     level: level.level, topic: input(body.topic, 250), jd, resumeId, resumeRevision: resumeId ? body.resumeRevision : null };
 }
 
@@ -53,8 +55,9 @@ async function snapshot(account, config) {
     check(selection && selection.status !== 'unpublished', 400, 'Choose an active role for this company.');
     context.templateDate = template.updatedAt;
     if (selection.guide) {
-      const { template: exercise, topics, reviewed } = selection.guide;
-      context.practiceTemplate = { exercise, topics, reviewed, revision: template.revision };
+      context.practiceTemplate = {
+        ...require('./companyKnowledge').retrieve(selection, config), revision: template.revision,
+      };
     }
   }
   if (resumeId) {

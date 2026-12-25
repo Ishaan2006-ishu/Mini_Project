@@ -195,7 +195,7 @@ function starter(company, role) {
     flipkart: 'DBMS', microsoft: 'Git', google: 'Logical reasoning', apple: 'System design', meta: 'DSA',
   };
   const practiceTopics = [...new Set([...topics, suggestions[company.slug]])];
-  return { source, guidance, topics: practiceTopics, reviewed: '2026-12-24', published: true,
+  return { source, guidance, knowledge: require('./companyKnowledge').reference(company.slug), topics: practiceTopics, reviewed: '2026-12-24', published: true,
     preparation: focus, template: exercise + ' ' + focus };
 }
 
@@ -226,4 +226,20 @@ async function byName(name) {
   return present(fallback);
 }
 
-module.exports = { all, present, byName };
+// Only the guarded development bootstrap creates missing starter documents.
+// Existing records (including withdrawals) remain under editorial control.
+async function installReferences(db) {
+  const local = require('../config/local');
+  if (!local.manualFeatures() || db.databaseName !== local.database) throw Error('Development database required');
+  const collection = db.collection('companies');
+  const additions = defaults.filter(c => require('./companyKnowledge').reference(c.slug));
+  await collection.bulkWrite(additions.map(company => ({
+    updateOne: {
+      filter: { $or: [{ name: company.name }, { slug: company.slug }] },
+      update: { $setOnInsert: { ...company, isActive: true, guideRevision: 0,
+        guides: company.roles.map(role => ({ title: role.title, ...starter(company, role) })) } },
+      upsert: true,
+    },
+  })));
+}
+module.exports = { all, present, byName, installReferences };

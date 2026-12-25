@@ -62,7 +62,17 @@ exports.publish = endpoint(async req => {
     new Set(selected).size === selected.length);
   if (revision !== (company.guideRevision || 0)) return null;
   const guides = (company.guides || []).filter(g => g.title !== title);
-  guides.push({ title, published, source, reviewed, guidance, preparation, template, topics: selected });
+  const knowledge = req.body.knowledge ?? company.guides?.find(g => g.title === title)?.knowledge;
+  if (knowledge) {
+    requireInput(['reviewed', 'historical'].includes(knowledge.status) &&
+      valid(knowledge.source, 500) && URL.canParse(knowledge.source) &&
+      new URL(knowledge.source).protocol === 'https:' && !new URL(knowledge.source).username &&
+      !new URL(knowledge.source).password && valid(knowledge.reviewed, 10) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(knowledge.reviewed) && Date.parse(knowledge.reviewed) <= Date.now() &&
+      new Date(knowledge.reviewed).toISOString().startsWith(knowledge.reviewed) &&
+      ['profile', 'stages', 'technical', 'behavioral'].every(key => valid(knowledge[key], 500)));
+  }
+  guides.push({ title, published, knowledge, source, reviewed, guidance, preparation, template, topics: selected });
   const audit = { actor: req.user.id, title, reason, published, revision: revision + 1, at: new Date() };
   if (!company._id) {
     await Company.create({ ...company, guides, guideAudit: [audit], guideRevision: 1 });

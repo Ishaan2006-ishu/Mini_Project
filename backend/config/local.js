@@ -19,6 +19,7 @@ function manualFeatures() {
 
 async function provision(db) {
   if (db.databaseName !== database || !manualFeatures()) throw Error('Refusing non-development database.');
+  await require('../services/companyCatalogue').installReferences(db);
   const users = db.collection('users');
   await users.createIndex({ email: 1 }, { unique: true });
   await users.createIndex({ googleSub: 1 }, { unique: true, sparse: true });

@@ -385,6 +385,29 @@ module.exports = app => {
       mode: 'company', topic: '', jd: '' }), /active role/);
   });
 
+  test('company retrieval pins a reviewed exercise, difficulty and round without claiming hiring stages', async t => {
+    const catalogue = require('../services/companyCatalogue');
+    const knowledge = require('../services/companyKnowledge');
+    const Company = require('../models/Company');
+    t.mock.method(Company.collection, 'find', () => ({ toArray: async () => [] }));
+    const companies = (await catalogue.all()).map(c => catalogue.present(c));
+    const cases = { Google: /search index/, Amazon: /queue/, PayPal: /request ID/, JPMorgan: /transaction feeds/, TCS: /average score/ };
+    for (const [name, scenario] of Object.entries(cases)) {
+      const selection = companies.find(c => c.name === name).roles[0];
+      const technical = knowledge.retrieve(selection, { difficulty: 'hard', topic: 'DSA' });
+      assert.match(technical.exercise, scenario);
+      assert.equal(technical.topic, 'DSA');
+      assert.match(technical.challenge, /trade-off/);
+      assert.match(technical.source, /^https:/);
+      assert.equal(technical.status, name === 'TCS' ? 'historical' : 'reviewed');
+      const behavioral = knowledge.retrieve(selection, { round: 'behavioral', difficulty: 'easy' });
+      assert.notEqual(behavioral.exercise, technical.exercise);
+      assert.equal(behavioral.topic, 'HR');
+      assert.equal(knowledge.retrieve({ guide: { ...selection.guide, published: false } }, {}), undefined);
+    }
+    await assert.rejects(catalogue.installReferences({ databaseName: 'other' }), /Development database/);
+  });
+
   test('company simulation receives only the selected published exercise from the catalogue', async t => {
     const { start, first } = fixture(t);
     t.mock.method(require('../models/Company').collection, 'findOne', async () => null);

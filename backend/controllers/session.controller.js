@@ -104,7 +104,8 @@ const endpoint = (handler, status = 200) => async (req, res) => {
     res.status(status).json({ success: true, ...data });
   } catch (error) {
     if (error instanceof CreditError || error instanceof mcq.AttemptError) {
-      return res.status(error.status).json({ success: false, message: error.message });
+      return res.status(error.status).json({ success: false, message: error.message,
+        ...(error instanceof mcq.AttemptError && error.status === 502 && { generationFailed: true }) });
     }
     res.status(503).json({ success: false, message: 'Session unavailable. Please retry.' });
   }

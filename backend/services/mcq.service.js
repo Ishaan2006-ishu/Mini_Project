@@ -146,6 +146,7 @@ async function start(user, body) {
     Number.isInteger(durationMinutes) && durationMinutes >= 1 && durationMinutes <= 20,
     400, 'Invalid test configuration.');
   const config = { user, role: role.trim(), difficulty, count, durationMinutes, type, company: company?.trim() || null };
+  let knowledge;
   if (zone) {
     Object.assign(config, { topic: body.topic, source: body.source, untimed: body.untimed });
     if (body.untimed) config.durationMinutes = null;
@@ -153,6 +154,8 @@ async function start(user, body) {
       const target = await require('./companyCatalogue').byName(config.company);
       check(target?.roles.some(r => r.title === config.role && r.guide?.topics.includes(config.topic)),
         400, 'Choose a published company practice topic.');
+      knowledge = require('./companyKnowledge').retrieve(target.roles.find(r => r.title === config.role),
+        { ...config, round: config.topic === 'HR' ? 'behavioral' : 'technical' });
     }
     if (body.source === 'curated') {
       check(count <= practice.bank[body.topic][difficulty].length, 400, 'Insufficient curated questions.');
@@ -182,7 +185,7 @@ async function start(user, body) {
   }
   let questions;
   try {
-    const raw = await generateMcqQuestions(config.role, difficulty, count, config.company, config.topic);
+    const raw = await generateMcqQuestions(config.role, difficulty, count, config.company, config.topic, knowledge);
     questions = questionsFromProvider(raw, count);
   } catch (error) {
     if (id) await credits.atomic(session => credits.transition(user, id, 'released', session));

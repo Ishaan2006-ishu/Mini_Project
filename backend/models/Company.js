@@ -34,6 +34,10 @@ const CompanySchema = new mongoose.Schema(
   {
     guideRevision: Number,
     guides: [{ _id: false, title: String, published: Boolean, source: String, reviewed: String,
+      knowledge: { type: new mongoose.Schema({
+        source: String, reviewed: String, status: { type: String, enum: ['reviewed', 'historical'] },
+        profile: String, stages: String, technical: String, behavioral: String,
+      }, { _id: false }), default: undefined },
       guidance: String, preparation: String, template: String, topics: [String] }],
     guideAudit: [{ _id: false, actor: mongoose.Schema.Types.ObjectId, reason: String,
       title: String, published: Boolean, revision: Number, at: Date }],

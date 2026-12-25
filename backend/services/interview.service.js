@@ -42,6 +42,7 @@ function view(row) {
     ...(row.interviewContext && {
       contractVersion: 1, mode: row.interviewContext.mode, durationMinutes: row.durationMinutes,
       company: row.company, tone: row.interviewContext.tone, channel: row.interviewContext.channel,
+      ...(row.interviewContext.practiceTemplate && { practiceTemplate: row.interviewContext.practiceTemplate }),
       topic: row.interviewContext.topic, pauseUntil: interview.pauseUntil, remainingMs: interview.remainingMs,
       pauseBudgetMs: interview.pauseBudgetMs, nextRunAt: interview.nextRunAt,
       jobId: interview.jobId, jobState: interview.jobState,
