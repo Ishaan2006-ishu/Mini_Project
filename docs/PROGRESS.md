@@ -31,7 +31,7 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 | M3 | Integrated locally | Owner approved M3-03 and M3-04. Integrated at 7c6f823. |
 | M4 | Accepted and integrated locally | Included in develop-v1 through 8f36201. |
 | M5 | Noncoding Full Mock approved | Coding Lab deferred. See [review record](M5.md). |
-| M6 | Planned | Preparation Coach. |
+| M6 | Owner-approved and integrated locally | Preparation Coach integrated into develop-v1 at cff2304. Manual owner testing is deferred. |
 | M7 | Planned | Admin and release gates. |
 
 ## Known baseline from the source documents
@@ -268,7 +268,7 @@ Pre-integration checks passed 145 service, 2 worker and 40 client tests, strict 
 
 ## M6 Preparation Coach · 25 December 2026
 
-Local branch `feature/m6-preparation-coach`. Backend and client M6 implementation is uncommitted, with owner-review evidence in [M6.md](M6.md).
+Local branch `feature/m6-preparation-coach`, integrated locally into `develop-v1` at `cff2304`. Manual owner testing is deferred.
 
 - Focused Coach tests passed: 10/10.
 - Final backend suite passed: 155 application checks plus 2 isolated resume-worker checks.
