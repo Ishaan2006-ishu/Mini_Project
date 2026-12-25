@@ -28,9 +28,9 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 | M0 | Completed and integrated locally on develop-v1 | M0-01 through M0-07 approved. Public release remains blocked. See RELEASE_BLOCKERS.md. |
 | M1 | Completed and integrated locally | M1-01 through M1-04 approved. Billing and external validation gates remain open. |
 | M2 | Integrated locally | Approved and fast-forwarded to f6205ac on develop-v1. |
-| M3 | Integrated locally | Owner approved M3-03 and M3-04. Local develop-v1 is at 7c6f823. |
-| M4 | Awaiting owner review | M4-01 through M4-03 on feature/m4-company-practice. |
-| M5 | Planned | Coding Lab. |
+| M3 | Integrated locally | Owner approved M3-03 and M3-04. Integrated at 7c6f823. |
+| M4 | Accepted and integrated locally | Included in develop-v1 through 8f36201. |
+| M5 | Live judge verification blocked | Coding Lab and Full Mock on feature/m5-coding-lab. See [review record](M5.md). |
 | M6 | Planned | Preparation Coach. |
 | M7 | Planned | Admin and release gates. |
 
@@ -248,3 +248,14 @@ Synthetic browser activity was confined to mockmate_dev with bounded OpenRouter 
 ## Owner acceptance · 25 December 2026
 
 Ishaan confirmed the corrected M0–M4 product through f7b6198 after manual testing and approved local integration including M4. M5 may proceed after integration checks. M6 remains gated.
+
+## M5-01 through M5-03 · 25 December 2026
+
+Recorded acceptance in 8f36201 and fast-forwarded develop-v1 locally from the approved product-completion branch, including M4. Baseline checks passed 131 service + 2 worker + 40 client tests, strict client lint and production build. Created feature/m5-coding-lab from 8f36201.
+
+- e4e986d adds backend Lab models/routes, versioned problems, remote Judge0, coding and fullMock services, development provisioning, reuse of session, AI and credit services, recovery and 13 offline cases in tests/lab.test.js.
+- 7a29fce adds client CodeMirror dependencies, CodingLab and FullMock pages, dashboard, navbar, routes, API and session/report links. Language modules load on demand.
+- Targeted backend node --permission --allow-fs-read=. --test --test-isolation=none tests/lab.test.js passed 13. Final backend npm test passed 144 service and 2 worker checks. Client npm test passed 40. Total 186. Client npm run lint -- --max-warnings 0 and npm run build passed. Automated suites used network-denied fixtures.
+- [M5 evidence and next checks](M5.md) record Chrome desktop and mobile checks with synthetic development data, actual OpenRouter responses, credit hold, release, settlement and recovery. Judge0 metadata succeeded but submissions returned HTTP 502. All five stages passed together only with simulated grading. Actual code execution and the live combined path are outstanding. Obtain authorized no-cost CE access before further live verification.
+
+Local commits only. No M5 merge, push, production changes, payment or deployment. Await verified judge results and owner acceptance before M6.

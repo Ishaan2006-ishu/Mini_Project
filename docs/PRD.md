@@ -2,7 +2,7 @@
 
 ## Owner amendment · M0–M4 product completion
 
-This amendment takes priority over earlier milestone sequencing and local demo assumptions. Pause M5, M6 and M7 until owner review of the integrated M0–M4 experience. Production eligibility, pricing, live billing and rollout remain separate owner decisions.
+This amendment takes priority over earlier milestone sequencing and local demo assumptions. The owner accepted M0–M4 on 25 December 2026 and authorized M5. M6 and M7 remain gated. Production eligibility, pricing, live billing and rollout remain separate owner decisions.
 
 - **PC-01 · Account and wallet.** A designated student in approved development testing receives exactly 100 test credits on first successful sign-in. Require a designated allowlist. Use only mockmate_dev on the configured Atlas cluster for development. Show available and reserved balances, quotes, history, test packs, insufficient funds and recoverable payment states. Reserve and settle once. Release failed or cancelled work. Verify captured sandbox payments before granting a benefit. Keep basic curated questions free.
 - **PC-02 · Resume Studio.** Accept scanned PDF and DOCX files. Protect originals and expose upload progress and actionable failures. Support multiple versions, extraction, correction, selection, actual AI feedback and optional job comparison. Use saved projects, skills, experience and education when selected. Keep evidence scoped to its owner and version.
@@ -195,6 +195,7 @@ topic coverage rather than misleading users with empty or fabricated content.
 
 ## 7. Coding Lab and adaptive coach
 ### R08 — Coding interview environment
+The owner approved a configurable sequence of aptitude MCQs, technical MCQs, coding, conversational technical and HR rounds. Preserve company, role, resume and JD context, stage timers, recovery, credit accounting and partial results. See [M5 review evidence](M5.md).
 Provide a browser editor with Java, Python, C++ and JavaScript configurations. Display problem
 statement, constraints, examples and visible tests. Run and submit code through an isolated judge
 service, never main API execution. Limit CPU, memory, runtime and output. Hidden tests

@@ -156,6 +156,10 @@ are persisted and graded server-side at deadline or submit; return correct answe
 finalization. Coding calls a judge run adapter; results and AI feedback attach to saved turns. Full
 mock advances configured stages through the same state machine.
 
+### M5 implementation boundary
+
+The owner-scoped FullMock document coordinates versioned begin, advance and finish actions. Beginning a round creates its MCQ or voice Session transactionally, or opens a timed coding slot. A separate CodeRun holds a source snapshot, problem version and sanitized evidence. The first submission claims the slot transactionally and an unavailable judge permits a retry. Provider job tokens stay in memory. Interrupted jobs fail closed. Only persisted child results can advance a round. The parent report and single credit transition commit together. See [M5](M5.md) for limits, operational dependencies and outstanding verification.
+
 ## 7. AI, speech, resume and coding pipelines
 
 | Pipeline | Implementation contract |

@@ -1,8 +1,8 @@
 # MockMate Pro — Release 1.0 Roadmap
 
-## Current priority · Complete M0–M4 before advancing
+## Current priority · M5 live verification
 
-M5, M6 and M7 are paused by owner decision. The milestone lists below retain their historical scope. Work on feature/product-completion starts from M4 and preserves reviewed functionality.
+The owner accepted M0–M4 and authorized M5. The accepted baseline is integrated locally through 8f36201. Coding Lab and Full Mock are on feature/m5-coding-lab. [Judge access and remaining acceptance checks](M5.md) block completion. M6 and M7 remain paused.
 
 1. PC-01 establishes Atlas startup pinned to mockmate_dev for manual development, sign-in, demo eligibility, credit history, quotes and test payments.
 2. PC-02 connects scanned documents, private versions, corrections, provider feedback and job comparison to interview setup.

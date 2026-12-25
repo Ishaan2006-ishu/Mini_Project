@@ -251,3 +251,7 @@ Use disposable local fixtures, a local API and mocked providers. Avoid starting 
 3. Start a timed generated test with a provider double. Save before expiry and try a late change. Check the original deadline and one final grade after repeated submissions. Test insufficient development credits and provider failure separately.
 4. Bookmark a completed question. Visit Bookmarks and Incorrect answers. Retry a single question and the full set. Check the original report remains intact, then inspect History, export and Dashboard comparisons.
 5. Configure a company mock and verify the selected role, suggested topics and cost. As an admin, edit and withdraw a guide with a reason. Check student visibility, rejected student writes, stale revisions, audit entry and republishing. Repeat on a narrow viewport with keyboard navigation.
+
+## Coding Lab and Full Mock
+
+Use the same two development servers. See [M5](M5.md) for remote Judge0 configuration, data handling, local quotas, manual exercises and the live execution blocker. No compiler, container or execution worker belongs on the application machine.
