@@ -17,6 +17,7 @@ const { transformWithOxc } = await import('vite')
 // Compile only the components under test. No Vite server, env loader or HTTP client.
 const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
+  'components/Brand', 'components/ThemeToggle',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
   'components/PracticeActions', 'pages/Coach', 'pages/PracticeZone', 'pages/Session', 'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
   'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
@@ -62,6 +63,7 @@ const { default: Profile } = await import('../src/pages/Profile.jsx')
 const { default: GoogleButton } = await import('../src/components/GoogleButton.jsx')
 const { default: Login } = await import('../src/pages/Login.jsx')
 const { default: Register } = await import('../src/pages/Register.jsx')
+const { default: Brand } = await import('../src/components/Brand.jsx')
 const { AuthProvider } = await import('../src/context/AuthContext.jsx')
 const { useMcqAttempt } = await import('../src/pages/useMcqAttempt.js')
 const { sessionAPI, authAPI, interviewAPI, companyAPI, planAPI, resumeAPI, walletAPI, paymentAPI } = await import('../services/api')
@@ -71,6 +73,16 @@ const page = (child, auth = { user: { name: 'Fixture' } }, entry = '/') =>
   render(h(MemoryRouter, { initialEntries: [entry] }, h(Auth.Provider, { value: auth }, child)))
 const turn = { seq: 1, question: '<script>', answer: 'Example', score: 6 }
 const report = extra => page(h(Report, { session: { turns: [turn], count: 5, ...extra } }))
+
+test('brand lockup and Ember theme tokens stay accessible', () => {
+  const html = render(h(Brand))
+  assert.match(html, /mockmate-mark\.svg/)
+  assert.match(html, /MockMate/)
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+  assert.match(css, /--mm-background: #151110/)
+  assert.match(css, /--mm-ember: #d65c45/)
+  assert.match(css, /prefers-reduced-motion/)
+})
 
 test('protected content waits for authentication', () => {
   const child = h(Protected, null, 'private content')

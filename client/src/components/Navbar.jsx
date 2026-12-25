@@ -2,6 +2,8 @@ import toast from 'react-hot-toast'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
+import Brand from './Brand'
+import ThemeToggle from './ThemeToggle'
 
 const Navbar = () => {
   const { user, logout } = useAuth()
@@ -46,15 +48,7 @@ const Navbar = () => {
   return (
     <nav className="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-        <Link to="/dashboard" className="flex items-center gap-2 no-underline">
-          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-              <path d="M9 11l3 3L22 4"/>
-              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
-            </svg>
-          </div>
-          <span className="font-bold text-gray-900 text-sm tracking-tight">MockMate Pro</span>
-        </Link>
+        <Link to="/dashboard" className="no-underline"><Brand /></Link>
 
         <div className="hidden xl:flex items-center gap-1">
           {links.map(({ to, label }) => (
@@ -70,6 +64,7 @@ const Navbar = () => {
         </div>
 
         <div className="relative flex items-center gap-3" ref={menuRef}>
+          <ThemeToggle />
           <button
             aria-label="Account and navigation" aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}

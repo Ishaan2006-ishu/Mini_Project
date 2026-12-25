@@ -277,6 +277,17 @@ Local branch `feature/m6-preparation-coach`, integrated locally into `develop-v1
 - Live provider quality and production provider/privacy review remain open. No credit debit occurs for planning or chat.
 - No live payment, deployment, push or merge was performed.
 
+## M8 Volcanic Ember UI · 25 December 2026
+
+Local branch `feature/m8-brand-ui`. Added the approved MockMate Volcanic Ember brand system, reusable mark and wordmark, dark/light theme persistence, responsive navigation, global motion/focus states and reduced-motion support.
+
+- Frontend regression suite passed: 43/43.
+- Strict frontend lint passed.
+- Production build passed.
+- Synthetic browser smoke passed for login, navigation, theme persistence and Coach at narrow, tablet and desktop widths.
+- Direct interview/company/resume regression file passed.
+- No live payment, deployment, push or merge was performed.
+
 ## M7 Release Readiness · 25 December 2026
 
 Local branch `feature/m7-release-readiness`. Added request correlation, liveness/readiness, general API throttling, security headers, production configuration guards, graceful shutdown and admin process metrics.

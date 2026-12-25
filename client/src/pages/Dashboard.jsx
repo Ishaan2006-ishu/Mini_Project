@@ -133,13 +133,20 @@ const Dashboard = () => {
           )}
         </div>
 
-        <section className="mb-6 rounded-3xl bg-slate-950 text-white px-5 py-6 sm:p-8">
+        <section className="mb-6 rounded-3xl px-5 py-6 sm:p-8 overflow-hidden relative" style={{
+          background: 'linear-gradient(135deg, var(--mm-surface), var(--mm-surface-2))',
+          border: '1px solid var(--mm-border)',
+          boxShadow: 'var(--mm-shadow)',
+        }}>
+          <div aria-hidden="true" className="absolute -right-20 -top-28 w-72 h-72 rounded-full" style={{ background: 'radial-gradient(circle, rgba(214,92,69,.22), transparent 68%)' }} />
+          <div className="relative">
           <p className="text-xs uppercase tracking-widest text-teal-300 font-semibold">Your practice plan</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight">{user?.targetRole ? 'Prepare for ' + user.targetRole : 'Choose your next session'}</h2>
           <p className="mt-2 text-sm text-slate-300">{user?.preparationGoals || 'Start a voice or text interview, or warm up with a free practice set.'}</p>
           <div className="flex flex-wrap gap-3 mt-5">
-            <button onClick={() => navigate('/interview-setup')} className="px-4 py-3 rounded-xl font-semibold text-sm bg-teal-300 hover:bg-teal-200 text-slate-950">Start interview →</button>
-            <button onClick={() => navigate('/practice-zone')} className="px-4 py-3 rounded-xl font-semibold text-sm bg-slate-800 hover:bg-slate-700">Practice Zone</button>
+            <button onClick={() => navigate('/interview-setup')} className="btn-primary !w-auto px-5">Start interview →</button>
+            <button onClick={() => navigate('/practice-zone')} className="btn-secondary !w-auto px-5">Practice Zone</button>
+          </div>
           </div>
         </section>
         <div className="grid sm:grid-cols-3 gap-3 mb-6">
