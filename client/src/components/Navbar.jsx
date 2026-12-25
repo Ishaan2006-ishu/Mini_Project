@@ -14,6 +14,7 @@ const Navbar = () => {
     { to: '/dashboard',     label: 'Dashboard' },
     { to: '/interview-setup',   label: 'Interview Studio' },
     { to: '/resumes', label: 'Resume Studio' },
+    { to: '/coach', label: 'AI Coach' },
     { to: '/full-mock', label: 'Full Mock' },
     { to: '/company-prep',  label: 'Company Prep' },
     { to: '/practice-zone', label: 'Practice Zone' },

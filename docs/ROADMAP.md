@@ -1,8 +1,8 @@
 # MockMate Pro — Release 1.0 Roadmap
 
-## Current priority · M5 live verification
+## Current priority · M6 owner review
 
-The owner accepted M0–M4 and authorized M5. The accepted baseline is integrated locally through 8f36201. Coding Lab and Full Mock are on feature/m5-coding-lab. [Judge access and remaining acceptance checks](M5.md) block completion. M6 and M7 remain paused.
+M0–M4 and the four noncoding Full Mock stages are integrated locally through ef3d8f2. The owner [deferred Coding Lab](M5.md). The [AI Preparation Coach](M6.md) is on feature/m6-preparation-coach for manual acceptance. M7 remains gated.
 
 1. PC-01 establishes Atlas startup pinned to mockmate_dev for manual development, sign-in, demo eligibility, credit history, quotes and test payments.
 2. PC-02 connects scanned documents, private versions, corrections, provider feedback and job comparison to interview setup.
@@ -55,7 +55,9 @@ Depends on M1/M3 session/report foundations.
 - M4-03: Revision/bookmarks, explanations, retries, topic results and company-to-practice/interview entry points.
 - Exit: content source review, question/answer secrecy, exactly-once grading, practice and revision integration. Core pilot may occur after M4 and basic admin/monitoring only when isolation/pilot protections and owner approval are in place.
 
-## M5: Coding Lab (R08)
+## M5: Full Mock integrated, Coding Lab deferred (R08)
+
+The original judge deliverables and exit conditions below remain open. They no longer block M6.
 Depends on M3 shared engine and M4 content foundations.
 - M5-01: Problem catalogue and browser editor for Java, Python, C++, JavaScript.
 - M5-02: Isolated judge adapter, bounded resource usage, hidden tests, quotas, failure handling and run results. Provider selection is approval-gated. Never execute student code inside API.
@@ -63,7 +65,7 @@ Depends on M3 shared engine and M4 content foundations.
 - Exit: judge isolation, quotas, result accuracy, failure/timeout behavior and combined stages verified.
 
 ## M6: AI Preparation Coach (R07)
-Depends on assessment/report evidence from M3–M5.
+Uses eligible noncoding assessment and report evidence from M3–M5. A student can also start without prior results or a resume.
 - M6-01: Mastery evidence aggregation and goal-based plan generation with/without resume.
 - M6-02: Versioned tasks, provenance, progress, rescheduling, accept/reject, coach chat and targeted remediation/reassessment.
 - Exit: recommendation evidence, preserved completions, user controls, bounded cost and next-step loop.

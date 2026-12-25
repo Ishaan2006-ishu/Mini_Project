@@ -18,7 +18,7 @@ const { transformWithOxc } = await import('vite')
 const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
-  'components/PracticeActions', 'pages/PracticeZone', 'pages/Session', 'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
+  'components/PracticeActions', 'pages/Coach', 'pages/PracticeZone', 'pages/Session', 'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
   'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
   const url = new URL('../src/' + name + '.jsx', import.meta.url)
   const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
@@ -28,7 +28,7 @@ for (const name of ['components/Navbar', 'components/Loader', 'components/Protec
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === '../services/api') {
-      return { shortCircuit: true, url: 'data:text/javascript,export const sessionAPI={},authAPI={},interviewAPI={},companyAPI={},planAPI={},resumeAPI={},paymentAPI={},walletAPI={}' }
+      return { shortCircuit: true, url: 'data:text/javascript,export default {}%3B export const sessionAPI={},authAPI={},interviewAPI={},companyAPI={},planAPI={},resumeAPI={},paymentAPI={},walletAPI={}' }
     }
     if (specifier.startsWith('.') && !specifier.endsWith('.jsx')) {
       const url = new URL(specifier, context.parentURL)
@@ -52,6 +52,8 @@ const { default: Companies } = await import('../src/pages/CompanyPrep.jsx')
 const { default: Setup } = await import('../src/pages/InterviewSetup.jsx')
 const { default: Live } = await import('../src/pages/LiveInterview.jsx')
 const { default: Studio } = await import('../src/pages/ResumeStudio.jsx')
+const { default: Coach } = await import('../src/pages/Coach.jsx')
+const { default: coachApi } = await import('../services/api')
 const { default: Zone } = await import('../src/pages/PracticeZone.jsx')
 const { default: TestSession } = await import('../src/pages/Session.jsx')
 const { default: Practice } = await import('../src/pages/PracticeSelect.jsx')
@@ -135,7 +137,7 @@ async function mount(t, child, entry = '/') {
     await act(async () => root.unmount())
     dom.window.close()
     for (const key of ['window', 'document', 'localStorage', 'IS_REACT_ACT_ENVIRONMENT']) delete globalThis[key]
-    for (const api of [sessionAPI, authAPI, interviewAPI, companyAPI, planAPI, resumeAPI, walletAPI, paymentAPI]) {
+    for (const api of [coachApi, sessionAPI, authAPI, interviewAPI, companyAPI, planAPI, resumeAPI, walletAPI, paymentAPI]) {
       for (const key of Object.keys(api)) delete api[key]
     }
   })
@@ -782,4 +784,38 @@ test('interruption cancels narration and keeps interim speech editable after an 
   assert.equal(sent.mock.callCount(), 0)
   assert.equal(host.querySelector('textarea').value, 'Keep this draft')
   assert.equal(host.querySelector('textarea').disabled, false)
+})
+
+test('coach suggests a free first assessment without inventing results',async t=>{
+  walletAPI.get=async()=>({data:{wallet:{enabled:false}}})
+  coachApi.get=async()=>({data:{defaults:{role:'Tester'},completed:[],messages:[],
+    info:{recent:[],weak:[],skills:[],matches:[],total:0}}})
+  const host=await mount(t,authenticated(h(Coach)))
+  assert.equal(host.querySelector('[name=role]').value,'Tester')
+  assert.match(host.textContent,/No scored evidence yet/)
+  assert.match(host.textContent,/Generate plan/)
+  assert.doesNotMatch(host.textContent,/Coding Lab/)
+  assert.ok(host.querySelector('a[href="/practice-zone"]'))
+})
+test('coach tasks use saved revision and expose only confirmed progress',async t=>{
+  const today=new Intl.DateTimeFormat('sv-SE').format(new Date())
+  const task={id:'task1',kind:'practice',title:'Review APIs',date:today,minutes:15,topic:'APIs'}
+  const data={id:'plan',revision:2,completed:[],messages:[],today,
+    active:{config:{role:'Tester',deadline:today,goal:'Learn APIs',minutes:15},advice:{guidance:'Build an example.',interview:'APIs'},
+      stamp:'new',start:today,tasks:[task],version:1},
+    info:{stamp:'new',recent:[],weak:[],skills:[],matches:[],total:0}}
+  walletAPI.get=async()=>({data:{wallet:{enabled:true,available:4,reserved:0}}})
+  coachApi.get=async()=>({data})
+  coachApi.post=t.mock.fn(async(path,body)=>{
+    assert.equal(path,'/plans/plan/tasks/task1/complete')
+    assert.equal(body.revision,2)
+    const done={...task,done:new Date().toISOString()}
+    return {data:{revision:3,completed:[done],active:{...data.active,tasks:[done]}}}
+  })
+  const host=await mount(t,authenticated(h(Coach)))
+  assert.match(host.textContent,/Completed tasks \(0\)/)
+  await act(async()=>buttonWith(host,'Mark complete').click())
+  assert.match(host.textContent,/Completed tasks \(1\)/)
+  assert.equal(coachApi.post.mock.callCount(),1)
+  assert.match(host.textContent,/4 available/)
 })

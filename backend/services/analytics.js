@@ -3,9 +3,10 @@ const { rubric } = require('./interviewReport');
 
 const valid = value => Number.isFinite(value) && value >= 0 && value <= 10;
 const mean = (sum, count) => Number((sum / count).toFixed(2));
+const sourceId = row => row._id ? String(row._id) : (typeof row.id === 'string' ? row.id : '');
 
 // Consume newest first, keeping only aggregate counters and twelve recent points per series.
-async function aggregate(rows) {
+async function aggregate(rows, sources) {
   const groups = new Map();
   const roles = new Map();
   const days = new Set();
@@ -38,13 +39,15 @@ async function aggregate(rows) {
     roles.set(role, (roles.get(role) || 0) + 1);
     difficultyCounts[difficulty]++;
     days.add(new Date(completedAt).toISOString().slice(0, 10));
+    const evidenceId=sourceId(row)
+    if (sources && evidenceId && !group.latest) group.latest={id:evidenceId,at:completedAt,score:overallScore};
     group.count++;
     group.sum += overallScore;
     group.best = Math.max(group.best, overallScore);
     group.distribution[overallScore >= 8 ? 'excellent' : overallScore >= 6 ? 'good' : overallScore >= 4 ? 'average' : 'poor']++;
     if (group.trend.length < 12) group.trend.unshift({ completedAt, score: overallScore });
     if (mcq && topic) {
-      group.skills[0] = { label: topic, sum: group.sum, count: group.count };
+      group.skills[0] = { ...(sources && {latest:group.latest}), label: topic, sum: group.sum, count: group.count };
     }
     if (mcq || version !== 'studio-1' || report.mode !== mode) continue;
     for (const label of rubric(mode)) {
@@ -55,6 +58,7 @@ async function aggregate(rows) {
         skill = { label, sum: 0, count: 0 };
         group.skills.push(skill);
       }
+      if (sources && evidenceId && !skill.latest) skill.latest={id:evidenceId,at:completedAt,score:item.score};
       skill.sum += item.score;
       skill.count++;
     }
@@ -63,19 +67,19 @@ async function aggregate(rows) {
   while (days.has(new Date(Date.now() - streak * 86400000).toISOString().slice(0, 10))) streak++;
   const series = Array.from(groups.values(), ({ sum, skills, ...group }) => ({
     ...group, average: mean(sum, group.count),
-    skills: skills.map(({ label, sum, count }) => ({ label, count, average: mean(sum, count) }))
+    skills: skills.map(({ label, sum, count, latest }) => ({ ...(sources && {latest}), label, count, average: mean(sum, count) }))
       .sort((a, b) => a.average - b.average),
   }));
   return { total, interviews, streak, series, difficultyCounts, uniqueRoles: roles.size,
     topRoles: [...roles].sort((a, b) => b[1] - a[1]).slice(0, 4) };
 }
 
-function summary(user) {
+function summary(user, sources=false) {
   return aggregate(Session.find({ user, completedAt: { $type: 'date' }, kind: { $in: ['voice', 'mcq'] } })
     .select('kind type topic source untimed durationMinutes count role company difficulty completedAt overallScore interviewContext.mode interviewContext.topic ' +
       'interview.level interview.state interview.report.partial interview.report.mode interview.report.rubricVersion ' +
       'interview.report.overallScore interview.report.skills.label interview.report.skills.score interview.report.skills.seq')
-    .sort('-completedAt -_id').lean().cursor({ batchSize: 100 }));
+    .sort('-completedAt -_id').lean().cursor({ batchSize: 100 }), sources);
 }
 
 module.exports = { summary };

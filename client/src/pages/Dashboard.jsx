@@ -145,6 +145,7 @@ const Dashboard = () => {
         <div className="grid sm:grid-cols-3 gap-3 mb-6">
           {[
             ['/resumes', 'Resume Studio', 'Review a version or compare a job'],
+            ['/coach', 'AI Preparation Coach', 'Your daily plan and targeted practice'],
             ['/full-mock', 'Full Mock', 'Build a timed set of interview rounds'],
             ['/company-prep', 'Company Prep', 'Set goals and track your checklist'],
             ['/premium', 'Wallet', 'View credits, holds and test packs'],

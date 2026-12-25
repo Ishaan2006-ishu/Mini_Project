@@ -265,3 +265,14 @@ Local commits only. No M5 merge, push, production changes, payment or deployment
 The owner deferred Coding Lab, accepted the noncoding baseline for integration and authorized M6. Student routes and execution requests are closed. Four configurable stages, preserved code, prior reports, holds and partial completion remain. See M5.md for historical evidence.
 
 Pre-integration checks passed 145 service, 2 worker and 40 client tests, strict client lint and production build. Chrome confirmed the dashboard and direct coding route, four available stages and a saved noncoding report after refresh.
+
+## M6 Preparation Coach · 25 December 2026
+
+Local branch `feature/m6-preparation-coach`. Backend and client M6 implementation is uncommitted, with owner-review evidence in [M6.md](M6.md).
+
+- Focused Coach tests passed: 10/10.
+- Final backend suite passed: 155 application checks plus 2 isolated resume-worker checks.
+- Final client suite passed: 42/42; strict lint and production build passed.
+- Synthetic browser review passed plan creation, task completion, rescheduling, coach chat, proposal regeneration/acceptance and reload persistence.
+- Live provider quality and production provider/privacy review remain open. No credit debit occurs for planning or chat.
+- No live payment, deployment, push or merge was performed.

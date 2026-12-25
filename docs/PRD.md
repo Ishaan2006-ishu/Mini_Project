@@ -2,7 +2,7 @@
 
 ## Owner amendment · M0–M4 product completion
 
-This amendment takes priority over earlier milestone sequencing and local demo assumptions. The owner accepted M0–M4 on 25 December 2026 and authorized M5. M6 and M7 remain gated. Production eligibility, pricing, live billing and rollout remain separate owner decisions.
+This amendment takes priority over earlier milestone sequencing and local demo assumptions. The owner accepted M0–M4, approved noncoding Full Mock, deferred Coding Lab and authorized M6 on 25 December 2026. M7 requires explicit approval. Production eligibility, pricing, live billing and rollout remain separate owner decisions.
 
 - **PC-01 · Account and wallet.** A designated student in approved development testing receives exactly 100 test credits on first successful sign-in. Require a designated allowlist. Use only mockmate_dev on the configured Atlas cluster for development. Show available and reserved balances, quotes, history, test packs, insufficient funds and recoverable payment states. Reserve and settle once. Release failed or cancelled work. Verify captured sandbox payments before granting a benefit. Keep basic curated questions free.
 - **PC-02 · Resume Studio.** Accept scanned PDF and DOCX files. Protect originals and expose upload progress and actionable failures. Support multiple versions, extraction, correction, selection, actual AI feedback and optional job comparison. Use saved projects, skills, experience and education when selected. Keep evidence scoped to its owner and version.
@@ -68,8 +68,8 @@ The three primary journeys
 - Returning student: dashboard → resume roadmap or unfinished eligible session →
   practise/bookmark/revise → compare progress. Admin manages content and operational
       exceptions.
-Navigation: Dashboard, AI Interviews, Resume Studio, Company Prep, Practice Zone, Coding
-Lab, AI Coach, My Performance, Credits and Profile. Admin routes are separate and restricted.
+Navigation: Dashboard, AI Interviews, Resume Studio, Company Prep, Practice Zone, Full
+Mock, AI Coach, My Performance, Credits and Profile. Admin routes are separate and restricted.
 
 ## 3. Accounts and credit system
 ### R01 — Authentication and onboarding
@@ -194,8 +194,10 @@ quality-checked question set for each major category. Admin may explicitly mark 
 topic coverage rather than misleading users with empty or fabricated content.
 
 ## 7. Coding Lab and adaptive coach
-### R08 — Coding interview environment
-The owner approved a configurable sequence of aptitude MCQs, technical MCQs, coding, conversational technical and HR rounds. Preserve company, role, resume and JD context, stage timers, recovery, credit accounting and partial results. See [M5 review evidence](M5.md).
+### R08 — Coding interview environment (deferred)
+The requirements below are retained for a future judge decision. For the current release, exclude Coding Lab from navigation and prevent execution. Full Mock offers aptitude MCQs, technical MCQs, conversational technical and HR interviews. Score only the rounds the student chose.
+
+The original scope included a configurable sequence of aptitude MCQs, technical MCQs, coding, conversational technical and HR rounds. Preserve company, role, resume and JD context, stage timers, recovery, credit accounting and partial results. See [M5 review evidence](M5.md).
 Provide a browser editor with Java, Python, C++ and JavaScript configurations. Display problem
 statement, constraints, examples and visible tests. Run and submit code through an isolated judge
 service, never main API execution. Limit CPU, memory, runtime and output. Hidden tests
@@ -206,6 +208,7 @@ provider failure are distinguishable. A failed run does not reveal hidden tests;
 network/file access is not allowed. Server links runs to student/session and caps usage.
 
 ### R07 — AI Preparation Coach
+The owner authorized this milestone independently of the judge. Use existing development credits for downstream interviews and practice. Planning and chat introduce no new charge. Display recorded results separately from self-reported task completion. See [M6](M6.md) for constraints and review steps.
 Create a daily plan from target company/role/date, stated availability, resume skills and
 assessment evidence. Recommend study resources with provenance, tasks and targeted tests;
 allow students to mark progress, reschedule, regenerate and ask placement-related questions.
@@ -255,7 +258,7 @@ actual pilot latency, costs, accessibility feedback and failures before public l
 | M2 Resume | R02; private storage, validation, extraction, deletion tested. |
 | M3 Interview + reports | R03/R06; core modes, refresh/resume, report integrity, retry/refund. |
 | M4 Company + practice | R04/R05; content sourcing, test integrity, revision. Core pilot after M4 and basic ops. |
-| M5 Coding | R08; isolated judge and coding/full interview stages. |
+| M5 | Four noncoding Full Mock stages integrated. R08 execution deferred. |
 | M6 Coach | R07; evidence-driven recommendations from results. |
 | M7 Admin + release | R10 plus payments/reconciliation, hardening, monitoring, accessibility and deploy. |
 

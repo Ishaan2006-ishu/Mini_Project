@@ -70,6 +70,7 @@ import ResumeStudio from './pages/ResumeStudio';
 import Dashboard      from './pages/Dashboard';
 import RoleSelect     from './pages/RoleSelect';
 import PracticeSelect from './pages/PracticeSelect';
+import { lazy, Suspense } from 'react';
 import FullMock from './pages/FullMock';
 import PracticeZone from './pages/PracticeZone';
 import Session        from './pages/Session';
@@ -84,6 +85,7 @@ import InterviewSetup from './pages/InterviewSetup';
 import LiveInterview  from './pages/LiveInterview';
 
 
+const Coach = lazy(() => import('./pages/Coach'));
 const App = () => (
   <AuthProvider>
     <Toaster
@@ -104,6 +106,7 @@ const App = () => (
       <Route path="/role-select"     element={<ProtectedRoute><RoleSelect /></ProtectedRoute>} />
       <Route path="/practice-select" element={<ProtectedRoute><PracticeSelect /></ProtectedRoute>} />
       <Route path="/coding" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/coach" element={<ProtectedRoute><Suspense fallback={<p>Loading coach…</p>}><Coach /></Suspense></ProtectedRoute>} />
       <Route path="/full-mock" element={<ProtectedRoute><FullMock /></ProtectedRoute>} />
       <Route path="/practice-zone" element={<ProtectedRoute><PracticeZone /></ProtectedRoute>} />
       <Route path="/session/:id"     element={<ProtectedRoute><Session /></ProtectedRoute>} />

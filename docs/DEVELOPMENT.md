@@ -252,6 +252,8 @@ Use disposable local fixtures, a local API and mocked providers. Avoid starting 
 4. Bookmark a completed question. Visit Bookmarks and Incorrect answers. Retry a single question and the full set. Check the original report remains intact, then inspect History, export and Dashboard comparisons.
 5. Configure a company mock and verify the selected role, suggested topics and cost. As an admin, edit and withdraw a guide with a reason. Check student visibility, rejected student writes, stale revisions, audit entry and republishing. Repeat on a narrow viewport with keyboard navigation.
 
-## Coding Lab and Full Mock
+## Full Mock and AI Coach
 
-Use the same two development servers. See [M5](M5.md) for remote Judge0 configuration, data handling, local quotas, manual exercises and the live execution blocker. No compiler, container or execution worker belongs on the application machine.
+Use the same npm run dev commands in backend and client. Open http://localhost:3000/full-mock or http://localhost:3000/coach after signing in. The owner deferred [Coding Lab](M5.md). No judge configuration or local execution worker is required.
+
+The [coach](M6.md) uses the existing backend OpenRouter configuration and the mockmate_dev prepplans collection. Startup creates the development collection if absent. No separate job service, migration or seed is required. Opening the page reads the signed-in student's plan and assessment summary. Generation, adaptation and questions call the AI provider only on explicit actions. Do not use real personal material for validation.

@@ -124,6 +124,10 @@ module.exports = ({ fixture, request, student, password }) => {
         return { toArray: async () => [] };
       });
     }
+    t.mock.method(require('../models/PrepPlan'), 'findOne', filter => {
+      assert.equal(String(filter.user), student);
+      return { select() { return this; }, lean: async () => null };
+    });
     const result = await post('me/export', { user: 'someone-else' }, { token });
     assert.equal(result.data.profile.id, student);
     assert.doesNotMatch(JSON.stringify(result.data), /refresh|password|googleSub|tokenVersion/);

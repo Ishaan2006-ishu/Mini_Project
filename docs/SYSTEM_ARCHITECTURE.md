@@ -158,7 +158,15 @@ mock advances configured stages through the same state machine.
 
 ### M5 implementation boundary
 
+The owner disabled the Coding Lab routes and new coding rounds. Existing judge code and private results remain for future review.
+
 The owner-scoped FullMock document coordinates versioned begin, advance and finish actions. Beginning a round creates its MCQ or voice Session transactionally, or opens a timed coding slot. A separate CodeRun holds a source snapshot, problem version and sanitized evidence. The first submission claims the slot transactionally and an unavailable judge permits a retry. Provider job tokens stay in memory. Interrupted jobs fail closed. Only persisted child results can advance a round. The parent report and single credit transition commit together. See [M5](M5.md) for limits, operational dependencies and outstanding verification.
+
+### M6 preparation plan
+
+An authenticated plan route resolves one PrepPlan document using the signed-in account. A single revision guard covers active plan, proposed replacement, completed tasks and recent coaching messages. A short generation lease avoids duplicate provider calls. Network operations occur outside database transactions. A failed response leaves the active plan intact. Requests for another plan return no evidence.
+
+The analytics service optionally adds source report references to its existing compatible groups. Coach uses selected resume skills and same-revision review suggestions. Only server-known topics become practice links. The server allocates time and calculates completion from persisted tasks. AI advice cannot change grades, wallet entries or report evidence. See [M6](M6.md).
 
 ## 7. AI, speech, resume and coding pipelines
 
