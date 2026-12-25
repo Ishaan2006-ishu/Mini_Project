@@ -54,7 +54,7 @@ function questionsFromProvider(raw, count) {
 function summary(row) {
   const { _id, role, type, kind, difficulty, company, count, durationMinutes,
     createdAt, deadlineAt, completedAt } = row;
-  const data = { _id, id: _id, role, type, kind, difficulty, company, count,
+  const data = { _id, id: _id, mockId: row.mockId, role, type, kind, difficulty, company, count,
     durationMinutes, createdAt, deadlineAt, completedAt };
   if (kind === 'mcq' && row.source) Object.assign(data, {
     topic: row.topic, source: row.source, untimed: row.untimed, retryOf: row.retryOf,
@@ -348,4 +348,4 @@ async function readOrSubmit(user, id, body, submit = false) {
   throw new AttemptError(409, 'Test changed. Reload to see the latest result.');
 }
 
-module.exports = { questionsFromProvider, AttemptError, start, history, save, readOrSubmit };
+module.exports = { fieldsFor, questionsFromProvider, AttemptError, start, history, save, readOrSubmit };

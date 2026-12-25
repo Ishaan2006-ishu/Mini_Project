@@ -37,7 +37,7 @@ function view(row) {
   const { state, level, version, turns, leaseUntil, report } = interview;
   const last = turns.at(-1);
   return {
-    id: _id, _id, role, count, totalQuestions: count, difficulty, level, kind: 'voice', type: 'interview',
+    id: _id, _id, mockId: row.mockId, role, count, totalQuestions: count, difficulty, level, kind: 'voice', type: 'interview',
     state, version, deadlineAt: deadline(row), serverNow: new Date(), completedAt,
     ...(row.interviewContext && {
       contractVersion: 1, mode: row.interviewContext.mode, durationMinutes: row.durationMinutes,
@@ -364,4 +364,4 @@ async function abandon(row) {
   }
 }
 
-module.exports = { inspect, control, abandon, InterviewError, view, start, respond, finish };
+module.exports = { levels, PAUSE_MS, inspect, control, abandon, InterviewError, view, start, respond, finish };

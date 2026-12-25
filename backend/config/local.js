@@ -24,9 +24,12 @@ async function provision(db) {
   await users.createIndex({ email: 1 }, { unique: true });
   await users.createIndex({ googleSub: 1 }, { unique: true, sparse: true });
   await db.collection('transactions').createIndex({ razorpayOrderId: 1 }, { unique: true });
+  await db.collection('lablimits').createIndex({expiresAt:1},{expireAfterSeconds:0});
+  await db.collection('coderuns').createIndex({user:1,createdAt:-1});
+  await db.collection('fullmocks').createIndex({user:1,createdAt:-1});
   const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map(c => c.name));
   for (const name of ['wallets', 'ledgerentries', 'creditreservations', 'entitlements', 'paymentclaims',
-    'webhookevents', 'sessions', 'resumeassets']) {
+    'fullmocks', 'coderuns', 'lablimits', 'webhookevents', 'sessions', 'resumeassets']) {
     if (existing.has(name)) continue;
     try { await db.createCollection(name); }
     catch (error) { if (error.code !== 48) throw error; }

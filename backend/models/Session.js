@@ -77,6 +77,7 @@ const SessionSchema = new mongoose.Schema({
   // No defaults for legacy attempts: neither timing nor mode can be inferred.
   kind: { type: String, enum: ['mcq', 'voice'], immutable: true },
   deadlineAt: { type: Date, immutable: true },
+  mockId: { type: String, immutable: true },
   creditReservationId: { type: String, immutable: true },
   interviewContext: { type: Object, immutable: true },
   startFingerprint: { type: String, immutable: true },

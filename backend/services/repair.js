@@ -3,6 +3,7 @@ const Session = require('../models/Session');
 const credits = require('./credits');
 
 async function repair(hold) {
+  if (hold.activity === 'full') return require('./fullMock').expire(String(hold.user), hold._id);
   if (hold.activity === 'resume') return require('./resume/analysis').repair(hold);
   const id = hold._id;
   const user = String(hold.user);

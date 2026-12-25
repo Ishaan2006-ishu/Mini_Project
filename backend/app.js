@@ -19,6 +19,7 @@ app.post('/api/billing/webhooks/razorpay', express.raw({ type: 'application/json
     req.body, req.get('x-razorpay-signature'), req.get('x-razorpay-event-id'))));
 app.use('/api/resumes', require('./routes/resume.routes'));
 app.use(express.json());
+app.use('/api/lab', require('./routes/lab.routes'));
 app.use('/api', require('./routes/billing.routes'));
 
 app.use('/api/auth', require('./routes/auth.routes'));
