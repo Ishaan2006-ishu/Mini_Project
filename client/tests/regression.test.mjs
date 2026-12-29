@@ -577,10 +577,18 @@ test('dashboard uses the complete summary and switches comparison groups without
     skills: [{ label: 'Behavioral reasoning', average: 6, count: 23 }], trend: [{ completedAt: new Date().toISOString(), score: 8 }],
     distribution: { good: 24, average: 0, poor: 0, excellent: 0 } }
   sessionAPI.summary = async () => ({ data: { total: 25, topRoles: [], difficultyCounts: { easy: 0, medium: 0, hard: 25 },
-    series: [group, { ...group, mode: 'mcq', count: 1, average: 8, skills: [] }] } })
+    series: [group, { ...group, mode: 'mcq', count: 2, average: 8, skills: [], trend: [...group.trend, ...group.trend] }] } })
   sessionAPI.getHistory = async () => ({ data: { sessions: [] } })
   const host = await mount(t, h(Auth.Provider, { value: { user: {} } }, h(Dashboard)))
-  assert.match(host.textContent, /25 sessions/)
+  assert.equal(host.querySelector('dl dt').textContent, 'Scored sessions')
+  assert.equal(host.querySelector('dl dd').textContent, '25')
+  assert.match(host.querySelector('.score-ring').textContent, /8 \/ 10/)
+  const tools = host.querySelector('nav button[aria-expanded]')
+  await act(async () => tools.click())
+  assert.ok(host.querySelector('nav a[href="/coach"]'))
+  await act(async () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' })))
+  assert.equal(document.activeElement, tools)
+  assert.equal(tools.getAttribute('aria-expanded'), 'false')
   assert.match(host.textContent, /Behavioral reasoning/)
   const select = host.querySelector('select')
   await act(async () => {
@@ -588,6 +596,8 @@ test('dashboard uses the complete summary and switches comparison groups without
     select.dispatchEvent(new window.Event('change', { bubbles: true }))
   })
   assert.match(host.textContent, /MCQ accuracy/)
+  assert.equal(host.querySelector('.score-ring'), null)
+  assert.equal(host.querySelectorAll('ol li').length, 2)
   assert.doesNotMatch(host.textContent, /Behavioral reasoning/)
 })
 

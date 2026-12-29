@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { sessionAPI } from '../services/api';
 import Navbar from '../components/Navbar';
@@ -45,7 +45,7 @@ const Dashboard = () => {
 
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActive] = useState('overview');
+  const [activeTab, setActive] = useState('recent');
 
   const [stats, setStats] = useState(null);
   const [selected, setSelected] = useState(0);
@@ -82,167 +82,128 @@ const Dashboard = () => {
   const recentSessions = history.slice(0, 6);
 
   const kpis = [
-    { icon: '🎯', label: 'Sessions Done', value: total },
-    {
-      icon: '📊',
-      label: 'Group average',
-      value: avgScore ? avgScore + '/10' : '—',
-    },
-    {
-      icon: '🏆',
-      label: 'Group best',
-      value: bestScore !== null ? bestScore + '/10' : '—',
-    },
-    {
-      icon: '🎭',
-      label: 'Roles Explored',
-      value: uniqueRoles,
-    },
-    {
-      icon: '🔥',
-      label: 'Day streak (UTC)',
-      value: streak || 0,
-    },
+    ['Scored sessions', total, 'M4 5h16v12H9l-5 4z M8 9h8 M8 13h5'],
+    ['Group average', avgScore, 'M4 19V9 M12 19V4 M20 19v-7', true],
+    ['Group best', bestScore, 'M3 17l6-6 4 4 8-10 M14 5h7v7', true],
+    ['Roles explored', uniqueRoles, 'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M12 11v3'],
+    ['Day streak (UTC)', streak || 0, 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M9 15l2 2 4-4'],
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       <Navbar />
-
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        <div className="mb-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">
-              {greet()}, {user?.name?.split(' ')[0]} 👋
-            </h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {total === 0
-                ? 'No complete scored sessions yet.'
-                : 'You have completed ' +
-                  total +
-                  ' session' +
-                  (total !== 1 ? 's' : '') +
-                  ' so far. Keep it up!'}
+      <main className="dashboard max-w-7xl mx-auto px-4 sm:px-6 py-7 lg:py-10 space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                {greet()}{user?.name && ', ' + user.name.split(' ')[0]}
+              </h1>
+              {user?.isPremium && <span className="badge text-indigo-700">Premium</span>}
+            </div>
+            <p className="mt-1 text-sm text-gray-500">
+              {user?.targetRole ? 'Preparing for ' + user.targetRole : 'Your interview preparation at a glance'}
             </p>
+            {user?.preparationGoals && <p className="mt-1 text-sm max-w-xl">{user.preparationGoals}</p>}
           </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/practice-zone" className="btn-secondary w-auto">Practice Zone</Link>
+            <Link to="/interview-setup" className="btn-primary w-auto">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <rect x="9" y="2" width="6" height="13" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3" />
+              </svg>
+              Start interview
+            </Link>
+          </div>
+        </header>
 
-          {user?.isPremium && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full border border-amber-200 self-start sm:self-auto">
-              ⭐ Premium Member
-            </span>
-          )}
-        </div>
+        <dl className="dashboard-metrics">
+          {kpis.map(([label, value, path, score]) => (
+            <div key={label}>
+              <dt className="flex items-center gap-2 text-xs font-medium text-gray-500">
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" className="text-indigo-600 shrink-0"><path d={path} /></svg>
+                {label}
+              </dt>
+              <dd className="mt-2 font-semibold text-2xl tracking-tight">{value ?? '—'}
+                {score && value != null && <span className="text-sm font-normal text-gray-500"> / 10</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
-        <section className="mb-6 rounded-3xl px-5 py-6 sm:p-8 overflow-hidden relative" style={{
-          background: 'linear-gradient(135deg, var(--mm-surface), var(--mm-surface-2))',
-          border: '1px solid var(--mm-border)',
-          boxShadow: 'var(--mm-shadow)',
-        }}>
-          <div aria-hidden="true" className="absolute -right-20 -top-28 w-72 h-72 rounded-full" style={{ background: 'radial-gradient(circle, rgba(214,92,69,.22), transparent 68%)' }} />
-          <div className="relative">
-          <p className="text-xs uppercase tracking-widest text-teal-300 font-semibold">Your practice plan</p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight">{user?.targetRole ? 'Prepare for ' + user.targetRole : 'Choose your next session'}</h2>
-          <p className="mt-2 text-sm text-slate-600">{user?.preparationGoals || 'Start a voice or text interview, or warm up with a free practice set.'}</p>
-          <div className="flex flex-wrap gap-3 mt-5">
-            <button onClick={() => navigate('/interview-setup')} className="btn-primary !w-auto px-5">Start interview →</button>
-            <button onClick={() => navigate('/practice-zone')} className="btn-secondary !w-auto px-5">Practice Zone</button>
-          </div>
-          </div>
-        </section>
-        <div className="grid sm:grid-cols-3 gap-3 mb-6">
-          {[
-            ['/resumes', 'Resume Studio', 'Review a version or compare a job'],
-            ['/coach', 'AI Preparation Coach', 'Your daily plan and targeted practice'],
-            ['/full-mock', 'Full Mock', 'Build a timed set of interview rounds'],
-            ['/company-prep', 'Company Prep', 'Set goals and track your checklist'],
-            ['/premium', 'Wallet', 'View credits, holds and test packs'],
-          ].map(([path, title, description]) => <button className="card p-4 text-left hover:border-indigo-400" key={path} onClick={() => navigate(path)}>
-            <span className="block font-semibold text-indigo-700">{title} →</span>
-            <span className="text-sm text-gray-600">{description}</span>
-          </button>)}
-        </div>
-        <section className="card mb-5 space-y-3">
-          <h2 className="text-lg font-bold">Performance trends</h2>
-          <p className="text-sm text-gray-600">Totals cover all complete, scored assessments with a known mode.
-            Scores and skill comparisons use the selected group only.</p>
-          {!group && <p className="p-4 bg-slate-50 text-slate-700 rounded-xl">Complete a scored session to see your first trend and skill breakdown.</p>}
-          {group && <>
-            <label className="block text-sm font-medium">Comparison group
-              <select className="mt-1 block w-full border p-3 bg-white rounded-xl" value={selected}
+        <section className="card">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-bold">Performance trends</h2>
+              {group && <p className="text-xs text-gray-500 mt-1">Select a group to compare scores across similar sessions.</p>}
+            </div>
+            {group && <label className="block w-full lg:w-1/2 min-w-0">
+              <span className="sr-only">Comparison group</span>
+              <select className="input-field truncate !pr-8" value={selected}
                 onChange={event => setSelected(Number(event.target.value))}>
                 {series.map((item, index) => <option key={index} value={index}>
                   {[item.mode.toUpperCase(), item.type, item.role, item.level, item.difficulty, item.company, item.topic, item.assessment, item.version].filter(Boolean).join(' / ')}
                 </option>)}
               </select>
-            </label>
-            <div className="grid gap-6 sm:grid-cols-2">
-              <div>
-                <h3 className="font-semibold">{group.mode === 'mcq' ? 'MCQ accuracy' : 'Interview estimates'} &middot; {group.count} completed</h3>
-                <p className="text-xs text-gray-600">Latest {group.trend.length}, oldest first &middot; out of 10</p>
-                <ol className="flex gap-2 overflow-x-auto py-3">
+            </label>}
+          </div>
+          {!group && <p className="mt-5 p-4 bg-slate-50 text-slate-700 rounded-xl">Complete a scored session to see your first trend and skill breakdown.</p>}
+          {group && <div className="grid gap-6 lg:grid-cols-2 mt-5 pt-5 border-t border-gray-200">
+            <div className="min-w-0">
+              <h3 className="font-semibold">{group.mode === 'mcq' ? 'MCQ accuracy' : 'Interview estimates'}</h3>
+              <p className="text-xs text-gray-500 mt-1">
+                {group.count} completed
+                {group.trend.length > 1 && <> &middot; Latest {group.trend.length}, oldest first</>}
+              </p>
+              {group.trend.length === 1 ? (
+                <div className="flex flex-wrap items-center gap-5 py-6">
+                  <div className="score-ring" style={{ '--score': group.trend[0].score * 10 + '%' }}>
+                    <span>{group.trend[0].score}<small> / 10</small></span>
+                  </div>
+                  <div className="flex-1 min-w-32">
+                    <p className="font-semibold text-sm">First score &middot; {fmtDate(group.trend[0].completedAt)}</p>
+                    <p className="mt-1 text-sm text-gray-500">Complete another session in this group to see your trend.</p>
+                  </div>
+                </div>
+              ) : (
+                <ol aria-label="Scores out of 10" className="flex gap-2 overflow-x-auto py-4">
                   {group.trend.map(({ completedAt, score }, i) => (
-                    <li key={i} className="flex-1 min-w-10 text-xs text-center" title={fmtDate(completedAt)}>
+                    <li key={i} className="flex-1 min-w-14 text-xs text-center" title={fmtDate(completedAt)}>
                       <span>{score}</span>
-                      <div className="my-1 h-24 bg-indigo-50 rounded flex items-end overflow-hidden">
-                        <div className="w-full bg-indigo-600 rounded" style={{ height: score * 10 + '%' }} />
+                      <div className="my-2 mx-auto w-6 h-24 bg-indigo-50 rounded flex items-end overflow-hidden">
+                        <div className="w-full rounded" style={{ height: score * 10 + '%', background: 'var(--mm-ember)' }} />
                       </div>
-                      <time dateTime={completedAt}>{fmtDate(completedAt)}</time>
+                      <time className="text-gray-500" dateTime={completedAt}>{fmtDate(completedAt)}</time>
                     </li>
                   ))}
                 </ol>
-              </div>
-              <div className="space-y-3">
-                <h3 className="font-semibold">{group.mode === 'mcq' ? 'Matching topics' : 'Skills'} &middot; lowest average first</h3>
-                {!skillRows.length && <p className="text-sm text-gray-500">No comparable skill evidence.</p>}
-                {skillRows.length > 0 && <button className="text-sm text-indigo-700 underline mb-2" onClick={() => {
-                  const weakest = [...skillRows].sort((a, b) => a.average - b.average)[0]
-                  if (group.mode === 'mcq') navigate('/practice-zone', { state: { topic: weakest.label } })
-                  else navigate('/interview-setup', { state: { topic: weakest.label, mode: group.mode } })
-                }}>Practice lowest-scoring skill</button>}
-                {skillRows.map(skill => <div key={skill.label} className="text-sm">
-                  <div className="flex justify-between gap-3">
-                    <span>{skill.label} ({skill.count})</span><strong>{skill.average}/10</strong>
-                  </div>
-                  <div className="mt-1 h-2 bg-gray-100 rounded">
-                    <div className="h-full rounded bg-teal-600" style={{ width: skill.average * 10 + '%' }} />
-                  </div>
-                </div>)}
-              </div>
+              )}
             </div>
-          </>}
+            <div className="space-y-4 lg:border-l border-gray-200 lg:pl-6">
+              <h3 className="font-semibold">{group.mode === 'mcq' ? 'Matching topics' : 'Skills'}</h3>
+              {!skillRows.length && <p className="text-sm text-gray-500">No comparable skill evidence.</p>}
+              {skillRows.map(skill => <div key={skill.label} className="text-sm">
+                <div className="flex justify-between gap-3">
+                  <span>{skill.label} <span className="text-gray-500">({skill.count})</span></span><strong>{skill.average}/10</strong>
+                </div>
+                <div className="mt-2 h-1.5 bg-gray-100 rounded">
+                  <div className="h-full rounded" style={{ width: skill.average * 10 + '%', background: 'var(--mm-copper)' }} />
+                </div>
+              </div>)}
+              {skillRows.length > 0 && <button className="text-sm font-semibold text-indigo-700 hover:underline" onClick={() => {
+                const weakest = [...skillRows].sort((a, b) => a.average - b.average)[0]
+                if (group.mode === 'mcq') navigate('/practice-zone', { state: { topic: weakest.label } })
+                else navigate('/interview-setup', { state: { topic: weakest.label, mode: group.mode } })
+              }}>Practice lowest-scoring skill &rarr;</button>}
+            </div>
+          </div>}
         </section>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
-          {kpis.map(({ icon, label, value }) => (
-            <div key={label} className="card p-4 text-center">
-              <div className="text-2xl mb-1">{icon}</div>
-              <div className="text-xl font-bold text-gray-900">{value}</div>
-              <div className="text-xs text-gray-500 mt-0.5 leading-tight">
-                {label}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-5">
-          {[
-            { id: 'overview', label: '📊 Overview' },
-            {
-              id: 'recent',
-              label: '🕑 Recent Sessions (' + recentSessions.length + ')',
-            },
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setActive(t.id)}
-              className={
-                'flex-1 py-2 text-sm font-semibold rounded-lg transition-all ' +
-                (activeTab === t.id
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700')
-              }
-            >
-              {t.label}
+        <div className="flex gap-6 border-b border-gray-200">
+          {['recent', 'overview'].map(tab => (
+            <button key={tab} aria-pressed={activeTab === tab} onClick={() => setActive(tab)}
+              className={'pb-3 text-sm font-semibold border-b-2 ' + (activeTab === tab ? 'border-current text-indigo-700' : 'border-transparent text-gray-500')}>
+              {tab === 'recent' ? 'Recent sessions' : 'Breakdown'}
             </button>
           ))}
         </div>
@@ -375,12 +336,12 @@ const Dashboard = () => {
 
             <div className="card p-5 bg-gradient-to-br from-indigo-50 to-purple-50 border-indigo-200">
               <h3 className="text-sm font-bold text-indigo-900 mb-3">
-                💡 Quick Tips
+                Practice tips
               </h3>
               <ul className="space-y-2.5">
                 {[
-                  { tip: 'Practise daily to build a streak 🔥', done: streak > 0 },
-                  { tip: 'Try Hard difficulty to level up', done: diffCounts.hard > 0 },
+                  { tip: 'Practise daily to build a streak', done: streak > 0 },
+                  { tip: 'Try a hard session', done: diffCounts.hard > 0 },
                   {
                     tip: 'Try an Interview mode session',
                     done: stats.interviews > 0,
@@ -410,8 +371,7 @@ const Dashboard = () => {
           <div>
             {recentSessions.length === 0 ? (
               <div className="card py-16 text-center">
-                <div className="text-5xl mb-3">📭</div>
-                <h3 className="text-base font-bold text-gray-900 mb-1">
+                  <h3 className="text-base font-bold text-gray-900 mb-1">
                   No sessions yet
                 </h3>
                 <p className="text-sm text-gray-500 mb-5">
@@ -427,9 +387,9 @@ const Dashboard = () => {
             ) : (
               <div className="space-y-3">
                 {recentSessions.map((s) => (
-                  <div
+                  <Link
                     key={s._id}
-                    onClick={() => navigate((s.completedAt ? '/feedback/' : s.kind === 'voice' ? '/live-interview/' : s.kind === 'mcq' ? '/session/' : '/feedback/') + s._id)}
+                    to={(s.completedAt ? '/feedback/' : s.kind === 'voice' ? '/live-interview/' : s.kind === 'mcq' ? '/session/' : '/feedback/') + s._id}
                     className="card p-4 cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all flex items-center gap-4"
                   >
                     <div
@@ -449,14 +409,14 @@ const Dashboard = () => {
                         {s.role} {s.topic} {s.mode || s.kind} {s.partial && '(partial)'}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                        <span
+                        {s.difficulty && <span
                           className={
                             'badge capitalize ' +
                             (diffBadge[s.difficulty] || 'bg-gray-100 text-gray-600')
                           }
                         >
                           {s.difficulty}
-                        </span>
+                        </span>}
                         <span
                           className={
                             'badge capitalize ' +
@@ -482,7 +442,7 @@ const Dashboard = () => {
                     >
                       <polyline points="9 18 15 12 9 6" />
                     </svg>
-                  </div>
+                  </Link>
                 ))}
 
                 {history.length > 0 && (
@@ -497,7 +457,7 @@ const Dashboard = () => {
             )}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 };

@@ -286,6 +286,14 @@ Local review commit on `feature/m8-brand-ui` following `4c1e0ff`. Updated client
 - Backend `npm install --no-audit --no-fund --no-save` was up to date. Existing development configuration used with provisioning, automatic index/collection creation and scheduled repair disabled. UI, direct readiness and proxied readiness returned HTTP 200. No authenticated live workflow tested.
 - Five pre-existing working tree changes excluded. Pending owner UI review and deployment branch confirmation before publication. No push or merge. Next step is owner acceptance.
 
+## M8 dashboard and navigation · 29 December 2026
+
+Local review commit on `feature/m8-brand-ui` after `c522e6a`. Owner requested professional styling without game elements and authorized preserving five pre-existing edits.
+
+- Updated `client/src/pages/Dashboard.jsx`, `client/src/components/Navbar.jsx` and `client/src/index.css`. Grouped secondary destinations under Tools, prioritized session actions and scores, added a single-result ring and restored shared card padding. No API changes.
+- Updated `client/tests/regression.test.mjs`. In client, `npm.cmd test` passed 45/45, `npm.cmd run lint -- --max-warnings 0` and `npm.cmd run build` passed. Synthetic Chrome dashboard checks at 320, 390, 768, 1024, 1280 and 1536 px showed no page overflow. No live API or shared data used.
+- Next step is owner review of navigation, comparison groups, recent sessions and Practice Zone spacing. No push or merge pending deployment branch confirmation and feature acceptance.
+
 ## M8 Volcanic Ember UI · 25 December 2026
 
 Local branch `feature/m8-brand-ui`. Added the approved MockMate Volcanic Ember brand system, reusable mark and wordmark, dark/light theme persistence, responsive navigation, global motion/focus states and reduced-motion support.
