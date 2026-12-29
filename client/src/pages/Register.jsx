@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import toast from 'react-hot-toast'
 import Brand from '../components/Brand'
+import ThemeToggle from '../components/ThemeToggle'
 
 const Register = () => {
   const navigate = useNavigate()
@@ -41,9 +42,6 @@ const Register = () => {
         <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5" />
         <div className="relative z-10 max-w-sm">
           <div className="flex items-center gap-3 mb-10">
-            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-            </div>
             <Brand inverse />
           </div>
           <p className="text-sm uppercase tracking-[0.28em] text-orange-200 mb-4">Ignite your potential.</p>
@@ -62,7 +60,10 @@ const Register = () => {
 
       <div className="flex items-center justify-center px-6 py-10 bg-gray-50 overflow-y-auto">
         <div className="w-full max-w-md">
-          <div className="mb-8 lg:hidden"><Brand /></div>
+          <div className="flex items-center justify-between lg:justify-end mb-8">
+            <span className="lg:hidden"><Brand /></span>
+            <ThemeToggle />
+          </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-1">Create your account</h2>
           <p className="text-sm text-gray-500 mb-7">Join MockMate Pro — it's free.</p>
 

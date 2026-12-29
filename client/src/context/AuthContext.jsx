@@ -7,8 +7,12 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    localStorage.removeItem('mm_token')
-    localStorage.removeItem('mm_user')
+    try {
+      localStorage.removeItem('mm_token')
+      localStorage.removeItem('mm_user')
+    } catch {
+      // A blocked storage area should not prevent session restoration.
+    }
     let active = true
     const unsubscribe = authAPI.session.subscribe(setSession)
     authAPI.session.refresh().catch(() => {}).finally(() => {

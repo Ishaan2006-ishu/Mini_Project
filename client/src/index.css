@@ -11,13 +11,14 @@
       --mm-surface-3: #3a2924;
       --mm-crimson: #9e302d;
       --mm-ember: #d65c45;
+      --mm-action: linear-gradient(135deg, var(--mm-crimson), #b34230);
       --mm-copper: #e9a66d;
       --mm-text: #f0e5dc;
       --mm-muted: #c5a99b;
       --mm-border: #49312b;
-      --mm-success: #4d9b76;
+      --mm-success: #81d3a8;
       --mm-warning: #e9a66d;
-      --mm-danger: #ef6a60;
+      --mm-danger: #ff9389;
       --mm-shadow: 0 18px 45px rgba(8, 5, 4, 0.28);
     }
 
@@ -29,13 +30,13 @@
       --mm-surface-3: #e7d2c4;
       --mm-crimson: #812a27;
       --mm-ember: #bd4d39;
-      --mm-copper: #a85d32;
+      --mm-copper: #87421f;
       --mm-text: #281c18;
       --mm-muted: #745d52;
       --mm-border: #d8c2b5;
-      --mm-success: #267452;
-      --mm-warning: #9a5b24;
-      --mm-danger: #b83c35;
+      --mm-success: #175e40;
+      --mm-warning: #804619;
+      --mm-danger: #9f2d26;
       --mm-shadow: 0 16px 38px rgba(82, 55, 43, 0.12);
     }
 
@@ -65,7 +66,7 @@
 @layer components {
   .btn-primary {
       @apply w-full flex items-center justify-center gap-2 px-4 py-3 text-white font-semibold rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm cursor-pointer;
-      background: linear-gradient(135deg, var(--mm-crimson), var(--mm-ember));
+      background: var(--mm-action);
       border: 1px solid rgba(233, 166, 109, 0.22);
       box-shadow: 0 10px 24px rgba(158, 48, 45, 0.18);
   }
@@ -138,8 +139,25 @@
     .bg-gray-50, .bg-slate-50 { background-color: var(--mm-background) !important; }
     .bg-gray-100, .bg-slate-100, .bg-indigo-50, .bg-teal-50, .bg-amber-50 { background-color: var(--mm-surface-2) !important; }
     .bg-white { background-color: var(--mm-surface) !important; }
-    .bg-indigo-600, .bg-indigo-700, .bg-slate-950 { background-color: var(--mm-surface) !important; }
-    .bg-indigo-600 { background-image: linear-gradient(135deg, var(--mm-crimson), var(--mm-ember)) !important; }
+    .bg-indigo-600, .bg-indigo-700, .bg-teal-600, .from-violet-600 { background: var(--mm-action) !important; }
+    .bg-slate-950, .bg-gray-950 { background-color: #151110 !important; }
+    .bg-slate-900, .bg-gray-900 { background-color: #251d1b !important; }
+    .bg-slate-800 { background-color: #302420 !important; }
+    .bg-slate-950 .text-teal-300, .text-indigo-300, .text-indigo-200, .text-indigo-100 { color: #ffd4ae !important; }
+    .bg-indigo-100, .bg-teal-100, .bg-purple-50, .bg-purple-100, .bg-gray-200, .bg-slate-200 {
+      background-color: var(--mm-surface-3) !important;
+    }
+    .from-indigo-50 { background-image: linear-gradient(135deg, var(--mm-surface), var(--mm-surface-2)) !important; }
+    .bg-green-50, .bg-green-100, .bg-emerald-50, .bg-emerald-100 {
+      background-color: color-mix(in srgb, var(--mm-success) 9%, var(--mm-surface)) !important;
+    }
+    .bg-red-50, .bg-red-100, .hover\:bg-red-50:hover {
+      background-color: color-mix(in srgb, var(--mm-danger) 9%, var(--mm-surface)) !important;
+    }
+    .bg-yellow-50, .bg-yellow-100, .bg-amber-100 { background-color: var(--mm-surface-2) !important; }
+    .text-teal-950, .text-teal-900, .text-purple-700, .text-indigo-500 { color: var(--mm-copper) !important; }
+    .text-green-500, .text-green-600, .text-green-800, .text-emerald-500 { color: var(--mm-success) !important; }
+    .text-yellow-600, .text-amber-700, .text-amber-950 { color: var(--mm-warning) !important; }
     .text-gray-900, .text-slate-900, .text-indigo-900 { color: var(--mm-text) !important; }
     .text-gray-800, .text-slate-800, .text-indigo-800 { color: var(--mm-text) !important; }
     .text-gray-700, .text-slate-700, .text-gray-600, .text-slate-600,
@@ -156,7 +174,7 @@
     .accent-indigo-600 { accent-color: var(--mm-ember); }
     .accent-teal-600 { accent-color: var(--mm-copper); }
     .shadow-sm, .shadow-md, .shadow-lg { box-shadow: var(--mm-shadow) !important; }
-    .min-h-screen, #root { animation: mm-page-enter 260ms ease-out both; }
+    .min-h-screen { animation: mm-page-enter 260ms ease-out; }
   }
 
   @keyframes mm-page-enter {

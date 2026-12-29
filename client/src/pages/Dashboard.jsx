@@ -142,7 +142,7 @@ const Dashboard = () => {
           <div className="relative">
           <p className="text-xs uppercase tracking-widest text-teal-300 font-semibold">Your practice plan</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight">{user?.targetRole ? 'Prepare for ' + user.targetRole : 'Choose your next session'}</h2>
-          <p className="mt-2 text-sm text-slate-300">{user?.preparationGoals || 'Start a voice or text interview, or warm up with a free practice set.'}</p>
+          <p className="mt-2 text-sm text-slate-600">{user?.preparationGoals || 'Start a voice or text interview, or warm up with a free practice set.'}</p>
           <div className="flex flex-wrap gap-3 mt-5">
             <button onClick={() => navigate('/interview-setup')} className="btn-primary !w-auto px-5">Start interview →</button>
             <button onClick={() => navigate('/practice-zone')} className="btn-secondary !w-auto px-5">Practice Zone</button>
@@ -391,7 +391,7 @@ const Dashboard = () => {
                     <span
                       className={
                         'flex-shrink-0 mt-0.5 ' +
-                        (done ? 'text-green-500' : 'text-indigo-300')
+                        (done ? 'text-green-500' : 'text-indigo-600')
                       }
                     >
                       {done ? '✓' : '○'}

@@ -70,7 +70,7 @@ const Navbar = () => {
             onClick={() => setMenuOpen((v) => !v)}
             className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-gray-100 transition-colors"
           >
-            <span className="xl:hidden font-semibold text-sm">Menu</span>
+            <span className="hidden min-[360px]:inline xl:!hidden font-semibold text-sm">Menu</span>
             <div className="w-7 h-7 bg-indigo-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
               {user?.name?.[0]?.toUpperCase() || 'U'}
             </div>
@@ -88,7 +88,8 @@ const Navbar = () => {
               </div>
               <div className="xl:hidden">
                 {links.map(({ to, label }) => <Link key={to} to={to} onClick={() => setMenuOpen(false)}
-                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">{label}</Link>)}
+                  aria-current={pathname === to ? 'page' : undefined}
+                  className={`block px-4 py-2 text-sm ${pathname === to ? 'bg-indigo-50 text-indigo-600 font-semibold' : 'text-gray-700 hover:bg-gray-50'}`}>{label}</Link>)}
               </div>
               <button
                 onClick={() => { setMenuOpen(false); navigate('/profile') }}

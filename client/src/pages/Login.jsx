@@ -5,6 +5,7 @@ import { authAPI } from '../services/api'
 import { useAuth } from '../context/useAuth'
 import toast from 'react-hot-toast'
 import Brand from '../components/Brand'
+import ThemeToggle from '../components/ThemeToggle'
 
 const FEATURES = [
   'Sign in with your email and password',
@@ -52,12 +53,6 @@ const Login = () => {
         <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-white/5" />
         <div className="relative z-10 max-w-sm">
           <div className="flex items-center gap-3 mb-12">
-            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-                <path d="M9 11l3 3L22 4"/>
-                <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
-              </svg>
-            </div>
             <Brand inverse />
           </div>
           <p className="text-sm uppercase tracking-[0.28em] text-orange-200 mb-4">Ignite your potential.</p>
@@ -79,8 +74,9 @@ const Login = () => {
       {/* Right Form */}
       <div className="flex items-center justify-center px-6 py-12 bg-gray-50">
         <div className="w-full max-w-md">
-          <div className="flex items-center gap-2.5 mb-8 lg:hidden">
-            <Brand />
+          <div className="flex items-center justify-between lg:justify-end mb-8">
+            <span className="lg:hidden"><Brand /></span>
+            <ThemeToggle />
           </div>
 
           <h2 className="text-2xl font-bold text-gray-900 mb-1">Sign in</h2>

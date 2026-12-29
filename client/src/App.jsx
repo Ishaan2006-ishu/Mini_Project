@@ -92,7 +92,8 @@ const App = () => (
       position="top-right"
       toastOptions={{
         duration: 3500,
-        style: { fontFamily: 'Inter, sans-serif', fontSize: 14, borderRadius: 10 },
+        style: { fontFamily: 'Inter, sans-serif', fontSize: 14, borderRadius: 10,
+          background: 'var(--mm-surface)', color: 'var(--mm-text)', border: '1px solid var(--mm-border)' },
       }}
     />
     <Routes>

@@ -11,6 +11,7 @@ import { createSession } from '../src/services/session.js'
 import axios from 'axios'
 import Auth from '../src/context/useAuth.js'
 import { apiTarget, testCheckoutKey } from '../src/services/localConfig.js'
+import { readTheme, applyTheme } from '../src/theme.js'
 
 assert.equal(process.permission?.has('net'), false, 'Use npm test')
 const { transformWithOxc } = await import('vite')
@@ -64,6 +65,7 @@ const { default: GoogleButton } = await import('../src/components/GoogleButton.j
 const { default: Login } = await import('../src/pages/Login.jsx')
 const { default: Register } = await import('../src/pages/Register.jsx')
 const { default: Brand } = await import('../src/components/Brand.jsx')
+const { default: ThemeToggle } = await import('../src/components/ThemeToggle.jsx')
 const { AuthProvider } = await import('../src/context/AuthContext.jsx')
 const { useMcqAttempt } = await import('../src/pages/useMcqAttempt.js')
 const { sessionAPI, authAPI, interviewAPI, companyAPI, planAPI, resumeAPI, walletAPI, paymentAPI } = await import('../services/api')
@@ -156,6 +158,28 @@ async function mount(t, child, entry = '/') {
   await act(async () => root.render(h(MemoryRouter, { initialEntries: [entry] }, child)))
   return host
 }
+
+test('Ember follows system preference until a choice is saved and tolerates blocked storage', async t => {
+  const host = await mount(t, h(ThemeToggle))
+  window.matchMedia = () => ({ matches: true })
+  assert.equal(readTheme(), 'light')
+  assert.equal(localStorage.getItem('mockmate-theme'), null)
+  await act(async () => host.querySelector('button').click())
+  assert.equal(document.documentElement.dataset.theme, 'light')
+  assert.equal(localStorage.getItem('mockmate-theme'), 'light')
+  window.matchMedia = () => ({ matches: false })
+  assert.equal(readTheme(), 'light')
+  Object.defineProperty(window, 'localStorage', { get() { throw Error('Blocked') } })
+  assert.equal(readTheme(), 'dark')
+  applyTheme('dark', true)
+  assert.equal(document.documentElement.dataset.theme, 'dark')
+})
+
+test('both authentication screens offer theme selection', () => {
+  for (const screen of [Login, Register]) {
+    assert.match(page(h(screen), { user: null }), /Switch to light theme/)
+  }
+})
 
 test('resume studio disables uploads without private storage and scanner', async t => {
   resumeAPI.list = async () => ({ data: { uploads: false, versions: [] } })

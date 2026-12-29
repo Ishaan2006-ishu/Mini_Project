@@ -277,6 +277,15 @@ Local branch `feature/m6-preparation-coach`, integrated locally into `develop-v1
 - Live provider quality and production provider/privacy review remain open. No credit debit occurs for planning or chat.
 - No live payment, deployment, push or merge was performed.
 
+## M8 Volcanic Ember follow-up · 29 December 2026
+
+Local review commit on `feature/m8-brand-ui` following `4c1e0ff`. Updated client/src main.jsx, theme.js, index.css, App.jsx, components/{Loader,Navbar,ThemeToggle}.jsx, context/AuthContext.jsx and pages/{Dashboard,Login,Register}.jsx. Added coverage in client/tests/regression.test.mjs. Auth screens now offer theme selection, system fallback survives until explicit selection, and blocked storage no longer prevents initial render. Updated navigation, loading, notifications and contrast across both palettes.
+
+- Client `npm test` passed 45/45, `npm run lint -- --max-warnings 0` and `npm run build` passed.
+- Headless Edge with API requests mocked checked login and registration at 320, 390, 768 and 1440px in both themes. Theme storage matched and no horizontal overflow occurred.
+- Backend `npm install --no-audit --no-fund --no-save` was up to date. Existing development configuration used with provisioning, automatic index/collection creation and scheduled repair disabled. UI, direct readiness and proxied readiness returned HTTP 200. No authenticated live workflow tested.
+- Five pre-existing working tree changes excluded. Pending owner UI review and deployment branch confirmation before publication. No push or merge. Next step is owner acceptance.
+
 ## M8 Volcanic Ember UI · 25 December 2026
 
 Local branch `feature/m8-brand-ui`. Added the approved MockMate Volcanic Ember brand system, reusable mark and wordmark, dark/light theme persistence, responsive navigation, global motion/focus states and reduced-motion support.
