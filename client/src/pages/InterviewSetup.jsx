@@ -90,7 +90,9 @@ const InterviewSetup = () => {
   }, [companyMode, useResume, reload]);
 
   const guide = companyMode && companies.find(c => c.name === company)?.roles.find(r => r.title === role)?.guide;
-  const choices = companyMode ? companies.find(c => c.name === company)?.roles.filter(r => r.status !== 'unpublished').map(r => r.title) || [] : roles;
+  const suggested = typeof preset?.role === 'string' && preset.role.trim() && preset.role.length <= 120
+    && !roles.some(r => (typeof r === 'string' ? r : r?.name) === preset.role) ? [preset.role] : [];
+  const choices = companyMode ? companies.find(c => c.name === company)?.roles.filter(r => r.status !== 'unpublished').map(r => r.title) || [] : [...suggested, ...roles];
   const quote = useQuote(mode === 'resume' ? 'resumeInterview' : mode);
   const valid = role.trim() && level && (!companyMode || choices.includes(role)) &&
     (mode !== 'jd' || jobDescription.trim()) && (!useResume || resume);

@@ -9,6 +9,14 @@ Last initialized: 22 December 2026. This is a handoff record based on the conver
 - Simplified local development: reuse existing MongoDB and AI credentials when necessary; no dedicated staging or credentials now. This is a temporary local-dev trade-off, not evidence of isolation. Never delete shared data, run shared migrations/seeds, conduct shared automated-write tests or perform real payments. Prefer mocks/disposable fixtures; bounded manual test records only after owner approval.
 - Original public-release requirements, provider/price approvals, staging and proper data isolation remain in force.
 
+## STAGE-01 Personal review · 29 December 2026
+
+Owner requested one branch matching the running app before considering main. Created local `staging/personal-review` from `0ff72a1`, including `develop-v1` at `9ad97c0`, the M8 dashboard at `171ccb5` and the M9 removal. The original preparation coach remains. Owner approved including the five existing edits unchanged in this checkpoint.
+
+- Backend files are `config/local.js`, `services/coding.js` and `services/resume/assets.js` for plan provisioning, shared quota handling and current resume review context. Client files are `src/pages/InterviewSetup.jsx` and `src/pages/PracticeZone.jsx` for role and difficulty presets.
+- Client `npm.cmd test` passed 45/45. `npm.cmd run lint -- --max-warnings 0` and `npm.cmd run build` passed. Backend `node --permission --allow-fs-read=. --test --test-isolation=none` passed 161 checks in separate groups. Complementary name and skip filters split tests/baseline.test.js into 33 and 98 to avoid the known shared request throttle. Coach, Lab and M7 passed 28 together. Resume worker passed 2 with `--allow-child-process`.
+- Local dashboard, coach and proxied API readiness returned HTTP 200. No live provider, payment, provisioning or deployment action. No push or integration merge. Next step is personal review, then owner acceptance and deployment branch confirmation before publication. Main remains owner-controlled.
+
 ## Setup history
 | Item | Status | Evidence / next action |
 | --- | --- | --- |

@@ -29,7 +29,7 @@ async function provision(db) {
   await db.collection('fullmocks').createIndex({user:1,createdAt:-1});
   const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map(c => c.name));
   for (const name of ['wallets', 'ledgerentries', 'creditreservations', 'entitlements', 'paymentclaims',
-    'fullmocks', 'coderuns', 'lablimits', 'webhookevents', 'sessions', 'resumeassets']) {
+    'prepplans', 'fullmocks', 'coderuns', 'lablimits', 'webhookevents', 'sessions', 'resumeassets']) {
     if (existing.has(name)) continue;
     try { await db.createCollection(name); }
     catch (error) { if (error.code !== 48) throw error; }

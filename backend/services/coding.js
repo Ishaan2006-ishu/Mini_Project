@@ -1,4 +1,4 @@
-const { CodeRun, Limit, Mock } = require('../models/Lab')
+const { CodeRun, Mock } = require('../models/Lab')
 const { atomic } = require('./credits')
 const { digest } = require('./pricing')
 const { problems, starters, publicProblem } = require('./problems')
@@ -6,14 +6,7 @@ const judge = require('./judge')
 const { check } = require('./interviewConfig')
 const key = value => typeof value === 'string' && /^[a-z0-9_-]{8,100}$/i.test(value)
 const idValid = value => typeof value === 'string' && /^[a-f0-9]{24}$/.test(value)
-async function quota(user, activity, maximum, minutes) {
-  const size = minutes * 60000
-  const slot = Math.floor(Date.now()/size)
-  const _id = digest([user,activity,slot])
-  const used = await Limit.findOneAndUpdate({_id},{$inc:{used:1},$setOnInsert:{expiresAt:new Date((slot+2)*size)}},
-    {upsert:true,returnDocument:'after'})
-  check(used.used<=maximum,429,'Request quota reached. Try again later.')
-}
+const {quota} = require('./usageQuota')
 function plan(body) {
   const problem = problems.find(p=>p.id===body.problem)
   check(problem && key(body.requestKey) && typeof body.language==='string' && Object.hasOwn(starters,body.language) &&

@@ -52,10 +52,16 @@ function snapshot(row) {
   return { resumeId: String(row._id), revision: row.revision, skills, projects, education, experience,
     ...(!skills && !projects && !education && !experience && { excerpt: text.slice(0, 1000) }) };
 }
-async function context(user) {
+async function context(user, includeReview = false) {
   if (!user.selectedResume) return null;
   const row = await Resume.findOne(owner(user.id, String(user.selectedResume))).lean();
-  return row && content.readable(row.fields) ? snapshot(row) : null;
+  if (!row || !content.readable(row.fields)) return null;
+  const data = snapshot(row);
+  if (includeReview && row.analysis?.revision === row.revision) {
+    const { strengths, improvements } = row.analysis;
+    data.review = { strengths: strengths?.slice(0, 2), improvements: improvements?.slice(0, 2) };
+  }
+  return data;
 }
 
 async function edit(user, id, body) {

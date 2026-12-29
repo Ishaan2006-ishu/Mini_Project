@@ -40,7 +40,7 @@ function Setup({ preset }) {
   const [catalogueError, setCatalogueError] = useState(false)
   const [target, setTarget] = useState(preset)
   const [topic, setTopic] = useState(preset?.topic || '')
-  const [difficulty, setDifficulty] = useState('easy')
+  const [difficulty, setDifficulty] = useState(['medium','hard'].includes(preset?.difficulty) ? preset.difficulty : 'easy')
   const [source, setSource] = useState('curated')
   const [count, setCount] = useState(2)
   const [minutes, setMinutes] = useState(0)
