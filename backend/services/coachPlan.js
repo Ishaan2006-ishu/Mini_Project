@@ -44,7 +44,7 @@ function signals(summary) {
   return {total:summary.total,stamp:digest([summary.total,items.map(i=>[i.latest.id,i.label,i.latest.score,i.average])]),
     recent:items.slice(0,12),weak:items.filter(i=>i.weak).slice(0,6)}
 }
-async function evidence(account, forChat=false) {
+async function evidence(account) {
   const [summary,resume]=await Promise.all([analytics.summary(account.id,true),assets.context(account,true)])
   const skills=(account.skills||[]).slice(0,18).map(s=>redact(s).slice(0,60))
   const resumeSkills=resume?.skills ? redact(resume.skills).slice(0,700) : ''
@@ -53,12 +53,6 @@ async function evidence(account, forChat=false) {
   const result=signals(summary)
   const review=(resume?.review?.improvements||[]).map(s=>redact(s).slice(0,240))
   return {...result,skills,resumeSkills,matches,review,resumeRevision:resume?.revision,
-    ...(forChat && resume && {background:{
-      excerpt:redact(resume.excerpt || '').slice(0,1000),
-      projects:redact(resume.projects || '').slice(0,900),
-      experience:redact(resume.experience || '').slice(0,700),
-      education:redact(resume.education || '').slice(0,300),
-    }}),
     stamp:digest([result.stamp,skills,resume?.resumeId,resume?.revision,review])}
 }
 async function guideFor(config) {

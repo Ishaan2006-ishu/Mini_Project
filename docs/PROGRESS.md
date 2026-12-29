@@ -277,6 +277,12 @@ Local branch `feature/m6-preparation-coach`, integrated locally into `develop-v1
 - Live provider quality and production provider/privacy review remain open. No credit debit occurs for planning or chat.
 - No live payment, deployment, push or merge was performed.
 
+## M9-03 Personal Mentor removed · 29 December 2026
+
+Owner removed the GPT-style Personal Mentor. Local removal commit on `feature/m9-personal-mentor` reverses the code and tests of `5c936dc` and `090f61a`. All 13 affected backend and client paths listed below match M8 `171ccb5` in the index. The original study plan and its plan-specific Q&A remain. Five unrelated working edits remain unstaged. No stored data was deleted.
+
+Client `npm.cmd test` passed 45/45, `npm.cmd run lint -- --max-warnings 0` and `npm.cmd run build` passed. Backend `node --permission --allow-fs-read=. --test --test-isolation=none tests/coach.test.js` passed 10/10 and the same runner with `--test-name-pattern=resume tests/baseline.test.js` passed 16/16. Used focused suites due to the known combined-run throttle. Local Coach module and proxied readiness returned HTTP 200. No live AI calls, push or merge. Next step is owner review of the restored Coach. Previous M9 follow-ups are cancelled.
+
 ## M9-02 Conversational Mentor · 29 December 2026
 
 Owner requested one chat input with automatic portal context. Local review commit after `5c936dc` on `feature/m9-personal-mentor`. Removed the separate mentor input panel. The selected resume, profile and assessment evidence continue to inform replies. No selection is required for lessons. Existing plan and legacy chat data remain compatible.

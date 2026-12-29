@@ -49,7 +49,6 @@ test('assessment references come from the owner and exclude partial, unscored an
   assert.equal(info.weak[0].change,-5)
   assert.deepEqual(info.matches,['OS','APIs'])
   assert.doesNotMatch(JSON.stringify(plan.prompt(config,info)),/private|asset/)
-  assert.equal((await plan.evidence(account,true)).background.projects,'private')
   rows.unshift({...rows[0],_id:'retest',overallScore:10})
   const next=await plan.evidence(account)
   assert.equal(next.weak.length,0)
@@ -96,40 +95,6 @@ function fixture(t){
   t.mock.method(Limit,'findOneAndUpdate',async()=>({used:1}))
   return row
 }
-test('mentor supports long pasted material and follow-ups without a separate context form',async t=>{
-  const row=fixture(t)
-  const advise=t.mock.method(ai,'advise',async()=>({answer:'Start with SQL.'}))
-  const question='Study this role. '+'a'.repeat(7000)+' SQL'
-  await assert.rejects(coach.chat(account,{id:row._id,revision:0,question:'x'.repeat(12001)}),/length/)
-  await coach.chat(account,{id:row._id,revision:0,question})
-  await coach.chat(account,{id:row._id,revision:1,question:'Quiz me'})
-  assert.equal(advise.mock.calls[1].arguments[1].prior[0].question,question)
-})
-test('mentor starts without a plan, uses owned evidence, bounds history and clears only chat',async t=>{
-  const row=fixture(t)
-  const request={id:row._id,revision:0,question:'Teach me trees',mentor:{jd:'SQL hr@example.org',syllabus:'Trees',preferences:'Hindi'}}
-  const advise=t.mock.method(ai,'advise',async()=>({answer:'Start with the root.'}))
-  await assert.rejects(coach.chat(account,{...request,id:'foreign'}),/unavailable/)
-  await assert.rejects(coach.chat(account,{...request,mentor:{jd:'x'.repeat(6001)}}),/length/)
-  await assert.rejects(coach.chat(account,{...request,question:' '}),/question/)
-  assert.equal(advise.mock.callCount(),0)
-  const saved=await coach.chat({...account,targetRole:'Developer'},request)
-  assert.equal(saved.mentor.jd,'SQL [email]')
-  assert.equal(advise.mock.calls[0].arguments[1].role,'Developer')
-  await assert.rejects(coach.chat(account,request),/changed/)
-  assert.equal(advise.mock.callCount(),1)
-  row.messages=Array(12).fill(saved.messages[0])
-  await coach.chat(account,{id:row._id,revision:1,question:'Continue'})
-  assert.equal(row.messages.length,12)
-  assert.equal(advise.mock.calls[1].arguments[1].prior.length,4)
-  assert.equal(advise.mock.calls[1].arguments[1].mentor.syllabus,'Trees')
-  row.active={config}
-  await coach.chat(account,{id:row._id,revision:2,action:'clear'})
-  assert.deepEqual(row.messages,[])
-  assert.deepEqual(row.mentor,{})
-  assert.deepEqual(row.active,{config})
-  assert.equal(advise.mock.callCount(),2)
-})
 test('provider outage preserves the active plan and releases its lock for retry, no credits debited',async t=>{
   const row=fixture(t)
   const reserve=t.mock.method(require('../services/credits'),'reserve',async()=>{})

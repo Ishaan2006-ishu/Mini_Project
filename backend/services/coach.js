@@ -15,7 +15,7 @@ async function load(user) {
 }
 function view(row) {
   const {_id,revision,active,proposal,completed,messages}=row
-  return {id:_id,revision,active,proposal,completed,messages,mentor:row.mentor || {},today:plan.today(active?.config.zone)}
+  return {id:_id,revision,active,proposal,completed,messages,today:plan.today(active?.config.zone)}
 }
 async function dashboard(account) {
   const [row,info]=await Promise.all([load(account.id),plan.evidence(account)])
@@ -25,9 +25,9 @@ async function dashboard(account) {
 function revision(row,body) {
   check(body.revision===row.revision,409,changed)
 }
-async function update(row,fields,filter={},upsert=false) {
+async function update(row,fields,filter={}) {
   const next=await PrepPlan.findOneAndUpdate({...scope(row.user),revision:row.revision,...filter},
-    {$set:fields,$inc:{revision:1}},{returnDocument:'after',upsert}).lean()
+    {$set:fields,$inc:{revision:1}},{returnDocument:'after'}).lean()
   check(next,409,changed)
   return view(next)
 }
@@ -100,47 +100,13 @@ async function act(user,id,body,taskId) {
   }
   return update(row,{active:row.active,completed:row.completed})
 }
-function mentorText(value,max) {
-  check(typeof value==='string' && value.length<=max && !value.includes('\0'),400,'Check the length and format of your mentor inputs.')
-  return redact(value.trim()).replace(/https?:\/\/\S+/gi,'[link]')
-}
 async function chat(account,body) {
-  check(body.id===idFor(account.id),404,'Conversation unavailable.')
-  const row=await load(account.id)
-  revision(row,body)
-  check(!row.generating?.until || new Date(row.generating.until)<=new Date(),409,'Plan generation in progress. Refresh shortly.')
-  if(body.action==='clear')return update(row,{messages:[],mentor:{}})
-  check(body.action===undefined,400,'Unknown chat action.')
-  const question=mentorText(body.question,12000)
-  check(question,400,'Enter a question.')
-  const input=body.mentor===undefined ? row.mentor || {} : body.mentor
-  check(input && typeof input==='object' && !Array.isArray(input),400,'Invalid mentor context.')
-  const mentor={jd:mentorText(input.jd ?? '',6000),syllabus:mentorText(input.syllabus ?? '',2500),
-    preferences:mentorText(input.preferences ?? '',600)}
-  const info=await plan.evidence(account,true)
-  const config=row.active?.config || {role:account.targetRole || account.companyGoals?.[0]?.title || '',
-    company:account.targetCompany || '',goal:account.preparationGoals || '',deadline:account.targetDate}
-  const context=plan.prompt(config,info,row.active?.guide)
-  const evidence={...context,mentor,background:info.background,total:info.total,
-    recent:info.recent.map(i=>({skill:redact(i.label),role:redact(i.role || ''),mode:i.mode,
-      difficulty:i.difficulty,count:i.count,average:i.average,latest:i.latest.score,change:i.change,at:i.latest.at})),
-    completedTasks:row.completed.slice(-4).map(t=>redact(t.title).slice(0,160)),
-    prior:recentConversation(row.messages)}
-  delete evidence.practice
-  const {answer}=await ai.advise(account.id,evidence,question)
+  const row=await owned(account.id,body.id,body)
+  const question=redact(plan.text(body.question,600))
+  const info=await plan.evidence(account)
+  const context=plan.prompt(row.active.config,info,row.active.guide)
+  const {answer}=await ai.advise(account.id,{...context,prior:row.messages.slice(-2),guidance:row.active.advice.guidance},question)
   const messages=[...row.messages,{question,answer,createdAt:new Date()}].slice(-12)
-  const saved=await update(row,{messages,mentor},{$or:[{generating:null},{'generating.until':{$lt:new Date()}}]},row.revision===0)
-  const publicInfo={...info}
-  delete publicInfo.background
-  return {...saved,info:publicInfo}
-}
-function recentConversation(messages) {
-  // Keep a pasted brief intact for follow-ups without multiplying the input budget per turn.
-  let remaining=12000
-  return messages.slice(-4).reverse().map(m=>{
-    const question=m.question.slice(0,remaining)
-    remaining-=question.length
-    return {question,answer:m.answer.slice(0,1000)}
-  }).reverse()
+  return update(row,{messages})
 }
 module.exports={dashboard,generate,act,chat,reschedule,idFor}
