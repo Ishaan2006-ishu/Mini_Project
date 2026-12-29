@@ -111,7 +111,7 @@ async function chat(account,body) {
   check(!row.generating?.until || new Date(row.generating.until)<=new Date(),409,'Plan generation in progress. Refresh shortly.')
   if(body.action==='clear')return update(row,{messages:[],mentor:{}})
   check(body.action===undefined,400,'Unknown chat action.')
-  const question=mentorText(body.question,2000)
+  const question=mentorText(body.question,12000)
   check(question,400,'Enter a question.')
   const input=body.mentor===undefined ? row.mentor || {} : body.mentor
   check(input && typeof input==='object' && !Array.isArray(input),400,'Invalid mentor context.')
@@ -125,7 +125,7 @@ async function chat(account,body) {
     recent:info.recent.map(i=>({skill:redact(i.label),role:redact(i.role || ''),mode:i.mode,
       difficulty:i.difficulty,count:i.count,average:i.average,latest:i.latest.score,change:i.change,at:i.latest.at})),
     completedTasks:row.completed.slice(-4).map(t=>redact(t.title).slice(0,160)),
-    prior:row.messages.slice(-4).map(m=>({question:m.question.slice(0,600),answer:m.answer.slice(0,1000)}))}
+    prior:recentConversation(row.messages)}
   delete evidence.practice
   const {answer}=await ai.advise(account.id,evidence,question)
   const messages=[...row.messages,{question,answer,createdAt:new Date()}].slice(-12)
@@ -133,5 +133,14 @@ async function chat(account,body) {
   const publicInfo={...info}
   delete publicInfo.background
   return {...saved,info:publicInfo}
+}
+function recentConversation(messages) {
+  // Keep a pasted brief intact for follow-ups without multiplying the input budget per turn.
+  let remaining=12000
+  return messages.slice(-4).reverse().map(m=>{
+    const question=m.question.slice(0,remaining)
+    remaining-=question.length
+    return {question,answer:m.answer.slice(0,1000)}
+  }).reverse()
 }
 module.exports={dashboard,generate,act,chat,reschedule,idFor}

@@ -54,6 +54,7 @@ async function evidence(account, forChat=false) {
   const review=(resume?.review?.improvements||[]).map(s=>redact(s).slice(0,240))
   return {...result,skills,resumeSkills,matches,review,resumeRevision:resume?.revision,
     ...(forChat && resume && {background:{
+      excerpt:redact(resume.excerpt || '').slice(0,1000),
       projects:redact(resume.projects || '').slice(0,900),
       experience:redact(resume.experience || '').slice(0,700),
       education:redact(resume.education || '').slice(0,300),

@@ -69,7 +69,7 @@ module.exports = app => {
   function request(path, method, account, body) {
     const req = new IncomingMessage(new Socket());
     req.method = method;
-    req.url = '/api/resumes' + path;
+    req.url = path === '/coach/chat' ? '/api/coach/chat' : '/api/resumes' + path;
     if (Buffer.isBuffer(body)) {
       req.headers['content-type'] = files.types.docx;
       req.headers['content-length'] = String(body.length);
@@ -109,6 +109,19 @@ module.exports = app => {
     delete process.env.RESUME_STORAGE_KEY;
     await assert.rejects(files.ingest(docs.pdf(), 'a.pdf', files.types.pdf), { status: 503 });
     assert.equal(scan.mock.callCount(), 0);
+  });
+
+  test('mentor document previews require authentication and scanning and never create a resume', async t => {
+    const { rows, scan } = fixture(t);
+    const bytes = await docs.docx();
+    assert.equal((await request('/coach/chat', 'POST', null, bytes)).status, 401);
+    const result = await request('/coach/chat', 'POST', other, bytes);
+    assert.equal(result.status, 200);
+    assert.ok(result.body.text.length);
+    assert.equal(scan.mock.callCount(), 1);
+    scan.mock.mockImplementation(async () => false);
+    assert.equal((await request('/coach/chat', 'POST', other, bytes)).status, 422);
+    assert.equal(rows.length, 0);
   });
 
   test('resume authenticated raw upload runs validation before saving and defaults to text only', async t => {

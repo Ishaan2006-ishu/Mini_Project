@@ -69,7 +69,7 @@ export default function Coach() {
         {['Mentor','Study plan'].map(name=><button key={name} disabled={!!busy} aria-pressed={tab===name}
           onClick={()=>setTab(name)} className={'text-sm font-semibold px-4 py-2 rounded-lg '+(tab===name?'bg-white text-indigo-700':'text-gray-500')}>{name}</button>)}
       </div>
-      {data && <button className={link+' text-sm'} disabled={!!busy} onClick={reload}>Refresh evidence</button>}
+      {data && tab==='Study plan' && <button className={link+' text-sm'} disabled={!!busy} onClick={reload}>Refresh evidence</button>}
     </header>
     {error && <p role="alert" className="bg-amber-50 p-4 rounded-xl text-amber-900">{error} <button className="underline" onClick={reload}>Reload saved progress</button></p>}
     {tab==='Study plan' && <div role="status" className="text-sm font-medium text-indigo-800">{busy?busy+'…':notice}</div>}

@@ -20,5 +20,14 @@ for(const action of ['complete','reschedule']){
   router.post('/plans/:id/tasks/:taskId/'+action,...endpoint(req=>
     coach.act(req.user.id,req.params.id,{...req.body,action},req.params.taskId)))
 }
+// An attachment is previewed as plain text. Only the subsequent JSON turn saves a message.
+const files=require('../services/resume/files')
+const {readDocument}=require('../middleware/documentUpload')
+router.post('/coach/chat',(req,res,next)=>req.is('application/json') || !req.get('content-type') ? next('route') : next(),
+  protect,...readDocument(async (req,name)=>{
+    const {text}=await files.ingest(req.body,name,req.get('content-type'))
+    files.check(text.trim(),422,'No readable text found. Paste the text instead.')
+    return {text:require('../services/resume/content').redact(text)}
+  }))
 router.post('/coach/chat',...endpoint(req=>coach.chat(req.user,req.body)))
 module.exports=router

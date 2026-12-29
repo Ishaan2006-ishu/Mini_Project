@@ -832,20 +832,29 @@ test('interruption cancels narration and keeps interim speech editable after an 
   assert.equal(host.querySelector('textarea').disabled, false)
 })
 
-test('mentor sends job context without a plan and clears chat only after confirmation',async t=>{
+test('mentor uses one composer, previews an optional attachment and confirms clearing',async t=>{
   walletAPI.get=async()=>({data:{wallet:{enabled:false}}})
   coachApi.get=async()=>({data:{id:'plan',revision:0,defaults:{},completed:[],messages:[],
-    mentor:{jd:'SQL developer'},info:{recent:[],weak:[],skills:[],matches:[],total:0}}})
+    info:{recent:[],weak:[],skills:[],matches:[],total:0}}})
   coachApi.post=t.mock.fn(async(path,body)=>{
     assert.equal(path,'/coach/chat')
     if(body.action==='clear')return {data:{revision:2,messages:[],mentor:{}}}
-    assert.equal(body.mentor.jd,'SQL developer')
+    assert.equal(body.mentor,undefined)
+    assert.match(body.question,/SQL developer/)
     assert.equal(body.revision,0)
     return {data:{revision:1,messages:[{question:body.question,answer:'Try a join exercise.'}]}}
   })
   const host=await mount(t,authenticated(h(Coach)))
-  await act(async()=>buttonWith(host,'Prepare for a job').click())
-  await act(async()=>buttonWith(host,'Send').click())
+  const mentor=host.querySelector('[aria-label="Personal mentor"]')
+  assert.equal(mentor.querySelectorAll('textarea').length,1)
+  assert.doesNotMatch(mentor.textContent,/Your context|Job description|Syllabus/)
+  await act(async()=>buttonWith(host,'Review my progress').click())
+  const file=mentor.querySelector('input[type=file]')
+  Object.defineProperty(file,'files',{value:[{name:'job.txt',text:async()=> 'SQL developer'}]})
+  await act(async()=>file.dispatchEvent(new window.Event('change',{bubbles:true})))
+  assert.match(mentor.querySelector('textarea').value,/SQL developer/)
+  assert.equal(coachApi.post.mock.callCount(),0)
+  await act(async()=>mentor.querySelector('[aria-label=Send]').click())
   assert.match(host.querySelector('[role=log]').textContent,/join exercise/)
   await act(async()=>buttonWith(host,'Clear chat').click())
   assert.equal(coachApi.post.mock.callCount(),1)

@@ -277,6 +277,15 @@ Local branch `feature/m6-preparation-coach`, integrated locally into `develop-v1
 - Live provider quality and production provider/privacy review remain open. No credit debit occurs for planning or chat.
 - No live payment, deployment, push or merge was performed.
 
+## M9-02 Conversational Mentor · 29 December 2026
+
+Owner requested one chat input with automatic portal context. Local review commit after `5c936dc` on `feature/m9-personal-mentor`. Removed the separate mentor input panel. The selected resume, profile and assessment evidence continue to inform replies. No selection is required for lessons. Existing plan and legacy chat data remain compatible.
+
+- Updated client/src/components/Mentor.jsx, client/src/pages/Coach.jsx and client/tests/regression.test.mjs. Optional TXT/Markdown is read locally. PDF/DOCX uses authenticated scan and extraction through the chat route. Extracted text is editable before sending. Messages support 12,000 characters and recent questions share a 12,000-character follow-up budget.
+- Updated backend/routes/{coach,resume}.routes.js, backend/middleware/documentUpload.js, backend/services/{coach,coachAI,coachPlan}.js and backend/tests/{coach.test,resume.cases}.js. Shared scan and parser limits. No resume record is created by chat.
+- Client `npm.cmd test` passed 46/46, `npm.cmd run lint -- --max-warnings 0` and `npm.cmd run build` passed. Synthetic Chrome checked six widths from 320 to 1536 px. Backend `node --permission --allow-fs-read=. --test --test-isolation=none tests/coach.test.js` passed 12/12 and the same runner with `--test-name-pattern="resume|mentor document" tests/baseline.test.js` passed 17/17. Targeted runs avoid the known combined-suite throttle. Live AI and real upload scanning were not exercised.
+- Pending owner review of the single-input lesson and attachment flow. Five inherited edits excluded. No push or merge. Proposed next task is longer-term learning continuity.
+
 ## M9-01 Personal Mentor · 29 December 2026
 
 Owner authorized a personal tutor and career mentor on a new branch. Local review commit on `feature/m9-personal-mentor` from M8 `171ccb5`. Five inherited working tree edits remain outside the commit.
