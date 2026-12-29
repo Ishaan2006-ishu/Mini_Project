@@ -49,7 +49,7 @@ async function exportData(user) {
   const resumes = await require('../models/ResumeAsset').find({ user: user.id })
     .select('name format revision fields retained createdAt analysis.revision analysis.createdAt analysis.compared analysis.strengths analysis.weaknesses analysis.improvements analysis.compatibility analysis.rationale analysis.gaps').lean();
   const preparation = await require('../models/PrepPlan').findOne({ user: user.id })
-    .select('active proposal completed messages revision -_id').lean();
+    .select('active proposal completed messages mentor revision -_id').lean();
   const data = { profile: profile(user), companyGoals: user.companyGoals, sessions, transactions, resumes, preparation };
   if (require('./pricing').enabled()) {
     const { LedgerEntry, Entitlement } = require('../models/accounting');

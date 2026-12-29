@@ -277,6 +277,16 @@ Local branch `feature/m6-preparation-coach`, integrated locally into `develop-v1
 - Live provider quality and production provider/privacy review remain open. No credit debit occurs for planning or chat.
 - No live payment, deployment, push or merge was performed.
 
+## M9-01 Personal Mentor · 29 December 2026
+
+Owner authorized a personal tutor and career mentor on a new branch. Local review commit on `feature/m9-personal-mentor` from M8 `171ccb5`. Five inherited working tree edits remain outside the commit.
+
+- Updated backend/models/PrepPlan.js, backend/services/{account,coach,coachAI,coachPlan}.js and backend/tests/coach.test.js. Reused the protected chat API, existing quotas and revision checks. Chat works before planning. Optional job description, syllabus and preferences persist with a successful turn and are included in account export. A single conversation retains 12 exchanges and sends excerpts of the last four. Clear removes conversation and mentor inputs after confirmation.
+- Updated client/src/pages/Coach.jsx and client/tests/regression.test.mjs, added client/src/components/Mentor.jsx. Mentor opens first. Study plan retains the earlier workflow.
+- Client `npm.cmd test` passed 46/46, `npm.cmd run lint -- --max-warnings 0` and `npm.cmd run build` passed. Synthetic Chrome layout checked at 320, 390, 768, 1024, 1280 and 1536 px.
+- Backend `npm.cmd test` hit HTTP 429 in the shared API limiter during baseline cases and stalled. Stopped that run. With network denied and unchanged throttling, separate Node test processes passed 33 + 98 complementary baseline cases (name and skip filters), 29 coach/lab/M7 cases and 2 resume worker cases. Coach alone passed 11/11. Combined runner isolation remains open.
+- No shared DB, live AI, billing, deployment, push or merge. Pending owner review of JD alignment and teaching quality with approved synthetic material. Next proposed task is longer-term learning continuity beyond the bounded conversation.
+
 ## M8 Volcanic Ember follow-up · 29 December 2026
 
 Local review commit on `feature/m8-brand-ui` following `4c1e0ff`. Updated client/src main.jsx, theme.js, index.css, App.jsx, components/{Loader,Navbar,ThemeToggle}.jsx, context/AuthContext.jsx and pages/{Dashboard,Login,Register}.jsx. Added coverage in client/tests/regression.test.mjs. Auth screens now offer theme selection, system fallback survives until explicit selection, and blocked storage no longer prevents initial render. Updated navigation, loading, notifications and contrast across both palettes.

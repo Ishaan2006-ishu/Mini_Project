@@ -18,7 +18,7 @@ const { transformWithOxc } = await import('vite')
 // Compile only the components under test. No Vite server, env loader or HTTP client.
 const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
-  'components/Brand', 'components/ThemeToggle',
+  'components/Brand', 'components/ThemeToggle', 'components/Mentor',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
   'components/PracticeActions', 'pages/Coach', 'pages/PracticeZone', 'pages/Session', 'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
   'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
@@ -832,11 +832,33 @@ test('interruption cancels narration and keeps interim speech editable after an 
   assert.equal(host.querySelector('textarea').disabled, false)
 })
 
+test('mentor sends job context without a plan and clears chat only after confirmation',async t=>{
+  walletAPI.get=async()=>({data:{wallet:{enabled:false}}})
+  coachApi.get=async()=>({data:{id:'plan',revision:0,defaults:{},completed:[],messages:[],
+    mentor:{jd:'SQL developer'},info:{recent:[],weak:[],skills:[],matches:[],total:0}}})
+  coachApi.post=t.mock.fn(async(path,body)=>{
+    assert.equal(path,'/coach/chat')
+    if(body.action==='clear')return {data:{revision:2,messages:[],mentor:{}}}
+    assert.equal(body.mentor.jd,'SQL developer')
+    assert.equal(body.revision,0)
+    return {data:{revision:1,messages:[{question:body.question,answer:'Try a join exercise.'}]}}
+  })
+  const host=await mount(t,authenticated(h(Coach)))
+  await act(async()=>buttonWith(host,'Prepare for a job').click())
+  await act(async()=>buttonWith(host,'Send').click())
+  assert.match(host.querySelector('[role=log]').textContent,/join exercise/)
+  await act(async()=>buttonWith(host,'Clear chat').click())
+  assert.equal(coachApi.post.mock.callCount(),1)
+  await act(async()=>buttonWith(host,'Delete chat').click())
+  assert.equal(host.querySelector('[role=log]'),null)
+  assert.equal(coachApi.post.mock.calls[1].arguments[1].revision,1)
+})
 test('coach suggests a free first assessment without inventing results',async t=>{
   walletAPI.get=async()=>({data:{wallet:{enabled:false}}})
   coachApi.get=async()=>({data:{defaults:{role:'Tester'},completed:[],messages:[],
     info:{recent:[],weak:[],skills:[],matches:[],total:0}}})
   const host=await mount(t,authenticated(h(Coach)))
+  await act(async()=>buttonWith(host,'Study plan').click())
   assert.equal(host.querySelector('[name=role]').value,'Tester')
   assert.match(host.textContent,/No scored evidence yet/)
   assert.match(host.textContent,/Generate plan/)
@@ -859,6 +881,7 @@ test('coach tasks use saved revision and expose only confirmed progress',async t
     return {data:{revision:3,completed:[done],active:{...data.active,tasks:[done]}}}
   })
   const host=await mount(t,authenticated(h(Coach)))
+  await act(async()=>buttonWith(host,'Study plan').click())
   assert.match(host.textContent,/Completed tasks \(0\)/)
   await act(async()=>buttonWith(host,'Mark complete').click())
   assert.match(host.textContent,/Completed tasks \(1\)/)

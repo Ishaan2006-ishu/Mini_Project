@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
+import Mentor from '../components/Mentor'
 import api, { walletAPI } from '../services/api'
 
 const card='card p-5 sm:p-6 space-y-4 min-w-0'
@@ -17,6 +18,7 @@ const remaining=(tasks)=>tasks.filter(t=>!t.done).length
 const percent=tasks=>tasks.length?Math.round(100*(1-remaining(tasks)/tasks.length)):0
 
 export default function Coach() {
+  const [tab,setTab]=useState('Mentor')
   const [data,setData]=useState()
   const [wallet,setWallet]=useState()
   const [busy,setBusy]=useState('')
@@ -62,13 +64,21 @@ export default function Coach() {
   const taskAction=(task,action,date)=>save('/plans/'+data.id+'/tasks/'+task.id+'/'+action,{date},date?'Schedule updated.':'Task completed.')
   return <><Navbar/><main className="max-w-6xl mx-auto px-4 py-7 space-y-5 text-slate-900 [overflow-wrap:anywhere]">
     <header className="flex justify-between flex-wrap items-center gap-3">
-      <div><p className={label+' text-indigo-700'}>Placement preparation</p><h1 className="text-3xl font-bold mt-1">AI Preparation Coach</h1></div>
-      {data && <button className={link} disabled={!!busy} onClick={reload}>Refresh evidence</button>}
+      <h1 className="text-2xl font-bold">AI Coach</h1>
+      <div className="inline-flex gap-1 p-1 rounded-xl bg-gray-100">
+        {['Mentor','Study plan'].map(name=><button key={name} disabled={!!busy} aria-pressed={tab===name}
+          onClick={()=>setTab(name)} className={'text-sm font-semibold px-4 py-2 rounded-lg '+(tab===name?'bg-white text-indigo-700':'text-gray-500')}>{name}</button>)}
+      </div>
+      {data && <button className={link+' text-sm'} disabled={!!busy} onClick={reload}>Refresh evidence</button>}
     </header>
     {error && <p role="alert" className="bg-amber-50 p-4 rounded-xl text-amber-900">{error} <button className="underline" onClick={reload}>Reload saved progress</button></p>}
-    <div role="status" className="text-sm font-medium text-indigo-800">{busy?busy+'…':notice}</div>
+    {tab==='Study plan' && <div role="status" className="text-sm font-medium text-indigo-800">{busy?busy+'…':notice}</div>}
     {!data && !error && <p>Loading goals and assessment evidence…</p>}
     {data && <>
+      <div hidden={tab!=='Mentor'}>
+        <Mentor data={data} busy={busy} send={body=>save('/coach/chat',{id:data.id,...body},'','Thinking')}/>
+      </div>
+      <div hidden={tab!=='Study plan'} className="space-y-5">
       {active && <Overview active={active} total={data.completed.length} today={data.today} />}
       {proposal && <section className={card+' border-2 border-indigo-400'}>
         <h2 className="font-bold text-xl">Proposed plan · version {proposal.version}</h2>
@@ -112,7 +122,6 @@ export default function Coach() {
           </>}
         </div>
         <aside className="space-y-5 min-w-0">
-          {active && <Chat messages={data.messages} busy={busy} send={question=>save('/coach/chat',{id:data.id,question},'Answer saved.','Thinking')}/>}
           <Evidence info={info}/>
           <section className={card+' text-sm'}><h2 className="font-bold text-lg">Study costs</h2>
             <p>Planning, coach chat and curated drills use no credits. AI coaching has daily request limits. Check the quote before starting a paid assessment.</p>
@@ -120,6 +129,7 @@ export default function Coach() {
             <Link className={link} to="/premium">View wallet</Link>
           </section>
         </aside>
+      </div>
       </div>
     </>}
   </main></>
@@ -244,22 +254,4 @@ function Evidence({info}){
       <div className="flex flex-wrap gap-3"><Link className={link} to="/resumes">Resume Studio</Link><Link className={link} to="/profile">Profile</Link></div>
     </section>
   </>
-}
-
-function Chat({messages,busy,send}){
-  const [question,setQuestion]=useState('')
-  return <section className={card}>
-    <h2 className="text-xl font-bold">Ask your coach</h2>
-    <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(await send(question))setQuestion('')}}>
-      <label className="block text-sm">Placement question
-        <textarea className={field} required maxLength={600} rows={3} placeholder="How should I review my last interview?" value={question} onChange={e=>setQuestion(e.target.value)}/>
-      </label>
-      <button className={primary} disabled={!!busy || !question.trim()}>Ask coach</button>
-    </form>
-    <div aria-live="polite" className="max-h-96 overflow-y-auto space-y-3">
-      {messages.slice().reverse().map((m,i)=><div key={i} className="text-sm space-y-2">
-        <p className="font-semibold">{m.question}</p>
-        <p className="bg-indigo-50 rounded-xl p-3 whitespace-pre-wrap">{m.answer}</p></div>)}
-    </div>
-  </section>
 }
