@@ -265,6 +265,18 @@
     .brand-mark { width: 30px; height: 30px; }
   }
 
+  /* All tips share one grid cell so the longest one sets the height. */
+  .login-tips p:not(:first-child) { visibility: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .login-tips p { animation: login-tip 15s linear infinite; }
+    @keyframes login-tip {
+      0%, 17% { visibility: visible; opacity: 1; }
+      20%, 100% { visibility: hidden; opacity: 0; }
+    }
+  }
+  @media (max-width: 639px) {
+    #account .input-field { font-size: 16px; }
+  }
   .career-strip {
     overflow: hidden;
     mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);

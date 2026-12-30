@@ -59,14 +59,14 @@ const Register = () => {
         </div>
       </div>
 
-      <div className="flex items-center justify-center px-6 py-10 bg-gray-50 overflow-y-auto">
-        <div className="w-full max-w-md">
-          <div className="flex items-center justify-between lg:justify-end mb-8">
+      <div className="flex items-center justify-center px-4 py-5 sm:px-6 sm:py-10 bg-gray-50">
+        <div className="w-full min-w-0 max-w-md">
+          <div className="flex items-center justify-between lg:justify-end mb-5 sm:mb-8">
             <span className="lg:hidden"><Brand /></span>
             <ThemeToggle />
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-1">Create your account</h2>
-          <p className="text-sm text-gray-500 mb-7">Join MockMate Pro — it's free.</p>
+          <p className="text-sm text-gray-500 mb-5 sm:mb-7">Join MockMate Pro — it's free.</p>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>

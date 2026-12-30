@@ -379,3 +379,9 @@ Next step is owner review of /login and /register. Local commit only. Push and m
 On `feature/m1-auth-landing` after 5cc19a7, AuthExplore.jsx and index.css now display ten locally stored SVG marks in client/public/companies from [Simple Icons 11.15.0](https://github.com/simple-icons/simple-icons/tree/11.15.0/icons) with color fills. Brand names illustrate career goals. Three original, unscored demo questions give immediate feedback without login, credits, provider calls or access to assessment keys.
 
 Client regression.test.mjs covers the demo. Client `npm.cmd test` passed 50/50, `npm.cmd run lint` and `npm.cmd run build` passed. Chrome confirmed both routes at 375px and 1366px, loaded marks, feedback, motion controls and no horizontal overflow. Login needed a separate recheck after a slow initial load. No backend changes. Local review only, push and merge pending. Next step is owner review of the carousel and sample questions.
+
+### M1-01 follow-up · Mobile sign-in layout
+
+On `feature/m1-auth-landing` after 3e967c0, Login.jsx and index.css replace the fixed-height scrolling tips with one content-sized grid row and a fade. Register.jsx and Login.jsx use tighter mobile spacing and 16px mobile inputs. Added coverage in regression.test.mjs.
+
+Client `npm.cmd test` passed 51/51, `npm.cmd run lint` and `npm.cmd run build` passed. Chrome emulation at 320, 360, 390, 430 and 1366px confirmed no horizontal overflow on either page and one complete tip at each of five sampled animation positions. Physical phone review pending. UI-only change, backend unchanged. Local commit for owner review, no push or merge.

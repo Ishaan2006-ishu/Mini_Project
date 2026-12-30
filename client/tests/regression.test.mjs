@@ -187,6 +187,15 @@ test('both authentication screens offer theme selection, career examples and FAQ
   }
 })
 
+test('login tips share a content-sized row instead of a clipped single line', () => {
+  const html = page(h(Login), { user: null })
+  const tips = new JSDOM(html).window.document.querySelector('.login-tips')
+  assert.equal(tips.children.length, 5)
+  assert.ok([...tips.children].every(tip => tip.classList.contains('row-start-1') &&
+    tip.classList.contains('col-start-1')))
+  assert.ok(!tips.closest('.overflow-hidden'))
+})
+
 test('public preview explains answers, resets on next and leaves the account form untouched', async t => {
   const host = await mount(t, h(Auth.Provider, { value: { user: null } }, h(Register)))
   const preview = host.querySelector('[aria-labelledby="try-title"]')
