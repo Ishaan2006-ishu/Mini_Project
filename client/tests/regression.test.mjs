@@ -572,7 +572,18 @@ test('microphone denial leaves text enabled and retry releases its track', async
   assert.equal(stop.mock.callCount(), 1)
 })
 
+for (const available of [100, 0]) test('dashboard shows the correct wallet action at ' + available + ' credits', async t => {
+  walletAPI.get = async () => ({ data: { wallet: { enabled: true, available, welcomeCredits: 100, reserved: 0 } } })
+  sessionAPI.getHistory = async () => ({ data: { sessions: [] } })
+  sessionAPI.summary = async () => ({ data: { total: 0, topRoles: [], difficultyCounts: {}, series: [] } })
+  const host = await mount(t, h(Auth.Provider, { value: { user: {} } }, h(Dashboard)))
+  const main = host.querySelector('main')
+  assert.match(main.textContent, available ? /100 free welcome credits/ : /question library is still free/)
+  assert.equal(main.querySelector('a[href="/premium"]').textContent, available ? 'View wallet' : 'View credit packs')
+})
+
 test('dashboard uses the complete summary and switches comparison groups without mixing skills', async t => {
+  walletAPI.get = async () => { throw Error('offline') }
   const group = { mode: 'hr', difficulty: 'hard', role: 'Developer', count: 24, average: 6.5, best: 9,
     skills: [{ label: 'Behavioral reasoning', average: 6, count: 23 }], trend: [{ completedAt: new Date().toISOString(), score: 8 }],
     distribution: { good: 24, average: 0, poor: 0, excellent: 0 } }

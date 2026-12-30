@@ -24,7 +24,7 @@ exports.register = async (req, res) => {
   }
 
   await User.create({
-    name: name.trim(), email,
+    name: name.trim(), email, welcomeEligible: true,
     password: await bcrypt.hash(password, AUTH_CONSTANTS.BCRYPT_SALT_ROUNDS),
   });
   res.status(201).json({ success: true, message: 'Account created. Please sign in.' });
@@ -106,7 +106,7 @@ exports.google = async (req, res) => {
     if (await User.exists({ email })) {
       return fail(res, 409, 'Sign in with your password and link Google from Profile.');
     }
-    user = await User.create(identity);
+    user = await User.create({ ...identity, welcomeEligible: true });
   }
   return sessions.begin(res, user);
 };

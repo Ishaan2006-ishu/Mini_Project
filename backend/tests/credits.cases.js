@@ -72,6 +72,41 @@ const reserve = (id, version) => credits.atomic(s =>
 const change = (id, state) => credits.atomic(s => credits.transition(user, id, state, s));
 
 module.exports = generate => {
+  for (const provider of ['password', 'google']) test(provider + ' first login grants 100 once and spending requires a top-up', async t => {
+    const db = fixture(t);
+    process.env.DEV_STARTER_POLICY = 'new-students';
+    process.env.DEV_CREDIT_PRICES = '{"starter":500,"mcq":100}';
+    const local = t.mock.method(require('../config/local'), 'manualFeatures', () => false);
+    const account = { ...student, _id: user, googleSub: provider === 'google' ? 'fixture' : undefined,
+      tokenVersion: 0, welcomeEligible: true };
+    assert.equal(credits.eligible(account), false);
+    local.mock.mockImplementation(() => true);
+    assert.equal(credits.eligible({ ...account, welcomeEligible: undefined }), false);
+    assert.equal(credits.eligible({ ...account, role: 'admin' }), false);
+    const sessions = require('../services/authSession');
+    const login = () => sessions.begin({ cookie() {}, json: data => data }, account);
+    t.mock.method(require('../models/User'), 'findOneAndUpdate', async (_, update, opts) => {
+      assert.ok(opts.session.simulated);
+      return { ...account, tokenVersion: account.tokenVersion + update.$inc.tokenVersion };
+    });
+    t.mock.method(Entitlement, 'find', () => ({ sort: () => ({ lean: async () => [] }) }));
+    const response = await login();
+    assert.equal(response.user.welcomeEligible, undefined);
+    const wallet = await credits.summary(account);
+    assert.equal(wallet.welcomeCredits, 100);
+    assert.equal(wallet.available, 100);
+    const { version } = await quote();
+    await reserve('first', version);
+    await change('first', 'settled');
+    await Promise.all([login(), login()]);
+    assert.equal(db.LedgerEntry.filter(row => row.type === 'starter').length, 1);
+    assert.equal(db.Wallet[0].available, 0);
+    await assert.rejects(reserve('empty', version), { status: 402 });
+    await credits.atomic(s => credits.grant({ user, benefits: { kind: 'pack', credits: 100 } }, 'fixture-pack', s));
+    await reserve('paid', version);
+    assert.equal(db.Wallet[0].reserved, 100);
+  });
+
   test('development rejects ambiguous database targets before provisioning', async () => {
     const { developmentUri, provision } = require('../config/local');
     for (const uri of ['mongodb://localhost/db', 'mongodb+srv://fixture.mongodb.net.invalid/db',

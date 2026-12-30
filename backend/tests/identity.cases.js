@@ -13,6 +13,7 @@ module.exports = ({ fixture, request, student, password }) => {
   test('refresh rotates once, rejects foreign origins and revokes a replayed family', async t => {
     const { register, post, users } = fixture(t, 'rotate');
     await register();
+    assert.equal(users[0].welcomeEligible, true);
     const login = await post('login', { password });
     assert.ok(login.cookie.includes("HttpOnly"));
     assert.ok(login.cookie.includes("SameSite=Lax"));
@@ -87,10 +88,11 @@ module.exports = ({ fixture, request, student, password }) => {
   });
 
   test('new Google identity creates a student without a usable password', async t => {
-    const { post, email } = fixture(t, 'google');
+    const { post, email, users } = fixture(t, 'google');
     t.mock.method(google, 'ready', async () => true);
     t.mock.method(google, 'verify', async () => ({ googleSub: 'new', email, name: 'Student' }));
     const result = await post('google', { credential: 'valid', role: 'admin' });
+    assert.equal(users[0].welcomeEligible, true);
     assert.equal(result.data.user.role, 'student');
     assert.equal((await post('login', { password })).status, 401);
   });

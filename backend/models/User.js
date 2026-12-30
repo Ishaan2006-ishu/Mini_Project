@@ -24,6 +24,8 @@ const UserSchema = new mongoose.Schema(
     tokenVersion: { type: Number, default: 0 },
     role: { type: String, enum: ['student', 'admin'], default: 'student' },
     googleSub: String,
+    // Only registration sets this marker. Legacy accounts have no implicit grant.
+    welcomeEligible: { type: Boolean, immutable: true },
     selectedResume: mongoose.Schema.Types.ObjectId,
     refreshHash: { type: String, select: false },
     refreshFamily: { type: String, select: false },

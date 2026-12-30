@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import { sessionAPI } from '../services/api';
+import { sessionAPI, walletAPI } from '../services/api';
 import Navbar from '../components/Navbar';
 import Loader from '../components/Loader';
 
@@ -48,11 +48,15 @@ const Dashboard = () => {
   const [activeTab, setActive] = useState('recent');
 
   const [stats, setStats] = useState(null);
+  const [wallet, setWallet] = useState(null);
   const [selected, setSelected] = useState(0);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
+    walletAPI.get().then(({ data }) => {
+      if (active) setWallet(data.wallet);
+    }).catch(() => { if (active) setWallet(null); });
     Promise.all([sessionAPI.getHistory(), sessionAPI.summary()])
       .then(([recent, summary]) => {
         if (!active) return;
@@ -116,6 +120,19 @@ const Dashboard = () => {
             </Link>
           </div>
         </header>
+
+        {wallet?.enabled && <section className="card !shadow-none !py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold">{wallet.available} credits available</h2>
+            <p className="text-sm text-gray-500">
+              {wallet.reserved > 0 ? wallet.reserved + ' credits held for ongoing activities.' :
+                wallet.available === 0 ? 'Add credits for paid activities. The question library is still free.' :
+                wallet.welcomeCredits > 0 ? 'You received ' + wallet.welcomeCredits + ' free welcome credits on first sign-in. This is a one-time bonus.' :
+                'See activity costs and your credit history.'}
+            </p>
+          </div>
+          <Link to="/premium" className="btn-secondary !w-auto">{wallet.available === 0 ? 'View credit packs' : 'View wallet'}</Link>
+        </section>}
 
         <dl className="dashboard-metrics">
           {kpis.map(([label, value, path, score]) => (

@@ -40,7 +40,7 @@ function configure() {
   Object.assign(process.env, {
     MONGO_URI: developmentUri(parsed.MONGO_URI), PORT: '5800', CORS_ORIGIN: 'http://localhost:3000',
     JWT_SECRET: config.JWT_SECRET, RESUME_STORAGE_KEY: config.RESUME_STORAGE_KEY,
-    DEV_CREDITS: 'true', DEV_STARTER_POLICY: 'demo', DEV_DEMO_EMAILS: config.DEV_DEMO_EMAILS || '',
+    DEV_CREDITS: 'true', DEV_STARTER_POLICY: 'new-students', DEV_DEMO_EMAILS: config.DEV_DEMO_EMAILS || '',
     DEV_CREDIT_PRICES: config.DEV_CREDIT_PRICES || '{}', DEV_BILLING_OFFERS: config.DEV_BILLING_OFFERS || '[]',
     RESUME_SCANNER: config.RESUME_SCANNER || 'clamd', RESUME_UPLOADS: 'true',
     RESUME_AI: String(config.RESUME_AI !== 'false' && Boolean(process.env.OPENROUTER_API_KEY)),

@@ -356,3 +356,12 @@ Owner approved continuing the existing work on `feature/practice-library` at b8d
 - Regression coverage in client/tests/regression.test.mjs and backend/tests/mcq.cases.js. Separate synthetic IPs in MCQ and interview.cases.js fixtures resolved cross-suite HTTP 429 failures without changing production throttling.
 - Backend `npm.cmd test` passed 160 + 2. Client `npm.cmd test` passed 47, `npm.cmd run lint` and `npm.cmd run build` passed. No live DB or provider calls. Browser layout and editorial quality still need review.
 - Next task is owner review of mobile and desktop search, set selection, submission, explanations and mistake recovery.
+
+## PC-01 / R09 · Welcome credits · 30 December 2026
+
+Owner extended eligibility to all new student accounts. Branch `feature/m1-welcome-credits` follows the local Practice Zone review build 27bf911. Local commit for review only. No integration, push or deployment.
+
+- auth.controller.js and User.js mark new password and Google registrations. scripts/development.js and services/credits.js grant 100 credits on first successful login via the existing transactional ledger. Previously designated demo accounts remain eligible. No retroactive migration or refill. Dashboard.jsx shows balance and links to the wallet or credit packs. Curated practice stays free.
+- Updated PRD, SYSTEM_ARCHITECTURE, DEVELOPMENT and PRODUCT_COMPLETION. Regression tests in credits.cases.js, identity.cases.js and regression.test.mjs cover signup, concurrent returns, exhaustion, simulated pack credit and wallet links.
+- Backend `npm.cmd test` passed 162 + 2. Client `npm.cmd test` passed 49, `npm.cmd run lint` and `npm.cmd run build` passed. No shared database, real provider or checkout validation.
+- Next task is owner review of first login, credit history, repeat login and zero-balance navigation. Production billing and signup abuse safeguards remain gated.
