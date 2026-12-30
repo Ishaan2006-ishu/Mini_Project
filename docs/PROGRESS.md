@@ -397,3 +397,9 @@ Client `npm.cmd test` passed 52/52, `npm.cmd run lint` and `npm.cmd run build` p
 ### M1-01 / M8 · Account panel theme correction
 
 On `feature/m1-auth-landing` after 85bf03e, Login.jsx, Register.jsx and index.css now use theme colors for the left panel, wordmark, text, decoration and checks. Added regression coverage in client/tests/regression.test.mjs. Client `npm.cmd test` passed 52/52, `npm.cmd run lint` and `npm.cmd run build` passed. Chrome at 1366×900 verified the actual toggle and computed colors in both modes on both pages. No backend change. Local commit for owner review only. Next check is the light and dark appearance on the owner's display.
+
+### M1-01 / M8 · Interactive account pages
+
+On `feature/m1-auth-landing` after f155b23, Login.jsx and Register.jsx share AuthLayout.jsx and styles in index.css. Students can switch between three sample interview questions and reveal tips without an API call. On mobile, the form appears first. Registration shows password matching feedback. Authentication requests are unchanged.
+
+Added coverage in client/tests/regression.test.mjs. Client `npm.cmd test` passed 53/53, `npm.cmd run lint` and `npm.cmd run build` passed. Chrome verified both pages at 320, 390, 768, 1024 and 1366px. Changing to HR and revealing a tip preserved form position without horizontal overflow. Checked theme toggles at 390 and 1366px. Local API readiness returned 200. No real signup or provider login. Local commit pending owner review of the preview and forms. No push or merge.
