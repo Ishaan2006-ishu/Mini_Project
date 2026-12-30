@@ -346,3 +346,13 @@ Local branch `feature/m7-release-readiness`. Added request correlation, liveness
 - Live replica-set, external provider, staging and hosting validation remains blocked or owner-gated.
 - Live Razorpay credentials fail closed in production startup.
 - No live payment, deployment, push or merge was performed.
+
+## M4-02 / M4-03 · R05 Practice library · 30 December 2026
+
+Owner approved continuing the existing work on `feature/practice-library` at b8d0bb6. Local review commit pending owner acceptance. No push or merge pending deployment branch confirmation and approval.
+
+- Backend changes in routes/practice.routes.js and services/{practiceBank.js,practiceLibrary.json,mcq.service.js} cover 540 distinct prompts, 18 topics, three levels, owner progress from latest answered free questions and validated selections. Existing topic prompts and random tests remain supported.
+- Client changes in components/PracticeLibrary.jsx and pages/{PracticeZone,Feedback}.jsx add question and chapter search, selected sets, new questions, focused revision and return to the same difficulty.
+- Regression coverage in client/tests/regression.test.mjs and backend/tests/mcq.cases.js. Separate synthetic IPs in MCQ and interview.cases.js fixtures resolved cross-suite HTTP 429 failures without changing production throttling.
+- Backend `npm.cmd test` passed 160 + 2. Client `npm.cmd test` passed 47, `npm.cmd run lint` and `npm.cmd run build` passed. No live DB or provider calls. Browser layout and editorial quality still need review.
+- Next task is owner review of mobile and desktop search, set selection, submission, explanations and mistake recovery.

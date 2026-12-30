@@ -65,6 +65,8 @@ module.exports = app => {
 
   function request(path, body, user = owner, method) {
     const req = new IncomingMessage(new Socket());
+    // Keep interview requests independent of the other suites' API rate limits.
+    Object.defineProperty(req.socket, 'remoteAddress', { value: '192.0.2.6' });
     req.url = '/api/' + path;
     req.method = method || (body ? 'POST' : 'GET');
     req.body = body;

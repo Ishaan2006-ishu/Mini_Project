@@ -1,0 +1,740 @@
+{
+  "DSA": {
+    "easy": {
+      "chapter": "Arrays and linked lists",
+      "items": [
+        ["Index", "What directly identifies a slot in an array?", "An offset locates a slot without scanning."],
+        ["Head", "Which pointer starts a singly linked list?", "It points to the first node."],
+        ["Tail", "Which reference lets a list append without traversing to its end?", "It keeps the last node accessible."],
+        ["Length", "What counts the elements currently stored in a sequence?", "Allocated capacity can exceed this count."],
+        ["O(1)", "What is the tightest listed bound for reading a known valid array index?", "The address follows directly from the offset."],
+        ["O(n)", "Tightest listed worst-case bound for finding a value in an unsorted linked list?", "Every node may require a comparison."],
+        ["O(log n)", "Tightest listed worst-case bound for binary search in a sorted array?", "Each comparison discards half the range."],
+        ["O(n squared)", "What is the tightest listed upper bound for comparing every ordered pair of n elements?", "Each of n iterations performs n comparisons."]
+      ]
+    },
+    "medium": {
+      "chapter": "Tree traversal",
+      "items": [
+        ["Preorder", "Which depth-first traversal visits a node before its children?", "The root comes first."],
+        ["Inorder", "Which traversal lists keys of a binary search tree in sorted order?", "It processes the smaller subtree first, then the node and larger subtree."],
+        ["Postorder", "Which traversal is suitable for freeing children before their parent?", "The parent is processed last."],
+        ["Level order", "Which traversal processes all nodes at depth two before depth three?", "A queue processes nodes by depth."],
+        ["3", "A perfect binary tree has 15 nodes. What is its height in edges?", "Four levels span three edges."],
+        ["8", "How many leaves does a perfect binary tree of height three edges have?", "Each level doubles the node count."],
+        ["7", "In a full binary tree with eight leaves, how many internal nodes exist?", "There is one fewer internal node than leaves."],
+        ["4", "How many levels does a perfect binary tree with 15 nodes have?", "The levels hold 1, 2, 4 and 8 nodes."]
+      ]
+    },
+    "hard": {
+      "chapter": "Graph algorithms",
+      "items": [
+        ["Topological sort", "Which algorithm orders prerequisites before dependants in a DAG?", "It outputs a linear ordering consistent with all edges."],
+        ["Bellman-Ford", "Which single-source relaxation algorithm handles negative edges and detects reachable negative cycles?", "An extra relaxation pass exposes a negative cycle."],
+        ["Kruskal", "Which spanning tree algorithm sorts edges and skips those that close a cycle?", "Disjoint sets track component membership."],
+        ["Floyd-Warshall", "Which all-pairs dynamic program considers each vertex as a possible intermediate?", "Each stage expands the allowed intermediate vertices."],
+        ["O(V + E)", "Time to traverse a connected adjacency-list graph using DFS?", "Each vertex and edge is processed a constant number of times."],
+        ["O(V squared)", "Space for an adjacency matrix of V vertices?", "There is one cell for every ordered pair."],
+        ["O(E log E)", "Time to comparison-sort E arbitrary weighted edges for a spanning tree?", "Efficient comparison sorting has this worst-case bound."],
+        ["O(V cubed)", "Time for the standard three nested loops of Floyd-Warshall?", "Each of three vertex loops runs V times."]
+      ]
+    }
+  },
+  "DBMS": {
+    "easy": {
+      "chapter": "Keys and constraints",
+      "items": [
+        ["Primary key", "Which designated key uniquely identifies each row and disallows nulls?", "It enforces entity identity."],
+        ["Foreign key", "What enforces a reference from an order to an existing customer key?", "Referential integrity checks the target row."],
+        ["CHECK", "Which constraint can reject a negative quantity?", "It evaluates a predicate against the row."],
+        ["DEFAULT", "What supplies a value when an insert omits the column?", "The declared fallback fills an omitted field."],
+        ["DELETE", "Which command removes rows satisfying a condition without removing the table?", "It operates on matching records."],
+        ["ALTER TABLE", "Which command adds a column to an existing table?", "This modifies the schema."],
+        ["CREATE TABLE", "Which statement defines a new relation with named columns?", "It introduces a schema object."],
+        ["COMMIT", "Which command makes a transaction's changes permanent?", "It completes the transaction successfully."]
+      ]
+    },
+    "medium": {
+      "chapter": "Joins and aggregation",
+      "items": [
+        ["INNER JOIN", "Which join returns only matching pairs from two tables?", "Unmatched rows are excluded."],
+        ["LEFT JOIN", "Which join preserves all left rows and only matched right rows?", "Missing right values become null."],
+        ["FULL OUTER JOIN", "Which join keeps unmatched rows from both sides alongside matches?", "Either side can contribute null-extended rows."],
+        ["CROSS JOIN", "Which join pairs every left row with every right row without a condition?", "It produces the Cartesian product."],
+        ["COUNT(*)", "Which expression counts rows including those with null salary?", "It counts rows regardless of column values."],
+        ["COUNT(salary)", "Which expression counts only non-null salary entries including repeats?", "A column count excludes nulls."],
+        ["COUNT(DISTINCT salary)", "Which expression counts different non-null salary values?", "Repeated values contribute once."],
+        ["AVG(salary)", "Which expression computes the arithmetic mean of known salaries?", "It divides their sum by the non-null count."]
+      ]
+    },
+    "hard": {
+      "chapter": "Normalization and recovery",
+      "items": [
+        ["Partial dependency", "Which dependency violates 2NF when a non-prime field depends on part of a composite candidate key?", "The field should depend on the entire key."],
+        ["Transitive dependency", "A key determines department ID, which determines a non-key department name. What indirect dependency results?", "The department ID mediates the dependency."],
+        ["Lossless decomposition", "What guarantees that rejoining decomposed relations reconstructs exactly the original relation?", "The join introduces no spurious tuples."],
+        ["Dependency preservation", "Which property allows original dependencies to be enforced locally after decomposition?", "Checking separate relations suffices."],
+        ["Write-ahead logging", "Which recovery rule persists a change record before its dirty data page?", "Recovery needs the record even if the page reaches disk early."],
+        ["Checkpoint", "What records recovery state to reduce work during restart?", "Recovery can start from a known point."],
+        ["Undo", "Which recovery operation reverses an uncommitted modification?", "It removes effects of an incomplete transaction."],
+        ["Redo", "Which recovery operation reapplies committed changes absent from disk?", "It restores durable updates after a crash."]
+      ]
+    }
+  },
+  "OS": {
+    "easy": {
+      "chapter": "Processes and memory",
+      "items": [
+        ["Process", "What is an executing program with its own address space called?", "It owns execution resources."],
+        ["Thread", "Which execution unit shares its process's heap with peers?", "It has its own stack but shares process memory."],
+        ["Kernel", "Which privileged OS core manages hardware access?", "It mediates requests to protected devices."],
+        ["Shell", "Which command interpreter accepts commands such as cd?", "It translates user commands into actions."],
+        ["RAM", "Which volatile main memory holds active program data?", "Its contents are lost on power removal."],
+        ["Register", "Which small CPU storage location directly holds arithmetic operands?", "The processor accesses it within its datapath."],
+        ["SSD", "Which nonvolatile storage device uses flash rather than spinning platters?", "Flash retains data without power."],
+        ["Cache", "What keeps frequently reused memory blocks near the CPU?", "It reduces average memory access latency."]
+      ]
+    },
+    "medium": {
+      "chapter": "CPU scheduling",
+      "items": [
+        ["Round robin", "Which scheduling policy rotates ready tasks after a fixed quantum?", "Each ready task receives a turn."],
+        ["FCFS", "Which non-preemptive policy follows arrival order?", "Earlier arrivals run first."],
+        ["Shortest job first", "Which non-preemptive policy prioritizes the smallest predicted CPU burst?", "Short jobs finish before longer waiting jobs."],
+        ["Shortest remaining time", "Which policy preempts when a new job needs less time than the running job has left?", "It compares remaining bursts at each arrival."],
+        ["Turnaround time", "What is finish time minus arrival time?", "It includes waiting and execution."],
+        ["Response time", "What measures arrival to first CPU service?", "Later waits do not affect this initial delay."],
+        ["Throughput", "Which metric counts jobs finished per second?", "It measures completion rate."],
+        ["CPU utilization", "Which metric is the fraction of time the processor is busy?", "It excludes idle intervals."]
+      ]
+    },
+    "hard": {
+      "chapter": "Virtual memory and synchronization",
+      "items": [
+        ["LRU", "Which eviction rule discards the page unused for the longest time?", "It tracks recency of access."],
+        ["FIFO", "Which page policy can exhibit Belady's anomaly and evicts the oldest arrival?", "More frames may increase faults under arrival ordering."],
+        ["Optimal replacement", "Which theoretical policy evicts the page needed farthest in the future?", "Knowing future references minimizes faults."],
+        ["Clock", "Which replacement algorithm sweeps a circular list clearing reference bits?", "It gives recently used pages a second chance."],
+        ["Mutex", "Which lock normally requires the owning thread to release it?", "Ownership enforces exclusive access."],
+        ["Counting semaphore", "Which primitive tracks a pool of five interchangeable permits?", "Successful acquisition decrements the available count."],
+        ["Barrier", "Which primitive waits until every participant reaches the same phase boundary?", "No participant proceeds until the group arrives."],
+        ["Condition variable", "Which primitive atomically releases a held mutex while waiting for a notification?", "The wait reacquires the mutex before returning."]
+      ]
+    }
+  },
+  "CN": {
+    "easy": {
+      "chapter": "Network basics",
+      "items": [
+        ["Router", "Which device forwards IP packets between networks?", "It chooses a next hop from a routing table."],
+        ["Switch", "Which LAN device learns MAC addresses to forward frames?", "It maps source addresses to ports."],
+        ["Repeater", "Which device regenerates a weakened physical signal?", "It works at the physical layer."],
+        ["Modem", "Which device modulates and demodulates a carrier signal?", "It converts between signal representations."],
+        ["IP address", "Which logical address identifies an interface for routing across networks?", "The network prefix guides forwarding."],
+        ["MAC address", "Which Ethernet identifier appears in a frame's destination field?", "It identifies the next link-layer recipient."],
+        ["Port number", "What distinguishes two TCP services on the same host address?", "Transport endpoints use numbered ports."],
+        ["Subnet mask", "What specifies the network portion of an IPv4 address in dotted decimal form?", "Its leading ones select network bits."]
+      ]
+    },
+    "medium": {
+      "chapter": "Protocols and addressing",
+      "items": [
+        ["HTTP", "Which application protocol uses methods such as GET and HEAD?", "It defines web request and response semantics."],
+        ["IMAP", "Which mail protocol synchronizes folders with a server?", "Messages and folder state remain on the server."],
+        ["NTP", "Which protocol synchronizes clocks across hosts?", "It estimates time offsets from exchanges."],
+        ["SNMP", "Which protocol exposes management objects for monitoring routers?", "Agents publish device counters."],
+        ["254", "How many usable host addresses are in a conventional IPv4 /24 subnet?", "Two of 256 addresses are reserved."],
+        ["62", "How many usable hosts fit in a conventional IPv4 /26 subnet?", "Six host bits give 64 addresses before reservations."],
+        ["30", "How many usable hosts fit in a conventional IPv4 /27 subnet?", "Five host bits give 32 addresses before reservations."],
+        ["14", "How many usable hosts fit in a conventional IPv4 /28 subnet?", "Four host bits give 16 addresses before reservations."]
+      ]
+    },
+    "hard": {
+      "chapter": "Transport performance",
+      "items": [
+        ["Slow start", "Which TCP phase approximately doubles the congestion window each RTT under ideal acknowledgements?", "Acknowledgements grow the window rapidly."],
+        ["Fast retransmit", "Which classic TCP mechanism resends a missing segment after three duplicate ACKs?", "Duplicate acknowledgements can signal loss before timeout."],
+        ["Receive window", "What advertises the receiver's current buffering capacity?", "It limits data in flight for flow control."],
+        ["Selective acknowledgement", "What tells a TCP sender which non-contiguous blocks have arrived?", "It identifies received ranges beyond a gap."],
+        ["10 ms", "How long to serialize 100,000 bits on a 10 Mbps link?", "Divide bits by bits per second."],
+        ["20 ms", "One-way propagation over 4,000 km at 200,000 km/s takes how long?", "Distance divided by speed is 0.02 seconds."],
+        ["40 ms", "What is the minimum round trip for two symmetric 20 ms paths?", "Both directions contribute delay."],
+        ["80 ms", "How long to transmit one decimal megabyte on a 100 Mbps link?", "Eight million bits divided by 100 million bits per second gives 0.08 seconds."]
+      ]
+    }
+  },
+  "OOP": {
+    "easy": {
+      "chapter": "Objects and methods",
+      "items": [
+        ["Constructor", "What initializes a newly created class instance?", "It establishes the initial state."],
+        ["Method", "What is a function defined as a member of a class called?", "It represents behavior."],
+        ["Field", "Which member stores a student's name inside an instance?", "It represents state."],
+        ["Interface", "What declares a contract that unrelated classes may implement?", "It specifies supported operations."],
+        ["Public", "Which common access level allows callers outside the class to use a member freely?", "The member forms part of the exposed API."],
+        ["Private", "Which Java access modifier restricts a top-level class field to its enclosing class nest?", "Other unrelated classes cannot directly access it."],
+        ["Static", "Which Java modifier associates a field with the class rather than individual instances?", "Instances share the class field."],
+        ["Final", "Which Java modifier stops a method from being overridden?", "Subclasses cannot replace its implementation."]
+      ]
+    },
+    "medium": {
+      "chapter": "Design principles",
+      "items": [
+        ["Single responsibility", "Which principle suggests separating invoice calculation from email delivery because they change independently?", "Each component has one reason to change."],
+        ["Open-closed", "Which principle favors adding a new discount strategy without editing the pricing engine?", "Extension should be possible without modifying stable logic."],
+        ["Interface segregation", "Which principle splits a large device interface so printers need not implement fax operations?", "Clients should depend only on operations they use."],
+        ["Dependency inversion", "Which principle makes business logic depend on abstractions instead of a particular database driver?", "The implementation and policy share a contract."],
+        ["Overriding", "A child class replaces an inherited virtual method with the same signature. What is this?", "The subtype supplies its own behavior."],
+        ["Overloading", "Two methods share a name but have different parameter lists. What is this?", "The compiler can distinguish their signatures."],
+        ["Abstraction", "A driver uses a brake pedal without knowing hydraulic details. What does this illustrate?", "The essential operation hides implementation details."],
+        ["Aggregation", "A department groups employees who can exist outside it. What weak whole-part relation is this?", "The parts have independent lifetimes."]
+      ]
+    },
+    "hard": {
+      "chapter": "Design patterns",
+      "items": [
+        ["Adapter", "Which pattern translates a legacy object's interface to one expected by a client?", "It wraps an incompatible API."],
+        ["Decorator", "Which pattern wraps a component in the same interface to add behavior dynamically?", "Wrappers can be stacked without altering the original."],
+        ["Observer", "Which pattern notifies subscribers when a publisher changes state?", "Subscribers register for updates."],
+        ["Strategy", "Which pattern swaps algorithms behind a common interface at runtime?", "The caller delegates behavior to an interchangeable policy."],
+        ["Factory Method", "Which creation pattern lets subclasses determine the concrete product returned by an overridable creation method?", "The superclass delegates construction to a hook."],
+        ["Builder", "Which pattern assembles a complex object in steps before returning it?", "Construction is separated from the final representation."],
+        ["Composite", "Which pattern gives individual objects and recursive groups the same operations?", "Leaves and containers share an interface."],
+        ["State", "Which pattern delegates behavior to an object representing the current lifecycle phase?", "Transitions replace the active behavior object."]
+      ]
+    }
+  },
+  "Web development": {
+    "easy": {
+      "chapter": "HTML and CSS",
+      "items": [
+        ["nav", "Which HTML element marks major navigation links?", "It identifies a navigation landmark."],
+        ["main", "Which element contains the page's primary content?", "It excludes repeated site navigation."],
+        ["label", "Which element links a visible caption to a form control using for?", "Selecting it can focus the associated input."],
+        ["button", "Which native HTML control triggers an action with Enter or Space by default?", "It includes keyboard interaction."],
+        ["Padding", "Which box-model area separates content from its border?", "It adds inner spacing."],
+        ["Margin", "Which box-model area sits outside the border?", "It separates neighboring boxes."],
+        ["Border", "Which box-model layer surrounds padding and content?", "It draws the box edge."],
+        ["Content", "Which area does width size by default with content-box?", "Padding and borders are added separately."]
+      ]
+    },
+    "medium": {
+      "chapter": "Browser behavior",
+      "items": [
+        ["localStorage", "Which synchronous web storage API normally survives browser restarts?", "The origin retains entries until cleared or evicted."],
+        ["sessionStorage", "Which key-value web store is scoped to an origin and a tab session?", "Reloads preserve it within the tab."],
+        ["Cookie", "Which browser-managed value can be sent automatically with matching HTTP requests?", "Domain and path rules control transmission."],
+        ["IndexedDB", "Which async browser database supports object stores and indexes?", "It supports structured data and transactions."],
+        ["defer", "Which classic external script attribute preserves document order and waits for HTML parsing?", "Execution occurs after parsing before DOMContentLoaded."],
+        ["async", "Which classic external script attribute executes when ready without guaranteeing order?", "Download completion determines execution."],
+        ["loading=\"lazy\"", "Which image attribute hints that offscreen loading may wait?", "The browser can defer distant images."],
+        ["srcset", "Which image attribute lists alternative source candidates?", "The browser chooses according to available descriptors."]
+      ]
+    },
+    "hard": {
+      "chapter": "Rendering performance",
+      "items": [
+        ["Layout", "Which rendering stage determines element geometry after width changes?", "It calculates positions and sizes."],
+        ["Paint", "Which rendering stage records drawing instructions for backgrounds and text?", "It defines the visual appearance of boxes."],
+        ["Compositing", "Which stage combines already rasterized layers into the displayed frame?", "Layers may move without repainting their contents."],
+        ["Style calculation", "Which stage resolves matching CSS rules into computed values?", "The cascade determines the applied properties."],
+        ["Debouncing", "Which technique waits for a pause in typing before searching?", "Each keystroke restarts the wait."],
+        ["Throttling", "Which technique limits scroll callbacks to a maximum rate during ongoing input?", "It bounds work per time interval."],
+        ["Virtualization", "Which technique mounts only visible rows of a long list plus a buffer?", "DOM size remains small as data grows."],
+        ["Code splitting", "Which bundling technique loads a route's JavaScript only on demand?", "Separate chunks reduce the initial download."]
+      ]
+    }
+  },
+  "APIs": {
+    "easy": {
+      "chapter": "Requests and responses",
+      "items": [
+        ["POST", "Which method typically submits a new resource to a collection for server-assigned naming?", "The collection processes the submitted representation."],
+        ["PUT", "Which method requests complete replacement of a resource at a known URI?", "The supplied representation defines the desired state."],
+        ["HEAD", "Which method requests GET metadata without the response body?", "It checks headers without transferring content."],
+        ["OPTIONS", "Which method asks about communication options for a resource?", "It can advertise allowed methods."],
+        ["Path parameter", "In /orders/42, what is 42 when the route is /orders/:id?", "It fills a segment of the route."],
+        ["Query parameter", "Where is page=2 in /orders?page=2 supplied?", "It follows the question mark."],
+        ["Request header", "Where does the client send Accept-Language?", "It is metadata outside the body."],
+        ["Request body", "Where is a JSON document normally carried in a POST?", "It forms the request payload."]
+      ]
+    },
+    "medium": {
+      "chapter": "Status and negotiation",
+      "items": [
+        ["400", "Which status means Bad Request?", "The server cannot process the malformed request."],
+        ["401", "Which status challenges a client lacking valid authentication credentials?", "Authentication is required."],
+        ["403", "Which status means Forbidden even when the caller is identified?", "The server refuses the requested action."],
+        ["409", "Which status indicates a conflict with current resource state?", "The client may need to reconcile state."],
+        ["Accept", "Which request header specifies acceptable response media types?", "It guides representation selection."],
+        ["Location", "Which response header identifies a newly created resource's URI?", "A creation response can point to the new resource."],
+        ["Retry-After", "Which header suggests how long to wait after being rate limited?", "It carries a delay or date."],
+        ["ETag", "Which header supplies an opaque validator for a representation?", "It identifies a specific version for conditional requests."]
+      ]
+    },
+    "hard": {
+      "chapter": "API reliability",
+      "items": [
+        ["Cursor pagination", "Which paging approach continues from an opaque position returned by the previous page?", "It avoids relying solely on row offsets."],
+        ["Exponential backoff", "Which retry policy doubles the wait after successive failures?", "Increasing delays reduce pressure."],
+        ["Jitter", "Which technique randomizes retry timing across clients?", "It spreads synchronized retries."],
+        ["Request coalescing", "Which technique combines simultaneous identical reads into one upstream call?", "Callers share a pending result."],
+        ["304", "Which status avoids resending an unchanged representation after a conditional GET?", "The client can reuse its cached version."],
+        ["412", "Which status reports that an If-Match precondition failed?", "The supplied version no longer matches."],
+        ["429", "Which status signals too many requests?", "A rate policy has been exceeded."],
+        ["202", "Which status accepts a job for processing without promising it has finished?", "Work can complete asynchronously."]
+      ]
+    }
+  },
+  "Git": {
+    "easy": {
+      "chapter": "Local workflow",
+      "items": [
+        ["git add", "Which command stages selected file changes?", "It updates the index."],
+        ["git commit", "Which command records the staged snapshot in history?", "It creates a commit object."],
+        ["git diff", "Which plain command compares tracked working files with the index?", "It shows unstaged edits."],
+        ["git branch", "Which plain command lists local branches?", "It displays branch names and marks the current one."],
+        ["Working tree", "Where do ordinary edits appear before staging?", "These are the checked-out files."],
+        ["Index", "What holds the proposed next commit snapshot?", "It is the staging area."],
+        ["HEAD", "Which symbolic reference normally identifies the checked-out branch?", "It determines the current commit."],
+        ["Origin", "Ignoring case, what default remote name does a regular clone create?", "Git normally names its source remote origin."]
+      ]
+    },
+    "medium": {
+      "chapter": "Collaboration",
+      "items": [
+        ["git switch", "Which command changes the checked-out branch without using checkout?", "It specializes in changing branches."],
+        ["git push", "Which command publishes local references and needed objects to a remote?", "It updates remote refs."],
+        ["git pull", "Which command fetches and then integrates upstream changes?", "It combines retrieval with integration."],
+        ["git remote -v", "Which command lists configured remote names and URLs?", "Verbose output shows fetch and push locations."],
+        ["git diff --staged", "Which command previews the staged patch relative to HEAD?", "It compares the index to the current commit."],
+        ["git log --oneline", "Which command summarizes commits in compact single-line entries?", "It abbreviates IDs and shows subjects."],
+        ["git blame", "Which command attributes lines in a file to their most recent modifying commits?", "It traces line history."],
+        ["git show", "Which command displays the details and patch of one named commit by default?", "It inspects a specific object."]
+      ]
+    },
+    "hard": {
+      "chapter": "History analysis",
+      "items": [
+        ["Fast-forward", "What update simply moves a branch tip to a descendant without a merge commit?", "The old tip is already an ancestor."],
+        ["Merge commit", "What kind of commit records two or more parents?", "It joins separate histories."],
+        ["Rebase", "Which operation replays a series of commits onto a new base?", "Parent changes usually produce new commit IDs."],
+        ["Squash merge", "Which integration method collects branch changes in one new single-parent commit?", "Individual source commits are not parents of that commit."],
+        ["git bisect", "Which tool narrows down a regression by testing midpoint commits?", "It repeatedly halves the candidate range."],
+        ["git reflog", "Which command shows prior local reference positions?", "It records local ref updates."],
+        ["git merge-base", "Which command finds a best common ancestor of two commits?", "It identifies a base for three-way merging."],
+        ["git worktree", "Which command manages multiple checkout directories sharing a repository?", "Each directory can have its own branch and index."]
+      ]
+    }
+  },
+  "System design": {
+    "easy": {
+      "chapter": "Service components",
+      "items": [
+        ["Message queue", "What buffers jobs until a worker can receive them?", "Producers need not wait for processing."],
+        ["Object storage", "Which storage service uses keys to retrieve blobs such as images?", "It stores independent named objects."],
+        ["CDN", "What serves static assets from geographically distributed edge locations?", "Nearby copies reduce network distance."],
+        ["API gateway", "Which component provides a common API entrance for multiple backend services?", "It routes external requests to services."],
+        ["Latency", "What measures time taken by one request?", "It captures individual delay."],
+        ["Throughput", "What measures requests served per second?", "It measures the work rate."],
+        ["Availability", "What measures the proportion of time a service is usable?", "It reflects uptime."],
+        ["Durability", "Which property concerns preserving acknowledged data after failures?", "It concerns surviving storage faults."]
+      ]
+    },
+    "medium": {
+      "chapter": "Scaling and caching",
+      "items": [
+        ["Horizontal scaling", "What adds more servers to share a workload?", "It increases instance count."],
+        ["Vertical scaling", "What adds CPU and memory to one existing machine?", "It increases capacity per instance."],
+        ["Read replica", "Which secondary database copy can serve queries to offload the primary?", "Replicated changes make read traffic distributable."],
+        ["Partition key", "What determines which shard receives a given record in key-based sharding?", "Routing maps this value to a partition."],
+        ["Cache-aside", "Which policy lets the application populate a cache after a miss?", "The application reads from storage on demand."],
+        ["Write-through", "Which policy synchronously updates backing storage as part of a cache write?", "Acknowledgement waits for persistence."],
+        ["Write-behind", "Which policy queues cache writes for later persistence?", "The backing store can lag."],
+        ["TTL", "Which cache setting bounds an entry's age before expiry?", "A time limit invalidates old entries."]
+      ]
+    },
+    "hard": {
+      "chapter": "Distributed coordination",
+      "items": [
+        ["Leader election", "What chooses a single coordinator among peers?", "Nodes agree on a primary role."],
+        ["Consistent hashing", "Which partitioning technique maps keys to a ring to limit movement when servers change?", "Only affected ranges need reassignment."],
+        ["Transactional outbox", "Which pattern commits a domain change and a pending event in the same database transaction?", "A relay can publish committed events later."],
+        ["Saga", "Which pattern coordinates local transactions using compensating steps after failure?", "It handles distributed workflows without one global transaction."],
+        ["At most once", "Which delivery contract permits loss but forbids duplicate delivery?", "A failed delivery may be abandoned."],
+        ["At least once", "Which delivery contract promises eventual delivery under recovery but allows duplicates?", "Retries may deliver an event more than once."],
+        ["Read your writes", "Which session guarantee lets a client see its own successful updates on later reads?", "The reader observes at least its own latest state."],
+        ["Monotonic reads", "Which session guarantee prevents a client seeing older versions after seeing a newer one?", "Observed versions never move backwards."]
+      ]
+    }
+  },
+  "Java": {
+    "easy": {
+      "chapter": "Language basics",
+      "items": [
+        ["new", "Which keyword creates a class instance by invoking a constructor?", "It initiates object creation."],
+        ["extends", "Which keyword declares a class's superclass?", "It specifies inheritance."],
+        ["implements", "Which keyword connects a concrete class to an interface contract?", "It declares supported interfaces."],
+        ["import", "Which keyword makes a type available by its simple name from another package?", "It avoids repeatedly writing the qualified name."],
+        ["2", "What does integer division 5 / 2 evaluate to in Java?", "Integer division truncates toward zero."],
+        ["1", "What is 10 % 3 in Java?", "The remainder after dividing ten by three is one."],
+        ["6", "What does \"abc\".length() * 2 return?", "The string contains three characters."],
+        ["4", "What is the final value of x after int x = 3; x++; ?", "Post-increment adds one."]
+      ]
+    },
+    "medium": {
+      "chapter": "Collections and exceptions",
+      "items": [
+        ["HashMap", "Which collection stores key-value pairs without guaranteeing iteration order?", "It organizes mappings by hash."],
+        ["TreeSet", "Which collection stores unique elements in sorted order?", "It maintains an ordered set."],
+        ["ArrayDeque", "Which resizable array implementation supports efficient operations at both ends?", "It implements Deque."],
+        ["LinkedHashSet", "Which set preserves insertion order by default?", "Links retain encounter order."],
+        ["try", "Which keyword starts a block monitored for exceptions?", "Its body contains the protected operations."],
+        ["catch", "Which clause handles matching thrown exceptions?", "Its parameter specifies the handled type."],
+        ["finally", "Which clause normally executes on both success and failure after a try block?", "It is intended for cleanup."],
+        ["throws", "Which keyword declares possible checked exceptions on a method signature?", "The caller must handle or propagate them."]
+      ]
+    },
+    "hard": {
+      "chapter": "Concurrency and types",
+      "items": [
+        ["AtomicInteger", "Which type provides incrementAndGet as an atomic operation?", "The read-modify-write executes atomically."],
+        ["CountDownLatch", "Which one-shot synchronizer opens when a count reaches zero?", "Workers signal completion with countDown."],
+        ["CyclicBarrier", "Which reusable synchronizer waits for a fixed group to meet at a common point?", "It can be reused after all parties arrive."],
+        ["ThreadLocal", "Which class provides an independent value for each thread?", "Each thread accesses its own binding."],
+        ["Type erasure", "What removes most generic type arguments from Java runtime representations?", "Generic checks mostly occur during compilation."],
+        ["Autoboxing", "What converts an int to Integer implicitly?", "A primitive is wrapped as an object."],
+        ["Dynamic dispatch", "What selects an overridden instance method according to runtime receiver type?", "The actual object determines the implementation."],
+        ["Covariant return", "What allows an overriding method to return a more specific reference type?", "The result remains compatible with the parent contract."]
+      ]
+    }
+  },
+  "Python": {
+    "easy": {
+      "chapter": "Sequences and mappings",
+      "items": [
+        ["3", "What is len([1, [2, 3], 4])?", "Only top-level elements count."],
+        ["2", "What is len(set([1, 1, 2]))?", "Duplicates collapse in a set."],
+        ["4", "What does 9 // 2 evaluate to?", "Floor division rounds down."],
+        ["1", "What is [3, 2, 1][-1]?", "Negative one selects the last item."],
+        ["append", "Which list method adds its argument as one element at the end?", "Even a list argument remains one item."],
+        ["extend", "Which list method adds each element from an iterable?", "It consumes and appends individual values."],
+        ["pop", "Which list method removes and returns the last item by default?", "It accepts an optional index."],
+        ["sort", "Which list method orders items in place?", "It mutates the list and returns None."]
+      ]
+    },
+    "medium": {
+      "chapter": "Iteration and functions",
+      "items": [
+        ["zip", "Which built-in pairs items from iterables and stops at the shortest by default?", "It advances iterators together."],
+        ["any", "Which built-in returns True when at least one element is truthy?", "It stops at the first truthy element."],
+        ["all", "Which built-in checks that every element is truthy?", "It stops at the first falsy element."],
+        ["reversed", "Which built-in returns a reverse iterator over a list?", "It avoids making a reversed list copy."],
+        ["[1, 3]", "What does list(range(1, 5, 2)) produce?", "The stop value is excluded."],
+        ["[2, 4]", "What is [x * 2 for x in (1, 2)]?", "The expression doubles each value."],
+        ["[3, 1]", "What is [1, 2, 3][::-2]?", "Start at the end and step backward by two."],
+        ["[1, 2]", "What is [0, 1, 2, 3][1:3]?", "Index three is excluded."]
+      ]
+    },
+    "hard": {
+      "chapter": "Generators and scope",
+      "items": [
+        ["yield", "Which keyword suspends a generator while producing one value?", "Local execution state is retained."],
+        ["nonlocal", "Which declaration lets a nested function rebind an enclosing function's variable?", "It targets the nearest enclosing function binding."],
+        ["global", "Which declaration directs assignments to the module namespace?", "It bypasses local binding creation."],
+        ["await", "Which keyword suspends a coroutine until an awaitable completes?", "Control can return to the event loop."],
+        ["StopIteration", "Which exception signals exhaustion of a synchronous iterator?", "The iteration protocol uses it for termination."],
+        ["UnboundLocalError", "What arises when a function reads a local variable before assigning it?", "Assignment makes the name local throughout the function."],
+        ["KeyError", "What does indexing an ordinary dict with a missing key raise?", "No default is supplied by square brackets."],
+        ["TypeError", "What does using a list as a dict key raise?", "A list is mutable and unhashable."]
+      ]
+    }
+  },
+  "C++": {
+    "easy": {
+      "chapter": "Language foundations",
+      "items": [
+        ["std::cout", "Which standard stream normally writes program output?", "It is bound to standard output."],
+        ["std::cin", "Which stream normally reads keyboard input?", "It represents standard input."],
+        ["std::cerr", "Which standard error stream has unitbuf enabled by default?", "It normally flushes after output operations."],
+        ["std::endl", "Which manipulator inserts a newline and flushes the stream?", "It does both operations."],
+        ["4", "What is 17 / 4 for two int operands?", "Integer division discards the fraction."],
+        ["1", "What is 17 % 4?", "Four groups of four leave one."],
+        ["3", "What does std::string(\"cat\").size() return?", "Three char elements precede the terminator."],
+        ["0", "What is the value of int x{} after initialization?", "Empty list initialization zero-initializes the integer."]
+      ]
+    },
+    "medium": {
+      "chapter": "Containers and references",
+      "items": [
+        ["std::set", "Which ordered container stores unique keys without mapped values?", "Equivalent keys occur once."],
+        ["std::multiset", "Which ordered container allows equivalent keys without mapped values?", "It retains repeated keys."],
+        ["std::unordered_map", "Which standard hash container stores unique key-value mappings?", "Buckets support average constant-time lookup."],
+        ["std::stack", "Which adaptor exposes top, push and pop for LIFO access?", "The last item pushed is removed first."],
+        ["const T&", "Which parameter binds an existing object read-only without copying and accepts temporaries?", "A const lvalue reference can bind both."],
+        ["T&", "Which parameter is a modifiable lvalue reference to T?", "It aliases an existing non-const lvalue."],
+        ["T*", "Which parameter explicitly receives an address or nullptr?", "A pointer can represent absence."],
+        ["T", "Which parameter declares a by-value copy or move of an argument of type T?", "It constructs a separate parameter object."]
+      ]
+    },
+    "hard": {
+      "chapter": "Lifetime and dispatch",
+      "items": [
+        ["RAII", "Which idiom ties resource release to destruction of an owning object?", "Scope exit triggers deterministic cleanup."],
+        ["Move constructor", "Which special member initializes a new object from a non-const rvalue of its own type via T&&?", "It can transfer owned resources."],
+        ["Virtual destructor", "What allows deleting a derived object through a base pointer with proper derived cleanup?", "Destruction dispatches through the dynamic type."],
+        ["Object slicing", "What occurs when a derived object is copied into a standalone base object by value?", "Derived members are not part of the base copy."],
+        ["std::move", "Which utility casts its argument to an xvalue without transferring resources itself?", "It enables selection of move operations."],
+        ["std::forward", "Which utility preserves a deduced forwarding argument's value category?", "It conditionally casts according to the template argument."],
+        ["std::weak_ptr", "Which pointer can observe shared ownership without increasing the strong count?", "It can break ownership cycles."],
+        ["std::make_unique", "Which C++14 factory creates an exclusively owning smart pointer?", "It constructs the object and returns a unique_ptr."]
+      ]
+    }
+  },
+  "JavaScript": {
+    "easy": {
+      "chapter": "Values and arrays",
+      "items": [
+        ["string", "What does typeof \"42\" return?", "Quotes create text."],
+        ["number", "What does typeof NaN return?", "NaN belongs to the numeric type."],
+        ["object", "What does typeof [] return?", "Arrays are specialized objects."],
+        ["undefined", "What does typeof a declared but uninitialized let variable return after declaration?", "Its initial value is undefined."],
+        ["push", "Which array method appends items and returns the new length?", "It mutates the end of the array."],
+        ["shift", "Which method removes and returns the first array item?", "Remaining entries move toward the start."],
+        ["includes", "Which method checks whether an array contains a particular value and returns a boolean?", "It tests membership."],
+        ["join", "Which array method produces a string with a chosen separator?", "It concatenates item representations."]
+      ]
+    },
+    "medium": {
+      "chapter": "Functions and promises",
+      "items": [
+        ["Closure", "What allows a returned function to retain access to its enclosing lexical variables?", "The function retains its lexical environment."],
+        ["Destructuring", "What extracts named properties using const {name} = student?", "A binding pattern unpacks values."],
+        ["Optional chaining", "What syntax feature makes user?.name return undefined for a null user?", "It short-circuits on nullish values."],
+        ["Nullish coalescing", "Which operation uses a fallback for null or undefined but preserves zero?", "The double question mark checks only nullish values."],
+        ["Promise.all", "Which combinator fulfills with ordered results only after all succeed and rejects on the first rejection?", "It fails fast."],
+        ["Promise.allSettled", "Which combinator waits for all outcomes including rejections?", "It returns a status record per input."],
+        ["Promise.race", "Which combinator adopts the first settlement of any kind?", "Either fulfillment or rejection can win."],
+        ["Promise.any", "Which combinator fulfills on the first success despite earlier failures?", "It rejects only when all inputs reject."]
+      ]
+    },
+    "hard": {
+      "chapter": "Object semantics",
+      "items": [
+        ["Object.freeze", "Which method prevents extensions and makes own data properties non-writable and non-configurable?", "It provides shallow immutability."],
+        ["Object.seal", "Which method prevents extensions and reconfiguration while leaving writable values writable?", "Existing properties cannot be removed."],
+        ["Object.create", "Which method creates an object with an explicitly specified prototype?", "The first argument determines the prototype."],
+        ["Object.hasOwn", "Which static method checks for an own property even on a null-prototype object?", "It does not search inherited properties."],
+        ["true", "What is Object.is(NaN, NaN)?", "SameValue considers NaN equal to itself."],
+        ["false", "What is Object.is(0, -0)?", "SameValue distinguishes signed zeros."],
+        ["undefined", "What is the value of an absent property on an empty null-prototype object?", "There is no prototype chain to supply it."],
+        ["TypeError", "What does reading a property directly from null throw?", "Null cannot be treated as an object."]
+      ]
+    }
+  },
+  "Quantitative aptitude": {
+    "easy": {
+      "chapter": "Ratios and percentages",
+      "items": [
+        ["15", "What is 30% of 50?", "Multiply 50 by 0.30."],
+        ["18", "Split 30 in the ratio 2 to 3. What is the larger share?", "Three of five parts give 18."],
+        ["12", "A price of 60 drops by 20%. How much is the reduction?", "One fifth of 60 is 12."],
+        ["24", "Six notebooks cost 144. What is the unit price?", "Divide 144 by six."],
+        ["60", "What is the mean of 40, 60 and 80?", "The sum is 180 across three numbers."],
+        ["45", "What is the median of 30, 65 and 45?", "The middle sorted value is 45."],
+        ["30", "What is the range of 12, 24 and 42?", "Subtract the minimum from the maximum."],
+        ["20", "What is the mode of 10, 20, 20 and 40?", "Only 20 appears twice."]
+      ]
+    },
+    "medium": {
+      "chapter": "Speed and work",
+      "items": [
+        ["3 hours", "Travel 180 km at 60 km/h. How long does it take?", "Time equals distance divided by speed."],
+        ["4 hours", "Two workers each take eight hours alone. How long together at constant rates?", "Their combined rate is a quarter job per hour."],
+        ["5 hours", "A boat moves downstream at 12 km/h in still water plus a 3 km/h current. How long for 75 km?", "The effective speed is 15 km/h."],
+        ["6 hours", "A tank fills at 14 L/h and leaks 4 L/h. How long to fill 60 L from empty?", "The net rate is 10 L/h."],
+        ["36 km/h", "Convert 10 m/s to km/h.", "Multiply by 3.6."],
+        ["54 km/h", "A 150 m train passes a pole in ten seconds. What is its speed?", "15 m/s equals 54 km/h."],
+        ["72 km/h", "A car covers 18 km in 15 minutes. What is its speed?", "A quarter hour covers 18 km."],
+        ["90 km/h", "Two vehicles approach at 40 and 50 km/h. What is their closing speed?", "Opposite directions add their speeds."]
+      ]
+    },
+    "hard": {
+      "chapter": "Counting and probability",
+      "items": [
+        ["1/4", "What is the probability of two heads in two fair independent coin tosses?", "One of four equally likely outcomes qualifies."],
+        ["1/6", "What is the chance that two fair independent dice sum to seven?", "Six of 36 ordered pairs sum to seven."],
+        ["1/3", "What is the probability of rolling a prime greater than two on one fair die?", "Three and five qualify."],
+        ["1/2", "What is the chance of an odd number of heads in three independent fair tosses?", "Four of eight outcomes have one or three heads."],
+        ["120", "How many arrangements are possible for five distinct books in a row?", "Multiply 5 by 4 by 3 by 2 by 1."],
+        ["60", "How many distinct arrangements use all letters of APPLE?", "Divide five factorial by two factorial for the repeated P."],
+        ["30", "How many ways can a captain and deputy be chosen from six people?", "Six choices are followed by five."],
+        ["15", "How many unordered pairs can be chosen from six people?", "Divide the 30 ordered pairs by two."]
+      ]
+    }
+  },
+  "Logical reasoning": {
+    "easy": {
+      "chapter": "Patterns and directions",
+      "items": [
+        ["25", "Continue the squares 1, 4, 9, 16.", "Five squared follows four squared."],
+        ["21", "Each term is the sum of the previous two. Continue 3, 5, 8, 13.", "Eight plus thirteen equals 21."],
+        ["27", "Continue the geometric sequence 1, 3, 9.", "Each term triples."],
+        ["24", "Continue the arithmetic sequence 4, 9, 14, 19.", "The common difference is five."],
+        ["North", "Facing west, turn 90 degrees clockwise. Which way do you face?", "A right turn from west points north."],
+        ["South", "Facing east, turn right once. Which way do you face?", "East rotates clockwise to south."],
+        ["East", "Facing south, turn left once. Which way do you face?", "A left turn rotates counterclockwise."],
+        ["West", "Facing east, turn through 180 degrees. Which way do you face?", "A half turn reverses direction."]
+      ]
+    },
+    "medium": {
+      "chapter": "Ordering and deduction",
+      "items": [
+        ["Asha", "Asha precedes Ben, who precedes Chen, who precedes Dev. Who is first?", "All three others follow Asha."],
+        ["Ben", "The order is Dev, Chen, Ben, Asha. Who is immediately before Asha?", "Ben occupies the preceding position."],
+        ["Chen", "Asha is first and Dev last. Ben is second. Who is third among the four?", "Chen is the only remaining person."],
+        ["Dev", "Only Dev is taller than Chen. Who is tallest?", "Everyone else is no taller than Chen."],
+        ["All", "Every poet reads and every reader learns. How many poets learn?", "The two universal implications compose."],
+        ["None", "No birds are mammals. How many sparrows are mammals if all sparrows are birds?", "Sparrows inherit the exclusion."],
+        ["Exactly two", "Five students sit an exam and three fail. How many pass if these are the only outcomes?", "Subtract three from five."],
+        ["Cannot determine", "Some runners swim and some swimmers cycle. How many runners cycle?", "The two groups of swimmers need not overlap."]
+      ]
+    },
+    "hard": {
+      "chapter": "Conditional reasoning",
+      "items": [
+        ["Contrapositive", "For P implies Q, which form is not Q implies not P?", "It reverses and negates both terms."],
+        ["Converse", "For P implies Q, what is Q implies P called?", "It swaps the terms without negation."],
+        ["Inverse", "For P implies Q, what is not P implies not Q called?", "It negates both terms without swapping."],
+        ["Negation", "What relation does P and not Q have to P implies Q?", "It describes exactly when the implication fails."],
+        ["Modus ponens", "If it rains the road gets wet. It rains, so the road gets wet. Which inference is this?", "It affirms the antecedent."],
+        ["Modus tollens", "If a lamp is on it emits light. It emits no light, so it is off. Which inference is this?", "It denies the consequent."],
+        ["Affirming the consequent", "If a shape is square it has four sides. It has four sides, so it is square. Which fallacy occurs?", "Other quadrilaterals also have four sides."],
+        ["Denying the antecedent", "If a number is divisible by four it is even. It is not divisible by four, so it is odd. Which fallacy occurs?", "Six is a counterexample."]
+      ]
+    }
+  },
+  "Verbal aptitude": {
+    "easy": {
+      "chapter": "Word relationships",
+      "items": [
+        ["Rapid", "Which word means fast?", "It describes high speed."],
+        ["Scarce", "Which word means in short supply?", "It implies limited availability."],
+        ["Accurate", "Which word means free from errors?", "It describes correctness."],
+        ["Fragile", "Which word means easily broken?", "It describes low resistance to damage."],
+        ["Author", "Painter is to painting as which creator is to novel?", "An author writes a novel."],
+        ["Library", "Gallery is to paintings as which place is to books?", "A library houses books."],
+        ["Page", "Brick is to wall as which component is to book?", "A book consists of pages."],
+        ["Reading", "Listening is to audio as which activity is to text?", "Reading interprets written words."]
+      ]
+    },
+    "medium": {
+      "chapter": "Reading comprehension",
+      "items": [
+        ["Cause", "In “The delay occurred because the server restarted”, what does the restart express?", "Because introduces the reason."],
+        ["Contrast", "What relationship does “nevertheless” signal between two claims?", "The second claim runs against an expectation."],
+        ["Example", "What function does “for instance” introduce?", "It supplies a concrete illustration."],
+        ["Conclusion", "What role does a statement following “therefore” normally play in an argument?", "It follows from earlier premises."],
+        ["Fact", "In a verified attendance log, how should “18 people attended” be classified?", "It reports a checked observation."],
+        ["Opinion", "How should “This was the most enjoyable workshop” be classified?", "Enjoyment is a subjective judgment."],
+        ["Prediction", "How should “Attendance will double next year” be classified?", "It forecasts a future outcome."],
+        ["Request", "What is the function of “Please send the workshop notes”?", "It asks the reader to act."]
+      ]
+    },
+    "hard": {
+      "chapter": "Evaluating arguments",
+      "items": [
+        ["Assumption", "What is an unstated premise needed for an argument to work?", "The conclusion relies on it."],
+        ["Counterexample", "What is one observed case that disproves a universal claim?", "One exception refutes an all-inclusive rule."],
+        ["Analogy", "What supports a claim by comparing two similar situations?", "It draws on shared features."],
+        ["Qualification", "What limits the scope of a claim with words such as “under these conditions”?", "It narrows applicability."],
+        ["False dilemma", "Which flaw presents two choices as exhaustive when other options exist?", "It excludes plausible alternatives."],
+        ["Circular reasoning", "Which flaw uses the conclusion itself as its only supporting premise?", "It supplies no independent support."],
+        ["Hasty generalization", "Which flaw extrapolates from one customer to an entire market without justification?", "The sample is inadequate."],
+        ["Straw man", "Which flaw attacks a distorted version of an opponent's position?", "It substitutes a weaker claim for the actual one."]
+      ]
+    }
+  },
+  "HR": {
+    "easy": {
+      "chapter": "Interview preparation",
+      "items": [
+        ["Role research", "Which preparation step connects a job description to the team's needs?", "It identifies responsibilities and required skills."],
+        ["Mock interview", "Which activity rehearses an interview with a practice interviewer?", "It permits feedback before the real conversation."],
+        ["Portfolio", "What collection of work samples demonstrates completed projects?", "Artifacts make claims easier to evaluate."],
+        ["Follow-up note", "Which brief message after an interview can thank the interviewer?", "It acknowledges the conversation."],
+        ["State a real example", "How can you support “I handle pressure well” when asked for evidence?", "A specific incident demonstrates behavior."],
+        ["Ask for clarification", "What should you do first if two interpretations of the interview question seem equally likely?", "Confirming intent avoids an irrelevant answer."],
+        ["Acknowledge uncertainty", "How should you introduce an answer when you genuinely do not know a fact?", "Be transparent before describing how to verify it."],
+        ["Protect confidentiality", "What should guide your response to a request for a former employer's confidential customer records?", "Use anonymized examples and respect obligations."]
+      ]
+    },
+    "medium": {
+      "chapter": "Behavioral evidence",
+      "items": [
+        ["Context", "Which part of a project story is “Our app served three campuses”?", "It describes the setting."],
+        ["Responsibility", "Which part is “I was assigned to reduce wait times”?", "It defines the assigned objective."],
+        ["Intervention", "Which part is “I introduced a queue for slow tasks”?", "It describes a concrete change made."],
+        ["Outcome", "Which part is “Median wait fell from ten seconds to six”?", "It reports the observed effect."],
+        ["Clarify priorities", "Two deadlines conflict and your manager owns the trade-off. What conversation should happen first?", "Agree on which task takes precedence."],
+        ["Seek feedback", "Your interviewer asks how you learned whether your documentation was understandable. What direct input could you request?", "Readers can identify confusing sections."],
+        ["Credit collaborators", "How should you explain a teammate's important contribution in a project story?", "Accurate attribution distinguishes responsibilities."],
+        ["Describe a lesson", "What best closes a failure story when asked how it changed your later behavior?", "Explain what you learned and applied afterward."]
+      ]
+    },
+    "hard": {
+      "chapter": "Judgment and communication",
+      "items": [
+        ["Report a range", "Outcomes vary between runs. How can you communicate the observed spread without hiding variability?", "Show the measured minimum and maximum with context."],
+        ["Declare a limitation", "How should you qualify conclusions from a small pilot when broader performance is unknown?", "Explicitly state what the trial cannot establish."],
+        ["Explain the baseline", "Which step gives meaning to “20 percent faster” when the comparison point is missing?", "Identify the earlier measurement and conditions."],
+        ["Distinguish correlation", "A metric improved during two simultaneous changes. What caution applies to attributing it to one change?", "Timing alone cannot establish a unique cause."],
+        ["Escalate a risk", "A critical dependency is blocked beyond your authority. How should you make the decision owner aware?", "Communicate impact and options promptly."],
+        ["Document an agreement", "The team resolved a disagreement but remembers the decision differently. What creates a shared reference?", "A written record makes commitments explicit."],
+        ["Invite dissent", "A quiet teammate appears hesitant during a design review. How can the facilitator surface overlooked concerns?", "Make space for alternative views without pressure."],
+        ["Propose an experiment", "Two feasible designs have uncertain performance. What can produce comparative evidence cheaply?", "A small benchmark tests both under matching conditions."]
+      ]
+    }
+  },
+  "English": {
+    "easy": {
+      "chapter": "Sentence basics",
+      "items": [
+        ["an", "Complete “We found ___ error” with the suitable indefinite article.", "Error begins with a vowel sound."],
+        ["a", "Complete “She joined ___ university” with the suitable indefinite article.", "University begins with a consonant sound."],
+        ["the", "Complete “Please close ___ door we discussed” with the definite article.", "The speaker refers to a specific door."],
+        ["some", "Complete “We need ___ advice” with an indefinite quantity.", "Advice is uncountable here."],
+        ["quickly", "Choose the adverb in “The team quickly resolved issues”.", "It modifies the verb resolved."],
+        ["team", "Choose the subject noun in “The team quickly resolved issues”.", "It names the group performing the action."],
+        ["resolved", "Choose the past-tense verb in “The team quickly resolved issues”.", "It expresses the completed action."],
+        ["issues", "Choose the direct object noun in “The team quickly resolved issues”.", "It names what was resolved."]
+      ]
+    },
+    "medium": {
+      "chapter": "Tenses and agreement",
+      "items": [
+        ["has finished", "Complete “She ___ the task already” in the present perfect.", "The singular subject takes has and a past participle."],
+        ["had finished", "Complete “She ___ before I arrived” in the past perfect.", "The finishing preceded a past event."],
+        ["is finishing", "Complete “She ___ the task now” in the present continuous.", "Use is with the present participle."],
+        ["will finish", "Complete “She ___ tomorrow” in the simple future.", "Will precedes the base verb."],
+        ["fewer", "Which comparative quantifier fits “___ defects than before”?", "Defects are countable."],
+        ["less", "Which comparative quantifier fits “___ traffic than before”?", "Traffic is a mass noun."],
+        ["many", "Which count quantifier fits “How ___ files remain”?", "Files are plural and countable."],
+        ["much", "Which mass quantifier fits “How ___ time remains”?", "Time denotes an uncountable amount."]
+      ]
+    },
+    "hard": {
+      "chapter": "Editing and style",
+      "items": [
+        ["Dangling modifier", "What is wrong with “Having finished the report, the laptop was shut down” if a student finished it?", "The introductory phrase appears to modify the laptop."],
+        ["Comma splice", "What joins two independent clauses incorrectly in “We tested, it failed”?", "A comma alone cannot join those clauses in formal prose."],
+        ["Sentence fragment", "What is “Although the tests passed.” when presented alone in formal prose?", "A dependent clause lacks its main clause."],
+        ["Faulty parallelism", "What is wrong with “She likes coding, testing and to design”?", "The list mixes gerunds and an infinitive."],
+        ["whose", "Complete “The engineer ___ design won is here” with a possessive relative pronoun.", "It marks ownership of the design."],
+        ["whom", "Complete “The colleague to ___ I wrote replied” in formal English.", "The preposition takes an object pronoun."],
+        ["who", "Complete “The developer ___ fixed it left” with a subject relative pronoun.", "The pronoun performs the action."],
+        ["which", "Complete “The patch, ___ passed review, shipped” with a nonrestrictive relative pronoun for a thing.", "The clause adds information about the patch."]
+      ]
+    }
+  }
+}

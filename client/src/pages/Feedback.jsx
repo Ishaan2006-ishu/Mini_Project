@@ -456,7 +456,7 @@ const FeedbackView = ({ id }) => {
         <div className="flex flex-col sm:flex-row gap-3 mt-8">
           <button
             type="button"
-            onClick={() => navigate('/practice-zone', { state: { topic: result.topic } })}
+            onClick={() => navigate('/practice-zone', { state: { topic: result.topic, difficulty: result.difficulty } })}
             className="btn-primary flex-1 flex items-center justify-center gap-2"
           >
             🔄 Practice Again

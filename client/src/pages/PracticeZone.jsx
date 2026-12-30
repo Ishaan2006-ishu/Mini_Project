@@ -2,17 +2,18 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import PracticeActions from '../components/PracticeActions'
+import PracticeLibrary from '../components/PracticeLibrary'
 import useQuote from '../components/useQuote'
 import { companyAPI, sessionAPI } from '../services/api'
 
 const field = 'block mt-1 bg-white border border-gray-300 rounded-xl p-3 w-full text-gray-900'
 
 export default function PracticeZone() {
-  const [tab, setTab] = useState('Topics')
   const preset = useLocation().state
+  const [tab, setTab] = useState(preset?.company ? 'Custom test' : 'Question library')
   return <div className="min-h-screen bg-gray-50">
     <Navbar />
-    <main className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-5">
       <header className="flex flex-wrap justify-between items-center gap-2">
         <h1 className="text-2xl font-bold">Practice Zone</h1>
         <div className="flex flex-wrap gap-4 text-indigo-700 underline text-sm">
@@ -20,19 +21,21 @@ export default function PracticeZone() {
           <Link to="/role-select">Interview MCQs</Link>
         </div>
       </header>
-      <div className="flex flex-wrap gap-2">
-        {['Topics', 'Bookmarks', 'Incorrect answers'].map(label =>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 border-b border-gray-200">
+        {['Question library', 'Custom test', 'Bookmarks', 'Incorrect answers'].map(label =>
           <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)}
-            className={'px-4 py-2 rounded-xl text-sm font-semibold ' + (tab === label ? 'bg-indigo-700 text-white' : 'bg-white border')}>
+            className={'pb-3 text-sm font-semibold border-b-2 ' + (tab === label ? 'text-indigo-700 border-current' : 'text-gray-500 border-transparent')}>
             {label}
           </button>)}
       </div>
-      {tab === 'Topics' ? <Setup preset={preset} /> : <Revision key={tab} saved={tab === 'Bookmarks'} />}
+      {['Question library','Custom test'].includes(tab)
+        ? <Setup preset={preset} library={tab === 'Question library'} customize={() => setTab('Custom test')} />
+        : <div className="max-w-3xl mx-auto space-y-4"><Revision key={tab} saved={tab === 'Bookmarks'} /></div>}
     </main>
   </div>
 }
 
-function Setup({ preset }) {
+function Setup({ preset, library, customize }) {
   const navigate = useNavigate()
   const [data, setData] = useState(null)
   const [refresh, setRefresh] = useState(0)
@@ -42,7 +45,7 @@ function Setup({ preset }) {
   const [topic, setTopic] = useState(preset?.topic || '')
   const [difficulty, setDifficulty] = useState(['medium','hard'].includes(preset?.difficulty) ? preset.difficulty : 'easy')
   const [source, setSource] = useState('curated')
-  const [count, setCount] = useState(2)
+  const [count, setCount] = useState(5)
   const [minutes, setMinutes] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -62,7 +65,7 @@ function Setup({ preset }) {
   if (!data.topics.length) return <p>No topics available yet.</p>
   const roles = company => company?.roles.filter(r => r.guide && r.status !== 'unpublished') || []
   const options = roles(companies.find(c => c.name === target?.company))
-  const guide = options.find(r => r.title === target?.role)?.guide
+  const guide = !library && options.find(r => r.title === target?.role)?.guide
   const available = guide ? data.topics.filter(t => guide.topics.includes(t.topic)) : data.topics
   function choose(company, role) {
     setTarget(company && role ? { company, role: role.title } : null)
@@ -78,11 +81,15 @@ function Setup({ preset }) {
     setTopic(value)
     setError('')
   }
-  async function start() {
+  const size = curated ? Math.min(count, prompts.length) : count
+  async function start(selection) {
+    if (busy) return
     setBusy(true)
     setError('')
     try {
-      const config = { type: 'practice', source, topic: selected.topic, difficulty, count,
+      const config = selection ? { type: 'practice', source: 'curated', topic: selected.topic,
+        difficulty, selection, count: selection.length, role: selected.category, untimed: true } :
+        { type: 'practice', source, topic: selected.topic, difficulty, count: size,
         company: target?.company || null, role: target?.role || selected.category,
         untimed: minutes === 0, durationMinutes: minutes || undefined }
       const { data } = await sessionAPI.startSession({ ...config, ...quote.request(config) })
@@ -92,14 +99,22 @@ function Setup({ preset }) {
       setError(err.response?.data?.message || 'Could not start this assessment. Try again.')
     } finally { setBusy(false) }
   }
-  return <>
+  if (library) return <PracticeLibrary data={data} selected={selected}
+    difficulty={difficulty} busy={busy} error={error} start={start}
+    changeTopic={value => { setTarget(null); changeTopic(value) }}
+    changeLevel={value => { setError(''); setDifficulty(value) }}
+    customize={() => {
+      setTarget(null); setSource('curated'); setCount(5); setMinutes(0)
+      changeTopic(selected.topic); customize()
+    }}/>
+  return <div className="max-w-3xl mx-auto space-y-5">
     <section className="rounded-2xl bg-indigo-700 text-white flex items-center justify-between flex-wrap gap-4 p-5">
       <div><p className="text-sm text-indigo-100">Daily task / UTC {data.done && '/ Completed'}</p>
         <h2 className="text-lg font-semibold">{data.daily}</h2>
         <p className="text-sm">Complete a curated set on this topic.</p>
       </div>
       <button className="bg-white text-indigo-800 px-4 py-2 rounded-xl font-semibold" onClick={() => {
-        setTarget(null); changeTopic(data.daily); setSource('curated'); setCount(2)
+        setTarget(null); changeTopic(data.daily); setSource('curated'); setCount(5)
       }}>Choose daily task</button>
     </section>
     <section className="card space-y-5">
@@ -136,9 +151,9 @@ function Setup({ preset }) {
         </label>
         <label>Question source
           <select className={field} value={source} onChange={e => {
-            setSource(e.target.value); setCount(e.target.value === 'curated' ? 2 : 5)
+            setSource(e.target.value); setCount(5)
           }}>
-            <option value="curated">Curated starter set</option>
+            <option value="curated">Free question library</option>
             <option value="ai">AI-generated</option>
           </select>
         </label>
@@ -148,7 +163,7 @@ function Setup({ preset }) {
           </select>
         </label>
         <label>Questions
-          <select className={field} value={count} onChange={e => setCount(Number(e.target.value))}>
+          <select className={field} value={size} onChange={e => setCount(Number(e.target.value))}>
             {counts.map(n => <option key={n}>{n}</option>)}
           </select>
         </label>
@@ -167,11 +182,11 @@ function Setup({ preset }) {
         {!minutes && <span className="block">Any reserved credits remain on hold until you submit.</span>}
       </p>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
-      <button className="btn-primary w-full" disabled={busy || missingGuide || (!curated && !quote.ready) || !counts.includes(count)} onClick={start}>
+      <button className="btn-primary w-full" disabled={busy || missingGuide || (!curated && !quote.ready) || !counts.includes(size)} onClick={() => start()}>
         {busy ? 'Preparing assessment...' : curated ? 'Start free practice' : 'Start AI practice'}
       </button>
     </section>
-  </>
+  </div>
 }
 
 function Revision({ saved }) {

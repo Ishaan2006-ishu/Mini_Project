@@ -24,6 +24,8 @@ function safe(response) {
 module.exports = (app, generate) => {
   function request(path, body, user = owner, method = body ? 'POST' : 'GET') {
     const req = new IncomingMessage(new Socket());
+    // Give this fixture its own rate-limit bucket, separate from other API suites.
+    Object.defineProperty(req.socket, 'remoteAddress', { value: '192.0.2.5' });
     req.url = '/api/' + path;
     req.method = method;
     req.body = body;
@@ -99,24 +101,58 @@ module.exports = (app, generate) => {
 
   const topicTest = { source: 'curated', topic: 'DSA', count: 2, untimed: true, requestKey: 'practice-key' };
 
-  test('all 18 topic banks have two valid distinct questions per level and public browsing hides keys', async t => {
+  test('practice library covers 540 unique prompts and only returns owner progress without keys', async t => {
     fixture(t);
     const { bank, levels, sample } = require('../services/practiceBank');
     const { questionsFromProvider } = require('../services/mcq.service');
     t.mock.method(Session, 'exists', async q => { assert.equal(q.user, owner); return null; });
+    t.mock.method(Session, 'aggregate', async pipeline => {
+      const filter = pipeline[0].$match;
+      assert.equal(String(filter.user), owner);
+      assert.equal(filter.source, 'curated');
+      assert.equal(filter.mockId, null);
+      assert.equal(filter.completedAt.$type, 'date');
+      assert.equal(pipeline[1].$sort.completedAt, -1);
+      return [true, false].map((correct, i) => ({
+        _id: { topic: 'DSA', level: 'easy', prompt: bank.DSA.easy[i].questionText }, correct,
+      }));
+    });
     const list = await request('topics');
     safe(list);
     assert.equal(list.data.topics.length, 18);
+    assert.deepEqual(list.data.topics[0].progress.easy.slice(0, 3).map(q => q.status), ['solved', 'review', 'new']);
+    const prompts = new Set();
+    const ids = new Set();
     for (const topic of Object.keys(bank)) {
       for (const level of levels) {
-        const set = questionsFromProvider(sample(topic, level, 2), 2);
+        assert.equal(bank[topic][level].length, 10);
+        const set = questionsFromProvider(sample(topic, level, 10), 10);
         set.forEach((q, i) => {
           const item = bank[topic][level].find(entry => entry.questionText === q.questionText);
+          prompts.add(item.questionText.toLowerCase());
+          ids.add(item.id);
+          assert.ok(item.chapter && item.explanation);
           assert.equal(q.options['ABCD'.indexOf(q.correctAnswer)].slice(3), item.choices[item.index]);
           assert.equal(q.questionId, 'q' + (i + 1));
         });
       }
     }
+    assert.equal(prompts.size, 540);
+    assert.equal(ids.size, 540);
+  });
+
+  test('library starts only requested questions and rejects forged and cross-level selections', async t => {
+    fixture(t);
+    const { bank } = require('../services/practiceBank');
+    const first = bank.DSA.easy[4], second = bank.DSA.easy[8];
+    for (const selection of [[first.id], [first.id, first.id], [first.id, 'invalid'],
+      [first.id, bank.DSA.hard[0].id], [first.id, bank.OS.easy[0].id]]) {
+      assert.equal((await begin({ ...topicTest, selection })).status, 400);
+    }
+    const picked = await begin({ ...topicTest, selection: [first.id, second.id] });
+    safe(picked);
+    assert.deepEqual(picked.data.session.questions.map(q => q.questionText).sort(),
+      [first.questionText, second.questionText].sort());
   });
 
   test('curated untimed practice survives refresh and finalizes once without credits or provider', async t => {
@@ -142,7 +178,7 @@ module.exports = (app, generate) => {
 
   test('generated topic practice passes only allowed topics and enforces server time', async t => {
     fixture(t);
-    for (const patch of [{ topic: 'unknown' }, { source: 'custom' }, { untimed: 'yes' }, { count: 3 }]) {
+    for (const patch of [{ topic: 'unknown' }, { source: 'custom' }, { untimed: 'yes' }, { count: 11 }]) {
       assert.equal((await begin({ ...topicTest, ...patch })).status, 400);
     }
     const created = await begin({ ...topicTest, source: 'ai', count: 3, untimed: false });

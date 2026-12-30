@@ -18,7 +18,7 @@ const { transformWithOxc } = await import('vite')
 // Compile only the components under test. No Vite server, env loader or HTTP client.
 const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
-  'components/Brand', 'components/ThemeToggle',
+  'components/Brand', 'components/ThemeToggle', 'components/PracticeLibrary',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
   'components/PracticeActions', 'pages/Coach', 'pages/PracticeZone', 'pages/Session', 'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
   'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
@@ -710,12 +710,69 @@ test('company guide saves owner checklist and launches targeted free practice wi
   assert.match(host.textContent, /Started/)
 })
 
+test('library shows progress, starts only new prompts and supports targeted review without AI', async t => {
+  const statuses = ['new','review','new','solved','new','new','new','new','new','new']
+  const easy = statuses.map((status,i) => ({ id: 'id'+i, status, chapter: i < 2 ? 'Basics' : 'Trees' }))
+  sessionAPI.topics = async () => ({ data: { daily:'DSA', topics:[{ topic:'DSA', category:'Technical',
+    prompts:{easy:easy.map(q => 'Prompt '+q.id)}, progress:{easy} }] } })
+  companyAPI.getCompanies = async () => ({ data:{companies:[]} })
+  walletAPI.get = async () => { throw Error('offline') }
+  sessionAPI.startSession = t.mock.fn(async () => { throw Error('offline') })
+  const host = await mount(t, authenticated(h(Zone)))
+  assert.match(host.textContent,/50% accuracy/)
+  await act(async()=>buttonWith(host,'Practice 5 new').click())
+  const config = sessionAPI.startSession.mock.calls[0].arguments[0]
+  assert.equal(config.source,'curated')
+  assert.equal(config.count,5)
+  assert.deepEqual(config.selection,['id0','id2','id4','id5','id6'])
+  await act(async()=>host.querySelector('[aria-label="Select Prompt id3"]').click())
+  await act(async()=>host.querySelector('[aria-label="Select Prompt id6"]').click())
+  await act(async()=>buttonWith(host,'Practice 2 selected').click())
+  assert.deepEqual(sessionAPI.startSession.mock.calls[1].arguments[0].selection,['id3','id6'])
+  await act(async()=>buttonWith(host,'Review 1 mistake').click())
+  assert.equal(buttonWith(host,'Practice 2 selected'), undefined)
+  const select = host.querySelector('[aria-label="Question status"]')
+  await act(async()=>{select.value='review';select.dispatchEvent(new window.Event('change',{bubbles:true}))})
+  assert.doesNotMatch(host.textContent,/Prompt id0/)
+  await act(async()=>host.querySelector('[aria-label="Practice Prompt id1"]').click())
+  assert.deepEqual(sessionAPI.startSession.mock.calls[2].arguments[0].selection,['id1'])
+})
+
+test('practice topic search includes chapters and stays available in the responsive topic list', async t => {
+  const topic = (name, chapter) => ({ topic:name, category:'Technical', prompts:{easy:['Prompt '+name]},
+    progress:{easy:[{id:name, status:'new', chapter}]} })
+  sessionAPI.topics = async () => ({ data: { daily:'DSA', topics:[topic('DSA','Trees'), topic('DBMS','Queries')] } })
+  companyAPI.getCompanies = async () => ({ data:{companies:[]} })
+  walletAPI.get = async () => { throw Error('offline') }
+  const host = await mount(t, authenticated(h(Zone)))
+  assert.ok(host.querySelector('[aria-label="Search questions, topics or chapters"]'))
+  assert.equal(host.querySelector('[aria-label="Choose topic"]'), null)
+  const search = host.querySelector('[aria-label="Search questions, topics or chapters"]')
+  const setSearch = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    setSearch.call(search, 'Queries')
+    search.dispatchEvent(new window.Event('input', { bubbles:true }))
+  })
+  assert.ok(buttonWith(host, 'DBMS'))
+  assert.ok(!buttonWith(host, 'DSA'))
+  await act(async () => buttonWith(host, 'DBMS').click())
+  assert.ok([...host.querySelectorAll('h2')].some(heading => heading.textContent === 'DBMS'))
+  await act(async () => {
+    setSearch.call(search, 'prompt dsa')
+    search.dispatchEvent(new window.Event('input', { bubbles:true }))
+  })
+  await act(async () => buttonWith(host, 'DSA · easy').click())
+  assert.ok(host.querySelector('[aria-label="Practice Prompt DSA"]'))
+  assert.match(host.textContent, /Results for/)
+})
+
 test('AI topic setup binds timing, difficulty and count to the displayed quote', async t => {
   walletAPI.get = async () => ({ data: { wallet: { enabled: true, available: 10, quotes: { mcq: { amount: 5, version: 'fixture' } } } } })
   sessionAPI.topics = async () => ({ data: topicData })
   sessionAPI.startSession = t.mock.fn(async () => { throw Error('offline') })
   companyAPI.getCompanies = async () => ({ data: { companies: [] } })
   const host = await mount(t, authenticated(h(Zone)))
+  await act(async()=>buttonWith(host,'Custom test').click())
   for (const [index, value] of [[1, 'ai'], [2, 'medium'], [3, '10'], [4, '15']]) {
     const select = host.querySelectorAll('fieldset select')[index]
     await act(async () => {

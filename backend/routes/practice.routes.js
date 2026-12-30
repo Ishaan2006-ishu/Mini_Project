@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const protect = require('../middleware/auth.middleware');
 const Session = require('../models/Session');
+const { Types } = require('mongoose');
 const { bank, topics, levels } = require('../services/practiceBank');
 const { AttemptError } = require('../services/mcq.service');
 
@@ -16,9 +17,27 @@ function endpoint(handler) {
 }
 
 router.get('/topics', protect, endpoint(async req => {
+  // Older attempts store the prompt, not a bank ID. Count each answered prompt once,
+  // using its latest submitted answer. Exclude generated tests and full mocks.
+  const attempts = await Session.aggregate([
+    { $match: { user: new Types.ObjectId(req.user.id), kind: 'mcq', source: 'curated',
+      type: 'practice', mockId: null, completedAt: { $type: 'date' } } },
+    { $sort: { completedAt: -1, _id: -1 } },
+    { $project: { topic: 1, difficulty: 1, 'questions.questionText': 1,
+      'questions.userAnswer': 1, 'questions.isCorrect': 1 } },
+    { $unwind: '$questions' },
+    { $match: { 'questions.userAnswer': { $type: 'string', $ne: '' } } },
+    { $group: { _id: { topic: '$topic', level: '$difficulty', prompt: '$questions.questionText' },
+      correct: { $first: '$questions.isCorrect' } } },
+  ]);
+  const outcomes = new Map(attempts.map(({ _id, correct }) =>
+    [JSON.stringify([_id.topic, _id.level, _id.prompt]), correct ? 'solved' : 'review']));
   const list = Object.entries(topics).map(([topic, category]) => ({
     topic, category, prompts: Object.fromEntries(levels.map(level =>
       [level, bank[topic][level].map(q => q.questionText)])),
+    progress: Object.fromEntries(levels.map(level => [level, bank[topic][level].map(q => ({
+      id: q.id, chapter: q.chapter, status: outcomes.get(JSON.stringify([topic, level, q.questionText])) || 'new',
+    }))])),
   }));
   const day = Math.floor(Date.now() / 86400000);
   const daily = list[day % list.length].topic;

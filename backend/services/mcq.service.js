@@ -130,6 +130,7 @@ async function createPractice(config, questions, body, selection) {
 }
 
 async function start(user, body) {
+  check(body?.selection === undefined || body.source === 'curated', 400, 'Only free practice supports question selection.');
   if (body?.source === 'retry') return reattempt(user, body);
   const zone = body?.source !== undefined || body?.topic !== undefined || body?.untimed !== undefined;
   if (zone) {
@@ -158,8 +159,15 @@ async function start(user, body) {
         { ...config, round: config.topic === 'HR' ? 'behavioral' : 'technical' });
     }
     if (body.source === 'curated') {
-      check(count <= practice.bank[body.topic][difficulty].length, 400, 'Insufficient curated questions.');
-      return createPractice(config, questionsFromProvider(practice.sample(body.topic, difficulty, count), count), body);
+      const pool = practice.bank[body.topic][difficulty];
+      const { selection } = body;
+      if (selection !== undefined) {
+        check(Array.isArray(selection) && selection.length === count && new Set(selection).size === count &&
+          selection.every(id => pool.some(item => item.id === id)), 400, 'Refresh the library and select questions from one level.');
+      }
+      check(count <= pool.length, 400, 'Insufficient curated questions.');
+      const questions = practice.sample(body.topic, difficulty, count, selection);
+      return createPractice(config, questionsFromProvider(questions, count), body, selection);
     }
   }
   let id;

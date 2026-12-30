@@ -1,4 +1,6 @@
 const { randomInt } = require('node:crypto');
+const { digest } = require('./pricing');
+const library = require('./practiceLibrary.json');
 
 const topics = {};
 const bank = {};
@@ -91,8 +93,26 @@ add('English', 'English',
   'has / have / having / had|Use the present perfect. Each applicant ___ submitted a form.|Each takes a singular verb.|Use the present perfect. Both applicants ___ submitted a form.|Both refers to a plural subject.',
   'had tested / would have tested / will test / tests|Complete a past counterfactual. If we ___ the fix, we would have found the bug.|The conditional clause takes the past perfect.|Complete a past counterfactual. We ___ the fix if we had had time.|The result clause takes would have plus the past participle.');
 
-function sample(topic, difficulty, count) {
-  const pool = [...bank[topic][difficulty]];
+// Each group of four related prompts supplies plausible alternatives for its peers.
+// IDs depend only on the prompt and its scope, never on the correct choice.
+for (const topic of Object.keys(topics)) {
+  for (const level of levels) {
+    const pool = bank[topic][level];
+    const { chapter, items } = library[topic][level];
+    items.forEach(([answer, questionText, explanation], i) => {
+      const offset = i - i % 4;
+      const choices = items.slice(offset, offset + 4).map(item => item[0]);
+      pool.push({ questionText, explanation, choices, index: choices.indexOf(answer), chapter });
+    });
+    for (const item of pool) {
+      item.chapter ||= 'Core concepts';
+      item.id = digest([topic, level, item.questionText]).slice(0, 20);
+    }
+  }
+}
+
+function sample(topic, difficulty, count, selection) {
+  const pool = bank[topic][difficulty].filter(q => !selection || selection.includes(q.id));
   return Array.from({ length: count }, () => {
     const [item] = pool.splice(randomInt(pool.length), 1);
     const order = [0, 1, 2, 3];
