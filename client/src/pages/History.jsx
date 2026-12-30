@@ -178,11 +178,11 @@ const History = () => {
                 ))}
               </div>
             )}
-            {!failed && <nav aria-label="History pages" className="flex items-center justify-between my-5">
-              <button className="btn-primary" disabled={loading || query.page === 1}
+            {!failed && <nav aria-label="History pages" className="flex items-center justify-between gap-3 my-5">
+              <button className="btn-secondary !w-auto" disabled={loading || query.page === 1}
                 onClick={() => change({ page: query.page - 1 })}>Previous</button>
-              <span>Page {query.page}</span>
-              <button className="btn-primary" disabled={loading || !hasMore}
+              <span className="whitespace-nowrap text-sm text-gray-500">Page {query.page}</span>
+              <button className="btn-secondary !w-auto" disabled={loading || !hasMore}
                 onClick={() => change({ page: query.page + 1 })}>Next</button>
             </nav>}
           </>

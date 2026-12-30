@@ -223,7 +223,7 @@ const Premium = () => {
           {loading ? (
             <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">Loading plans...</div>
           ) : plans.length === 0 ? (
-            <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">No sandbox offers are available. Check DEV_BILLING_OFFERS in the local development settings.</div>
+            <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">No test packs are available right now. You can still use the free question library.</div>
           ) : plans.map(plan => (
             <div
               key={plan.planId}

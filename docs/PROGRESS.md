@@ -385,3 +385,11 @@ Client regression.test.mjs covers the demo. Client `npm.cmd test` passed 50/50, 
 On `feature/m1-auth-landing` after 3e967c0, Login.jsx and index.css replace the fixed-height scrolling tips with one content-sized grid row and a fade. Register.jsx and Login.jsx use tighter mobile spacing and 16px mobile inputs. Added coverage in regression.test.mjs.
 
 Client `npm.cmd test` passed 51/51, `npm.cmd run lint` and `npm.cmd run build` passed. Chrome emulation at 320, 360, 390, 430 and 1366px confirmed no horizontal overflow on either page and one complete tip at each of five sampled animation positions. Physical phone review pending. UI-only change, backend unchanged. Local commit for owner review, no push or merge.
+
+### M1-01 / M8 · Cross-page UI review and account footer
+
+Local branch `feature/m1-auth-landing` after 4928a16. AuthExplore.jsx adds a shared branded footer with the current year, practice and FAQ anchors, password reset and return to form. Login.jsx, Register.jsx and ForgotPassword.jsx improve labels, autofill and recovery branding. History.jsx, RoleSelect.jsx, PracticeSelect.jsx and index.css improve narrow-screen controls. Premium.jsx removes internal configuration instructions from the empty state. Tests in client/tests/regression.test.mjs.
+
+Chrome checked the 19 student-facing route views in App.jsx at 320, 390, 768, 1024 and 1440px with both themes using intercepted synthetic API responses. The root and unknown path went to login. The retired coding path went to dashboard with a simulated account. No page-level horizontal overflow or uncaught exceptions on the final run. Checked both footer destinations and copyright, reviewed screenshots including empty dashboard, practice, saved MCQ, feedback, paused interview and wallet states.
+
+Client `npm.cmd test` passed 52/52, `npm.cmd run lint` and `npm.cmd run build` passed. UI-only work. No backend changes, real accounts, live payments or AI tests. This covers representative page states, not all interactions, browsers or physical phones. Next is owner review of the public footer and mobile controls. Local commit only, no push or merge.

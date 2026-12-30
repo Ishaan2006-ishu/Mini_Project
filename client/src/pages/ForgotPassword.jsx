@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import toast from 'react-hot-toast'
+import Brand from '../components/Brand'
+import ThemeToggle from '../components/ThemeToggle'
 
 const ForgotPassword = () => {
   const navigate = useNavigate()
@@ -65,16 +67,20 @@ const ForgotPassword = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div id="account" className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-8">
       <div className="w-full max-w-md card p-6 shadow-md">
+        <div className="flex items-center justify-between mb-7">
+          <Link to="/login" className="inline-flex"><Brand /></Link>
+          <ThemeToggle />
+        </div>
         <h1 className="text-2xl font-bold text-gray-900 mb-1">Forgot password</h1>
         <p className="text-sm text-gray-500 mb-6">Reset your password using a 6-digit OTP sent to your email.</p>
 
         {step === 1 ? (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Email address</label>
-              <input
+              <label htmlFor="email-address" className="block text-sm font-medium text-gray-700 mb-1.5">Email address</label>
+              <input id="email-address" autoComplete="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -89,8 +95,8 @@ const ForgotPassword = () => {
         ) : (
           <form onSubmit={handleReset} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">OTP</label>
-              <input
+              <label htmlFor="otp" className="block text-sm font-medium text-gray-700 mb-1.5">OTP</label>
+              <input id="otp" inputMode="numeric" autoComplete="one-time-code"
                 type="text"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -100,8 +106,8 @@ const ForgotPassword = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">New password</label>
-              <input
+              <label htmlFor="new-password" className="block text-sm font-medium text-gray-700 mb-1.5">New password</label>
+              <input id="new-password" autoComplete="new-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

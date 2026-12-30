@@ -100,12 +100,14 @@ const PracticeSelect = () => {
 
         <div className="card mb-4 border-teal-100">
           <h2 className="text-sm font-semibold text-gray-700 mb-3">2. Difficulty Level</h2>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
             {diffs.map((d) => (
               <button key={d.value} onClick={() => setDiff(d.value)}
                 className={`p-3.5 rounded-xl border-2 text-left transition-all ${diff === d.value ? (DIFF_STYLES[d.value] || 'border-teal-400 bg-teal-50 text-teal-700') : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'}`}>
-                <div className="font-semibold text-sm">{d.label}</div>
-                <div className="text-xs opacity-70 mt-0.5">{d.description}</div>
+                <span className="flex flex-wrap items-center justify-between gap-1 sm:block">
+                  <span className="block font-semibold text-sm">{d.label}</span>
+                  <span className="block text-xs text-gray-500 sm:mt-0.5">{d.description}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -113,13 +115,13 @@ const PracticeSelect = () => {
 
         <div className="card mb-6 border-teal-100">
           <h2 className="text-sm font-semibold text-gray-700 mb-3">3. Number of Questions (MCQs)</h2>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {counts.map((cVal) => (
               <button key={cVal} onClick={() => setCount(cVal)}
                 className={`py-2.5 rounded-xl border-2 text-sm font-bold transition-all ${
                   count === cVal ? 'border-teal-500 bg-teal-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-teal-300'
                 }`}>
-                {cVal} questions
+                {cVal}<span className="block text-xs sm:inline sm:text-sm"> questions</span>
               </button>
             ))}
           </div>

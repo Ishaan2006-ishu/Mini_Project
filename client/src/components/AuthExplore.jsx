@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Brand from './Brand'
 
 const employers = ['Zomato', 'Apple', 'Google', 'Flipkart', 'Microsoft', 'Amazon', 'Netflix', 'Adobe', 'Swiggy', 'Meta']
 
@@ -129,8 +130,23 @@ export default function AuthExplore() {
           </summary>
           <p className="pb-5 pr-5 text-sm leading-6 text-gray-500">{answer}</p>
         </details>)}
-        <a href="#account" className="inline-block mt-6 text-sm font-semibold text-[var(--mm-copper)] hover:underline">Back to the form ↑</a>
       </div>
     </section>
+    <footer className="border-t border-[var(--mm-border)] bg-[var(--mm-surface)]">
+      <div className="max-w-6xl mx-auto px-6 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <a href="#account" aria-label="MockMate home" className="inline-flex"><Brand /></a>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 text-sm font-medium">
+            <a className="py-3 hover:underline" href="#try-title">Practice demo</a>
+            <a className="py-3 hover:underline" href="#faq-title">FAQs</a>
+            <a className="py-3 hover:underline" href="/forgot-password">Reset password</a>
+          </nav>
+        </div>
+        <div className="mt-5 pt-4 border-t border-[var(--mm-border)] flex flex-wrap gap-x-5 gap-y-2 items-center justify-between text-xs text-gray-500">
+          <small className="text-xs">© {new Date().getFullYear()} MockMate. All rights reserved.</small>
+          <a href="#account" className="py-2 text-sm font-semibold text-[var(--mm-copper)] hover:underline">Back to the form ↑</a>
+        </div>
+      </div>
+    </footer>
   </div>
 }

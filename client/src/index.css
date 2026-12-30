@@ -79,6 +79,7 @@
       border: 1px solid var(--mm-border);
   }
     .btn-secondary:not(:disabled):hover { border-color: var(--mm-ember); background: var(--mm-surface-2); }
+    .btn-secondary:disabled { opacity: .6; cursor: not-allowed; }
   .input-field {
       @apply w-full px-3.5 py-3 rounded-xl focus:outline-none focus:ring-2 transition-all duration-150 text-sm;
       color: var(--mm-text);
@@ -219,7 +220,7 @@
     .text-yellow-700, .text-amber-800, .text-amber-900 { color: var(--mm-warning) !important; }
     .text-red-500, .text-red-600, .text-red-700, .text-red-800 { color: var(--mm-danger) !important; }
     .border-gray-100, .border-gray-200, .border-slate-200, .border-gray-300,
-    .border-indigo-100, .border-indigo-200, .border-indigo-300, .border-teal-200,
+    .border-indigo-100, .border-indigo-200, .border-indigo-300, .border-teal-100, .border-teal-200,
     .border-amber-200, .border-slate-300 { border-color: var(--mm-border) !important; }
     .hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover { background-color: var(--mm-surface-2) !important; }
     .hover\:border-indigo-300:hover { border-color: var(--mm-ember) !important; }

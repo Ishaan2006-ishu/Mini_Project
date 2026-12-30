@@ -21,7 +21,7 @@ for (const name of ['components/Navbar', 'components/Loader', 'components/Protec
   'components/Brand', 'components/ThemeToggle', 'components/PracticeLibrary', 'components/AuthExplore',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
   'components/PracticeActions', 'pages/Coach', 'pages/PracticeZone', 'pages/Session', 'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
-  'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
+  'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ForgotPassword', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
   const url = new URL('../src/' + name + '.jsx', import.meta.url)
   const { code } = await transformWithOxc(readFileSync(url, 'utf8'), name + '.jsx',
     { jsx: { runtime: 'automatic' } })
@@ -64,6 +64,7 @@ const { default: Profile } = await import('../src/pages/Profile.jsx')
 const { default: GoogleButton } = await import('../src/components/GoogleButton.jsx')
 const { default: Login } = await import('../src/pages/Login.jsx')
 const { default: Register } = await import('../src/pages/Register.jsx')
+const { default: ForgotPassword } = await import('../src/pages/ForgotPassword.jsx')
 const { default: Brand } = await import('../src/components/Brand.jsx')
 const { default: ThemeToggle } = await import('../src/components/ThemeToggle.jsx')
 const { AuthProvider } = await import('../src/context/AuthContext.jsx')
@@ -184,7 +185,21 @@ test('both authentication screens offer theme selection, career examples and FAQ
     assert.match(html, /100 free credits/)
     assert.match(html, /verified user count/)
     assert.equal(html.match(/<details/g).length, 6)
+    const doc = new JSDOM(html).window.document
+    const footer = doc.querySelector('footer')
+    assert.ok(footer.textContent.includes('© ' + new Date().getFullYear() + ' MockMate. All rights reserved.'))
+    assert.ok(footer.querySelector('a[href="/forgot-password"]'))
+    for (const link of footer.querySelectorAll('a[href^="#"]')) {
+      assert.ok(doc.querySelector(link.hash))
+    }
+    assert.ok([...doc.querySelectorAll('form input')].every(input => input.labels.length === 1))
   }
+})
+
+test('password recovery offers theme selection and an associated email label', () => {
+  const doc = new JSDOM(page(h(ForgotPassword), { user: null })).window.document
+  assert.ok(doc.querySelector('[aria-label="Switch to light theme"]'))
+  assert.equal(doc.querySelector('input').labels[0].textContent, 'Email address')
 })
 
 test('login tips share a content-sized row instead of a clipped single line', () => {

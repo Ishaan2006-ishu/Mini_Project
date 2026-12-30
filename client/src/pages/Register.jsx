@@ -70,35 +70,35 @@ const Register = () => {
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Full name</label>
-              <input className={`input-field ${errors.name ? 'input-error' : ''}`} type="text"
+              <label htmlFor="full-name" className="block text-sm font-medium text-gray-700 mb-1.5">Full name</label>
+              <input id="full-name" autoComplete="name" className={`input-field ${errors.name ? 'input-error' : ''}`} type="text"
                 placeholder="Your full name" value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })} />
               {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Email address</label>
-              <input className={`input-field ${errors.email ? 'input-error' : ''}`} type="email"
+              <label htmlFor="email-address" className="block text-sm font-medium text-gray-700 mb-1.5">Email address</label>
+              <input id="email-address" autoComplete="email" className={`input-field ${errors.email ? 'input-error' : ''}`} type="email"
                 placeholder="you@example.com" value={form.email}
                 onChange={e => setForm({ ...form, email: e.target.value })} />
               {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
               <div className="relative">
-                <input className={`input-field pr-10 ${errors.password ? 'input-error' : ''}`}
+                <input id="password" autoComplete="new-password" className={`input-field pr-10 ${errors.password ? 'input-error' : ''}`}
                   type={showPw ? 'text' : 'password'} placeholder="Min. 6 characters"
                   value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
-                <button type="button" onClick={() => setShowPw(!showPw)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                <button type="button" aria-label={showPw ? "Hide password" : "Show password"} onClick={() => setShowPw(!showPw)}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 p-3 text-gray-400 hover:text-gray-600">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
               </div>
               {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Confirm password</label>
-              <input className={`input-field ${errors.confirm ? 'input-error' : ''}`}
+              <label htmlFor="confirm-password" className="block text-sm font-medium text-gray-700 mb-1.5">Confirm password</label>
+              <input id="confirm-password" autoComplete="new-password" className={`input-field ${errors.confirm ? 'input-error' : ''}`}
                 type="password" placeholder="Re-enter password" value={form.confirm}
                 onChange={e => setForm({ ...form, confirm: e.target.value })} />
               {errors.confirm && <p className="text-xs text-red-500 mt-1">{errors.confirm}</p>}
