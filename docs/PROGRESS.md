@@ -403,3 +403,9 @@ On `feature/m1-auth-landing` after 85bf03e, Login.jsx, Register.jsx and index.cs
 On `feature/m1-auth-landing` after f155b23, Login.jsx and Register.jsx share AuthLayout.jsx and styles in index.css. Students can switch between three sample interview questions and reveal tips without an API call. On mobile, the form appears first. Registration shows password matching feedback. Authentication requests are unchanged.
 
 Added coverage in client/tests/regression.test.mjs. Client `npm.cmd test` passed 53/53, `npm.cmd run lint` and `npm.cmd run build` passed. Chrome verified both pages at 320, 390, 768, 1024 and 1366px. Changing to HR and revealing a tip preserved form position without horizontal overflow. Checked theme toggles at 390 and 1366px. Local API readiness returned 200. No real signup or provider login. Local commit pending owner review of the preview and forms. No push or merge.
+
+### M7 · Main release preparation
+
+Local review branch `chore/m7-release-prep` based on 76178f5. Added [MAIN_HANDOFF.md](MAIN_HANDOFF.md) and extended .github/workflows/regression.yml to cover main PRs alongside develop-v1. Both merge rehearsals reproduced the application tree. A clean archive passed 164 backend and 53 client tests, strict lint and production build. Checked workflow YAML, asset references and disconnected production import. No feature approval, integration, push, PR, production changes or deployment performed.
+
+Production remains on hold. Next review the production credit and AI budget mismatch, index creation and migration plan, host settings, staging evidence and rollback baseline with the owner.

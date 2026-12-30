@@ -2,7 +2,7 @@ name: M0 regression
 
 on:
   pull_request:
-    branches: [develop-v1]
+    branches: [develop-v1, main]
 
 permissions:
   contents: read
