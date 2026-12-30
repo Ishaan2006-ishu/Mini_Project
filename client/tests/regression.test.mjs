@@ -186,6 +186,9 @@ test('both authentication screens offer theme selection, career examples and FAQ
     assert.match(html, /verified user count/)
     assert.equal(html.match(/<details/g).length, 6)
     const doc = new JSDOM(html).window.document
+    const panel = doc.querySelector('.auth-ember-panel')
+    assert.ok(panel.querySelector('.brand-lockup'))
+    assert.ok(!panel.querySelector('.brand-inverse, [class*="text-white"], [stroke="white"]'))
     const footer = doc.querySelector('footer')
     assert.ok(footer.textContent.includes('© ' + new Date().getFullYear() + ' MockMate. All rights reserved.'))
     assert.ok(footer.querySelector('a[href="/forgot-password"]'))

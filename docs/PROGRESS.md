@@ -393,3 +393,7 @@ Local branch `feature/m1-auth-landing` after 4928a16. AuthExplore.jsx adds a sha
 Chrome checked the 19 student-facing route views in App.jsx at 320, 390, 768, 1024 and 1440px with both themes using intercepted synthetic API responses. The root and unknown path went to login. The retired coding path went to dashboard with a simulated account. No page-level horizontal overflow or uncaught exceptions on the final run. Checked both footer destinations and copyright, reviewed screenshots including empty dashboard, practice, saved MCQ, feedback, paused interview and wallet states.
 
 Client `npm.cmd test` passed 52/52, `npm.cmd run lint` and `npm.cmd run build` passed. UI-only work. No backend changes, real accounts, live payments or AI tests. This covers representative page states, not all interactions, browsers or physical phones. Next is owner review of the public footer and mobile controls. Local commit only, no push or merge.
+
+### M1-01 / M8 · Account panel theme correction
+
+On `feature/m1-auth-landing` after 85bf03e, Login.jsx, Register.jsx and index.css now use theme colors for the left panel, wordmark, text, decoration and checks. Added regression coverage in client/tests/regression.test.mjs. Client `npm.cmd test` passed 52/52, `npm.cmd run lint` and `npm.cmd run build` passed. Chrome at 1366×900 verified the actual toggle and computed colors in both modes on both pages. No backend change. Local commit for owner review only. Next check is the light and dark appearance on the owner's display.

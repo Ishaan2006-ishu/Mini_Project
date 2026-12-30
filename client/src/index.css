@@ -241,9 +241,10 @@
   }
 
   .auth-ember-panel {
+    color: var(--mm-text);
     background:
-      radial-gradient(circle at 78% 18%, rgba(233, 166, 109, 0.18), transparent 11rem),
-      linear-gradient(145deg, #251d1b 0%, #151110 72%);
+      radial-gradient(circle at 78% 18%, color-mix(in srgb, var(--mm-ember) 12%, transparent), transparent 16rem),
+      linear-gradient(145deg, var(--mm-surface), var(--mm-background) 85%);
     border-right: 1px solid var(--mm-border);
   }
 
@@ -254,7 +255,7 @@
     height: 17rem;
     right: -8rem;
     bottom: -8rem;
-    border: 1px solid rgba(233, 166, 109, 0.12);
+    border: 1px solid var(--mm-border);
     border-radius: 999px;
     box-shadow: 0 0 80px rgba(214, 92, 69, 0.12);
     animation: mm-ember-pulse 4s ease-in-out infinite;

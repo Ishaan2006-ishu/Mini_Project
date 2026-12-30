@@ -50,23 +50,23 @@ const Login = () => {
     <div id="account" className="grid grid-cols-1 lg:grid-cols-2">
       {/* Left Panel */}
       <div className="auth-ember-panel hidden lg:flex flex-col justify-center px-14 relative overflow-hidden">
-        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5" />
-        <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-white/5" />
+        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-[var(--mm-ember)]/5" />
+        <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-[var(--mm-ember)]/5" />
         <div className="relative z-10 max-w-sm">
           <div className="flex items-center gap-3 mb-12">
-            <Brand inverse />
+            <Brand />
           </div>
-          <p className="text-sm uppercase tracking-[0.28em] text-orange-200 mb-4">Ignite your potential.</p>
-          <h1 className="text-white font-bold text-5xl leading-[1.02] mb-5">Prepare with<br/>purpose.</h1>
-          <p className="text-white/70 text-sm leading-relaxed mb-10">
+          <p className="text-sm uppercase tracking-[0.28em] text-[var(--mm-copper)] mb-4">Ignite your potential.</p>
+          <h1 className="font-bold text-5xl leading-[1.02] mb-5">Prepare with<br/>purpose.</h1>
+          <p className="text-gray-500 text-sm leading-relaxed mb-10">
             AI-powered mock interviews tailored to your role. Get instant feedback and track your improvement.
           </p>
           {['Role-specific AI questions', 'Instant scoring & feedback', 'Track your progress', 'Free to get started'].map(f => (
             <div key={f} className="flex items-center gap-3 mb-3">
-              <div className="w-5 h-5 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
-                <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" strokeWidth="2.5"><path d="M2 6l3 3 5-5"/></svg>
+              <div className="w-5 h-5 bg-[var(--mm-surface-3)] text-[var(--mm-copper)] rounded-full flex items-center justify-center flex-shrink-0">
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M2 6l3 3 5-5"/></svg>
               </div>
-              <span className="text-white/85 text-sm">{f}</span>
+              <span className="text-sm">{f}</span>
             </div>
           ))}
         </div>
