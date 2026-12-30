@@ -373,3 +373,9 @@ Local review branch `feature/m1-auth-landing` follows 8291011. Login.jsx and Reg
 Client regression.test.mjs covers both pages. Client `npm.cmd test` passed 49/49, `npm.cmd run lint` and `npm.cmd run build` passed. Headless Chrome verified both localhost pages at 1366px and 375px with no horizontal overflow, FAQ toggles, pause/resume controls and reduced motion. Backend checks skipped for this UI-only change.
 
 Next step is owner review of /login and /register. Local commit only. Push and merge remain gated.
+
+### M1-01 follow-up · Company logos and practice preview
+
+On `feature/m1-auth-landing` after 5cc19a7, AuthExplore.jsx and index.css now display ten locally stored SVG marks in client/public/companies from [Simple Icons 11.15.0](https://github.com/simple-icons/simple-icons/tree/11.15.0/icons) with color fills. Brand names illustrate career goals. Three original, unscored demo questions give immediate feedback without login, credits, provider calls or access to assessment keys.
+
+Client regression.test.mjs covers the demo. Client `npm.cmd test` passed 50/50, `npm.cmd run lint` and `npm.cmd run build` passed. Chrome confirmed both routes at 375px and 1366px, loaded marks, feedback, motion controls and no horizontal overflow. Login needed a separate recheck after a slow initial load. No backend changes. Local review only, push and merge pending. Next step is owner review of the carousel and sample questions.

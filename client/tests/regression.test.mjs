@@ -179,11 +179,30 @@ test('both authentication screens offer theme selection, career examples and FAQ
   for (const screen of [Login, Register]) {
     const html = page(h(screen), { user: null })
     assert.match(html, /Switch to light theme/)
-    assert.match(html, /zomato.*Apple/s)
+    assert.match(html, /companies\/zomato\.svg.*companies\/apple\.svg/s)
+    assert.match(html, /Try a question/)
     assert.match(html, /100 free credits/)
     assert.match(html, /verified user count/)
     assert.equal(html.match(/<details/g).length, 6)
   }
+})
+
+test('public preview explains answers, resets on next and leaves the account form untouched', async t => {
+  const host = await mount(t, h(Auth.Provider, { value: { user: null } }, h(Register)))
+  const preview = host.querySelector('[aria-labelledby="try-title"]')
+  const form = host.querySelector('form')
+  assert.equal(host.querySelectorAll('.career-track ul:first-child img').length, 10)
+  assert.equal(preview.querySelector('[role=status]').textContent, '')
+  await act(async () => buttonWith(preview, 'Queue').click())
+  assert.match(preview.textContent, /The answer is Stack/)
+  await act(async () => buttonWith(preview, 'Next question').click())
+  assert.equal(preview.querySelector('[role=status]').textContent, '')
+  await act(async () => buttonWith(preview, '25%').click())
+  assert.match(preview.textContent, /Correct!/)
+  await act(async () => buttonWith(preview, 'Next question').click())
+  await act(async () => buttonWith(preview, 'Start again').click())
+  assert.ok(buttonWith(preview, 'Queue'))
+  assert.ok(host.querySelector('form') === form)
 })
 
 test('resume studio disables uploads without private storage and scanner', async t => {

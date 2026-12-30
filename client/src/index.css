@@ -280,8 +280,8 @@
   @media (prefers-reduced-motion: reduce) {
     .career-strip { mask-image: none; }
     .career-track { animation: none; width: 100%; }
-    .career-track ul { width: 100%; flex-wrap: wrap; gap: 1rem 1.5rem; }
-    .career-track ul[aria-hidden="true"], .career-track li span { display: none; }
+    .career-track ul { width: 100%; flex-wrap: wrap; justify-content: center; row-gap: 1rem; }
+    .career-track ul[aria-hidden="true"] { display: none; }
     html { scroll-behavior: auto; }
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
