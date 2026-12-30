@@ -18,7 +18,7 @@ const { transformWithOxc } = await import('vite')
 // Compile only the components under test. No Vite server, env loader or HTTP client.
 const modules = new Map()
 for (const name of ['components/Navbar', 'components/Loader', 'components/ProtectedRoute',
-  'components/Brand', 'components/ThemeToggle', 'components/PracticeLibrary',
+  'components/Brand', 'components/ThemeToggle', 'components/PracticeLibrary', 'components/AuthExplore',
   'components/GoogleButton', 'components/AdminLookup', 'components/AccountPrivacy',
   'components/PracticeActions', 'pages/Coach', 'pages/PracticeZone', 'pages/Session', 'pages/History', 'pages/Dashboard', 'pages/Profile', 'pages/Login', 'components/InterviewAnswer', 'components/InterviewReport', 'pages/Feedback',
   'context/AuthContext', 'pages/CompanyPrep', 'pages/InterviewSetup', 'pages/LiveInterview', 'pages/Register', 'pages/ResumeStudio', 'pages/PracticeSelect', 'components/Wallet', 'pages/Premium']) {
@@ -175,9 +175,14 @@ test('Ember follows system preference until a choice is saved and tolerates bloc
   assert.equal(document.documentElement.dataset.theme, 'dark')
 })
 
-test('both authentication screens offer theme selection', () => {
+test('both authentication screens offer theme selection, career examples and FAQs', () => {
   for (const screen of [Login, Register]) {
-    assert.match(page(h(screen), { user: null }), /Switch to light theme/)
+    const html = page(h(screen), { user: null })
+    assert.match(html, /Switch to light theme/)
+    assert.match(html, /zomato.*Apple/s)
+    assert.match(html, /100 free credits/)
+    assert.match(html, /verified user count/)
+    assert.equal(html.match(/<details/g).length, 6)
   }
 })
 

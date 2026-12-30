@@ -365,3 +365,11 @@ Owner extended eligibility to all new student accounts. Branch `feature/m1-welco
 - Updated PRD, SYSTEM_ARCHITECTURE, DEVELOPMENT and PRODUCT_COMPLETION. Regression tests in credits.cases.js, identity.cases.js and regression.test.mjs cover signup, concurrent returns, exhaustion, simulated pack credit and wallet links.
 - Backend `npm.cmd test` passed 162 + 2. Client `npm.cmd test` passed 49, `npm.cmd run lint` and `npm.cmd run build` passed. No shared database, real provider or checkout validation.
 - Next task is owner review of first login, credit history, repeat login and zero-balance navigation. Production billing and signup abuse safeguards remain gated.
+
+## M1-01 / R01 · Login and registration pages · 30 December 2026
+
+Local review branch `feature/m1-auth-landing` follows 8291011. Login.jsx and Register.jsx now share AuthExplore.jsx and index.css for a pausable row of example employers and six expandable FAQs. No verified company adoption or user count was available. The page describes career goals and avoids customer claims. Authentication behavior is unchanged.
+
+Client regression.test.mjs covers both pages. Client `npm.cmd test` passed 49/49, `npm.cmd run lint` and `npm.cmd run build` passed. Headless Chrome verified both localhost pages at 1366px and 375px with no horizontal overflow, FAQ toggles, pause/resume controls and reduced motion. Backend checks skipped for this UI-only change.
+
+Next step is owner review of /login and /register. Local commit only. Push and merge remain gated.

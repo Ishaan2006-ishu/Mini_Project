@@ -265,7 +265,23 @@
     .brand-mark { width: 30px; height: 30px; }
   }
 
+  .career-strip {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+  }
+  .career-track {
+    display: flex;
+    width: max-content;
+    animation: career-scroll 36s linear infinite;
+  }
+  @keyframes career-scroll {
+    to { transform: translateX(-50%); }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .career-strip { mask-image: none; }
+    .career-track { animation: none; width: 100%; }
+    .career-track ul { width: 100%; flex-wrap: wrap; gap: 1rem 1.5rem; }
+    .career-track ul[aria-hidden="true"], .career-track li span { display: none; }
     html { scroll-behavior: auto; }
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

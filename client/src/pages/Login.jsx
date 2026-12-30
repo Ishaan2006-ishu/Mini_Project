@@ -1,4 +1,5 @@
 import GoogleButton from '../components/GoogleButton'
+import AuthExplore from '../components/AuthExplore'
 import { useState, useCallback } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
@@ -11,7 +12,7 @@ const FEATURES = [
   'Sign in with your email and password',
   'Role-based questions across easy, medium, hard levels',
   'Real-time feedback with performance analytics dashboard',
-  'Secure subscription payments powered by Razorpay',
+  'Free practice with explanations after submission',
   'Track your interview history and improvement over time',
 ]
 
@@ -46,7 +47,7 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
+    <div id="account" className="grid grid-cols-1 lg:grid-cols-2">
       {/* Left Panel */}
       <div className="auth-ember-panel hidden lg:flex flex-col justify-center px-14 relative overflow-hidden">
         <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5" />
@@ -154,8 +155,10 @@ const Login = () => {
             Don't have an account?{' '}
             <Link to="/register" className="text-indigo-600 font-semibold hover:underline">Create one free</Link>
           </p>
+          <a href="#explore" className="block text-sm text-center mt-5 text-gray-500 hover:underline">Explore MockMate & FAQs ↓</a>
         </div>
       </div>
+      <AuthExplore />
 
       <style>{`
         @keyframes shimmer {

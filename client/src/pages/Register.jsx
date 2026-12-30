@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import toast from 'react-hot-toast'
 import Brand from '../components/Brand'
+import AuthExplore from '../components/AuthExplore'
 import ThemeToggle from '../components/ThemeToggle'
 
 const Register = () => {
@@ -37,7 +38,7 @@ const Register = () => {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
+    <div id="account" className="grid grid-cols-1 lg:grid-cols-2">
       <div className="auth-ember-panel hidden lg:flex flex-col justify-center px-14 relative overflow-hidden">
         <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5" />
         <div className="relative z-10 max-w-sm">
@@ -112,8 +113,10 @@ const Register = () => {
             Already have an account?{' '}
             <Link to="/login" className="text-indigo-600 font-semibold hover:underline">Sign in</Link>
           </p>
+          <a href="#explore" className="block text-sm text-center mt-5 text-gray-500 hover:underline">Explore MockMate & FAQs ↓</a>
         </div>
       </div>
+      <AuthExplore />
     </div>
   )
 }
