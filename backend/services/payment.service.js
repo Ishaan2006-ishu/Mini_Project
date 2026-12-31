@@ -21,7 +21,7 @@ function check(valid, status, message) {
 function credentials() {
   const key_id = process.env.RAZORPAY_KEY_ID;
   const key_secret = process.env.RAZORPAY_KEY_SECRET;
-  check(pricing.enabled() && key_id?.startsWith('rzp_test_') && key_secret, 503, 'Test checkout is unavailable.');
+  check(pricing.sandboxCheckout() && key_id?.startsWith('rzp_test_') && key_secret, 503, 'Test checkout is unavailable.');
   return { key_id, key_secret };
 }
 

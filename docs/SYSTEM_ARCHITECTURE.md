@@ -2,6 +2,8 @@
 
 ## Owner amendment · Integrated M0–M4 development
 
+**Production portfolio update, 31 December 2026.** Production metering uses the existing activity units. New student registrations qualify through the server-set welcome marker. The ledger key protects against repeat grants. Development allowlists, configurable sandbox prices and checkout are excluded in production. Automatic Mongoose collection and index provisioning stays off at startup.
+
 The React client and Express monolith continue using the existing owner-scoped contracts. The owner selected the Atlas URI in backend/.env for manual development. Development binds to loopback and pins both the URI and driver to mockmate_dev. Automatic schema initialization is disabled. The launcher verifies the selected database before explicit development provisioning and expired reservation recovery. Production startup remains separate. Local secrets and files stay outside Git. See [development setup](DEVELOPMENT.md).
 
 - **Accounting.** The development launcher requires a student role, the approved development database and either a server-set registration marker or a designated demo email for the one-time 100-credit award. Session issuance and the unique welcome posting share a transaction. Activity, deltas and post-operation balances support history. Keep versioned server quotes, conditional reservations, settlement, release, immutable purchase snapshots, payment claims and verified Razorpay test evidence. External calls stay outside retried database transactions.

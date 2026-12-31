@@ -4,18 +4,17 @@ if (require.main === module) {
   if (local) require('./scripts/development').configure();
   else require('dotenv').config();
   if (!local) require('./config/production').validateProduction();
-  if (local) {
-    const mongoose = require('mongoose');
-    mongoose.set('autoCreate', false);
-    mongoose.set('autoIndex', false);
-  }
+  // Provisioning is reviewed separately from serving requests.
+  const mongoose = require('mongoose');
+  mongoose.set('autoCreate', false);
+  mongoose.set('autoIndex', false);
   const connectDB = require('./config/db');
   const { APP_CONSTANTS } = require('./utils/constants');
   const app = require('./app');
 
   connectDB(local).then(() => {
     if (local) require('./services/repair').schedule();
-    if (!local && process.env.DEV_LOCAL_REPAIR === 'true' && require('./services/pricing').enabled() &&
+    if (!local && process.env.NODE_ENV === 'development' && process.env.DEV_LOCAL_REPAIR === 'true' && require('./services/pricing').enabled() &&
         /^mongodb:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(process.env.MONGO_URI)) {
       require('./services/repair').schedule();
     }

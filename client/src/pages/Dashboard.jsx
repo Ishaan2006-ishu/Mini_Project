@@ -126,12 +126,13 @@ const Dashboard = () => {
             <h2 className="font-bold">{wallet.available} credits available</h2>
             <p className="text-sm text-gray-500">
               {wallet.reserved > 0 ? wallet.reserved + ' credits held for ongoing activities.' :
+                wallet.available === 0 && wallet.sandboxCheckout === false ? 'You can still practise for free in the question library.' :
                 wallet.available === 0 ? 'Add credits for paid activities. The question library is still free.' :
                 wallet.welcomeCredits > 0 ? 'You received ' + wallet.welcomeCredits + ' free welcome credits on first sign-in. This is a one-time bonus.' :
                 'See activity costs and your credit history.'}
             </p>
           </div>
-          <Link to="/premium" className="btn-secondary !w-auto">{wallet.available === 0 ? 'View credit packs' : 'View wallet'}</Link>
+          <Link to="/premium" className="btn-secondary !w-auto">{wallet.available === 0 && wallet.sandboxCheckout !== false ? 'View credit packs' : 'View wallet'}</Link>
         </section>}
 
         <dl className="dashboard-metrics">

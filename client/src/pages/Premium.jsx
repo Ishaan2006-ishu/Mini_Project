@@ -195,12 +195,12 @@ const Premium = () => {
 
         {/* Header */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
+          {plans.length > 0 && <div className="inline-flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
             Razorpay sandbox
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Wallet and credit packs</h1>
+          </div>}
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">{plans.length ? 'Wallet and credit packs' : 'Wallet and activity costs'}</h1>
           <p className="text-sm text-gray-500 max-w-md mx-auto">
-            Test checkout only. No real payments or automatic renewals.
+            {plans.length ? 'Test checkout only. No real payments or automatic renewals.' : 'Check your balance and see how your credits were used.'}
           </p>
         </div>
 
@@ -223,7 +223,9 @@ const Premium = () => {
           {loading ? (
             <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">Loading plans...</div>
           ) : plans.length === 0 ? (
-            <div className="md:col-span-3 text-center py-10 text-sm text-gray-500">No test packs are available right now. You can still use the free question library.</div>
+            !error && <div className="md:col-span-3 text-center py-6 text-sm text-gray-500">
+              Credit purchases are unavailable. <button type="button" className="text-indigo-700 font-semibold underline" onClick={() => navigate('/practice-zone')}>Practise for free</button>
+            </div>
           ) : plans.map(plan => (
             <div
               key={plan.planId}

@@ -1,6 +1,6 @@
 # MockMate Pro · M7 production handoff
 
-**30 December 2026 · Hold production.** The application candidate passed local regression checks. Only the owner may authorize the release and merge to main. This preparation adds documentation and extends PR checks to main. It changes no runtime settings.
+**31 December 2026 · Hold production.** The application candidate passed local regression checks. The production-credit follow-up changes runtime behavior. The project reserves the final merge and deployment for the owner.
 
 ## Scope and baseline
 
@@ -10,6 +10,7 @@
 | local develop-v1 | 9ad97c0 | 65 commits ahead of remote integration |
 | feature/m1-auth-landing | 76178f5c7607dc9c2c9bdc7b35d173904d9e5296 | Application snapshot, 15 more commits including UI, practice and wallet changes |
 | chore/m7-release-prep | Local review branch | Application snapshot plus this handoff and PR coverage |
+| feature/m7-production-credits | Based on d38ce60 | Production welcome grant, metering, payment isolation and startup changes |
 
 The application delta spans 175 files, including 95 backend and 65 client files. It changes authentication, sessions, database models, payments, AI workflows, reports, practice, company prep, full mocks, resumes, coach and navigation. The registration OTP page is removed. Password recovery still uses a code. The separate historical verification-copy branch is outside this lineage and was left untouched.
 
@@ -20,12 +21,22 @@ Both local integration and remote main are ancestors of the application snapshot
 | Area | Evidence needed before release |
 | --- | --- |
 | Deployment | Confirm the front and API services both track main, record both currently healthy deployment IDs and commit hashes, and check preview hooks and credentials. Validate client and backend roots, install/build commands and Node compatibility. Check the hosted PR run. |
-| Credits and AI spend | The UI advertises 100 credits. In production, backend/services/pricing.js disables the wallet and catalogue. New students receive no award and the generated MCQ path can call the provider without a credit reservation. Owner must resolve the advertised offer, provider budget, pricing and abuse controls before public traffic. Do not enable development mode on the host. Keep live payments off. |
-| Database | Production uses default Mongoose automatic collection and index creation. Rehearse startup on a restored, disposable replica set before connecting the candidate to production. Review unique constraints, TTL effects, existing data compatibility, transaction contention, legacy orders and entitlements. Verify the Google subject unique sparse index separately. Development provisioning is not a migration. |
+| Credits and AI spend | With NODE_ENV=production, new student accounts get 100 credits once on first login. Existing default activity units apply. No purchases, development overrides or retroactive grants. Confirm provider budgets, credit costs and abuse controls including repeated account creation. Review recovery for expired reservations before broad rollout. |
+| Database | Automatic Mongoose collection and index initialization is disabled in production. Normal user actions can create missing collections on first write. Review unique constraints, TTL effects, legacy data, order and entitlement compatibility on a restored snapshot. Development provisioning is not a migration. |
 | Routing and sessions | Verify the production build uses the intended API base including /api. The checked-in Vercel rewrite only serves the SPA. Check HTTPS CORS origins, credentials, proxy hop count and refresh cookie settings for the deployed domains. Test direct deep links, re-login, refresh after reload, two tabs and logout. The previous client stored tokens locally. Test old and new clients against the planned API cutover. |
 | Startup and providers | Validate production mode and required settings privately via backend/config/production.js. Live Razorpay keys block startup. Check mail, Google, model configuration, storage, scanner and webhook behavior in isolation. Complete [M7](M7.md) and [release gates](RELEASE_BLOCKERS.md) including load, monitoring and recovery. |
 
-## Rehearsal evidence
+## Production credit follow-up
+
+- Retain the existing public login URL and the same hosting projects. The owner confirmed the configured Atlas target. Its URI selects the default database. Keep that target unchanged. The local launcher uses a different development database.
+- Render needs NODE_ENV=production, the existing MONGO_URI and a stable JWT_SECRET of at least 32 characters, an explicit CORS_ORIGIN containing the exact frontend origin without /login or trailing slash, and the correct proxy hop count. For separate Vercel and Render sites, check REFRESH_CROSS_SITE=true and browser cookie support. Confirm Google Cloud allows the public frontend origin.
+- Set GOOGLE_CLIENT_ID on the backend and the same public OAuth client ID as VITE_GOOGLE_CLIENT_ID in the Vercel **Production** build environment. Keep VITE_API_BASE_URL pointed at the existing Render API including /api. Rebuild after configuration. Never commit environment files, use client secrets in Vite variables or copy development credentials into production.
+- Local development Google IDs matched. The frontend ID was present in the development override only. The [existing public login](https://mini-project-sandy-rho.vercel.app/login) and its JS returned HTTP 200 and the JS referenced the expected API but did not contain the matching ID. After two earlier HTTP 429 responses, the Render root returned HTTP 200 on 31 December with the expected API message and credentialed CORS headers for the public origin. Verify service logs and a real sign-in before rollout. The prior main commit reported a successful Vercel status. Neither a successful status nor a Git hash proves a recoverable deployment.
+- Atlas metadata only, no document reads or writes. Replica set and session support, unique email, sparse unique Google subject, unique payment order and OTP TTL indexes were present. Wallet, ledger, reservation and entitlement collections were absent. No migration, index creation or production transaction was attempted.
+- A disposable loopback MongoDB 8.0.16 replica set with synthetic data verified first login with missing wallet collections, password and simulated Google identity, repeat logins, unchanged legacy eligibility, cookie flags and CORS. Of five competing reservations at 25 credits each, four settled and one returned 402. Repeat login left zero available with one welcome entry. This does not validate Atlas permissions, real Google sign-in, deployed browser cookies or restored production records.
+- On recovery, retain the previous working frontend and backend deployment IDs, configuration versions and a tested database restore point. Confirm those exist before rollout. Preserve new ledger entries during rollback. Reconcile outstanding holds before reopening AI activities.
+
+## Original rehearsal evidence at 76178f5
 
 From a clean Git archive without local environment files, Windows Node 26.13.1 and npm 11.20.0 installed both lockfiles offline. These commands were run at the archive root.
 

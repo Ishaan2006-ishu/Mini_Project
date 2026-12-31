@@ -38,6 +38,7 @@ async function post(user, type, referenceId, available, reserved, session, actor
 
 function eligible(user) {
   if (!pricing.enabled() || user.role !== 'student') return false;
+  if (process.env.NODE_ENV === 'production') return user.welcomeEligible === true;
   const policy = process.env.DEV_STARTER_POLICY;
   if (policy === 'demo' || policy === 'new-students') {
     if (!require('../config/local').manualFeatures()) return false;
@@ -51,7 +52,8 @@ async function starter(user, session) {
   if (!eligible(user)) return;
   const ref = 'welcome';
   if (!await one(LedgerEntry, { _id: key(user.id, 'starter', ref) }, session)) {
-    const amount = process.env.DEV_STARTER_POLICY === 'google' ? pricing.prices().starter : 100;
+    const amount = process.env.NODE_ENV !== 'production' && process.env.DEV_STARTER_POLICY === 'google'
+      ? pricing.prices().starter : 100;
     await post(user.id, 'starter', ref, amount, 0, session);
   }
 }
@@ -147,7 +149,8 @@ async function summary(user) {
   const welcome = wallet && await one(LedgerEntry, { _id: key(user.id, 'starter', 'welcome') });
   const plans = await Entitlement.find({ user: user.id, status: 'active', startsAt: { $lte: new Date() },
     expiresAt: { $gt: new Date() } }).sort('expiresAt').lean();
-  return { enabled: true, available: wallet?.available || 0, reserved: wallet?.reserved || 0,
+  return { enabled: true, sandboxCheckout: pricing.sandboxCheckout(),
+    available: wallet?.available || 0, reserved: wallet?.reserved || 0,
     welcomeCredits: welcome?.availableDelta || 0, legacy: !!user.isPremium, plans, quotes: {
       full: await quote(user.id, 'full'), hr: await quote(user.id, 'hr'), company: await quote(user.id, 'company'),
       resumeInterview: { amount: 0, version: 'off' }, jd: { amount: 0, version: 'off' },

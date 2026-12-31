@@ -316,6 +316,14 @@ test('activity quote blocks insufficient credit, refreshes and binds retries', a
   assert.equal(first.requestKey, second.requestKey)
 })
 
+test('production wallet with no offers directs users to free practice without advertising checkout', async t => {
+  walletAPI.get = async () => ({ data: { wallet: { enabled: true, available: 0, reserved: 0, plans: [], sandboxCheckout: false } } })
+  planAPI.getPlans = async () => ({ data: { plans: [] } })
+  const host = await mount(t, authenticated(h(Premium)))
+  assert.doesNotMatch(host.textContent, /Razorpay sandbox|Test checkout/)
+  assert.match(host.textContent, /Practise for free/)
+})
+
 test('checkout opens the stub only for the matching test account', async t => {
   walletAPI.get = async () => ({ data: { wallet: { enabled: true, available: 13, reserved: 5, plans: [] } } })
   walletAPI.ledger = async () => ({ data: { entries: [{ _id: 'item', type: 'reserve', available: 13, availableDelta: -5, reservedDelta: 5, createdAt: new Date() }], more: false } })

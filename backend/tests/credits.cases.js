@@ -72,6 +72,49 @@ const reserve = (id, version) => credits.atomic(s =>
 const change = (id, state) => credits.atomic(s => credits.transition(user, id, state, s));
 
 module.exports = generate => {
+  for (const provider of ['password', 'google']) test('production ' + provider + ' login grants once, meters usage and never enables checkout', async t => {
+    const previous = process.env;
+    process.env = { ...previous };
+    t.after(() => { process.env = previous; });
+    const db = fixture(t);
+    process.env.NODE_ENV = 'production';
+    delete process.env.DEV_CREDITS;
+    process.env.DEV_CREDIT_PRICES = '{"starter":900,"mcq":1}';
+    process.env.DEV_BILLING_OFFERS = 'invalid sandbox input';
+    const account = { ...student, _id: user, tokenVersion: 0, welcomeEligible: true,
+      googleSub: provider === 'google' ? 'fixture' : undefined };
+    assert.equal(credits.eligible({ ...account, welcomeEligible: undefined }), false);
+    assert.equal(credits.eligible({ ...account, role: 'admin' }), false);
+    const auth = require('../services/authSession');
+    const login = () => auth.begin({ cookie() {}, json: data => data }, account);
+    t.mock.method(require('../models/User'), 'findOneAndUpdate', async (_, update, opts) => {
+      assert.ok(opts.session.simulated);
+      return { ...account, tokenVersion: account.tokenVersion + update.$inc.tokenVersion };
+    });
+    t.mock.method(Entitlement, 'find', () => ({ sort: () => ({ lean: async () => [] }) }));
+    LedgerEntry.create.mock.mockImplementationOnce(async () => { throw Error('posting failed'); });
+    await assert.rejects(login(), /posting failed/);
+    assert.equal(db.Wallet.length, 0);
+    await Promise.all([login(), login()]);
+    const wallet = await credits.summary(account);
+    assert.equal(wallet.available, 100);
+    assert.equal(wallet.welcomeCredits, 100);
+    assert.equal(wallet.sandboxCheckout, false);
+    assert.equal(wallet.quotes.mcq.amount, 5);
+    const { version } = wallet.quotes.mcq;
+    for (let i = 0; i < 20; i++) {
+      await reserve('activity' + i, version);
+      await change('activity' + i, 'settled');
+    }
+    await login();
+    assert.equal(db.LedgerEntry.filter(row => row.type === 'starter').length, 1);
+    assert.equal(db.Wallet[0].available, 0);
+    await assert.rejects(reserve('empty', version), { status: 402 });
+    process.env.DEV_CREDITS = 'true';
+    assert.deepEqual(pricing.catalogue(), []);
+    assert.throws(require('../services/payment.service').credentials, { status: 503 });
+  });
+
   for (const provider of ['password', 'google']) test(provider + ' first login grants 100 once and spending requires a top-up', async t => {
     const db = fixture(t);
     process.env.DEV_STARTER_POLICY = 'new-students';

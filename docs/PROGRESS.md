@@ -409,3 +409,12 @@ Added coverage in client/tests/regression.test.mjs. Client `npm.cmd test` passed
 Local review branch `chore/m7-release-prep` based on 76178f5. Added [MAIN_HANDOFF.md](MAIN_HANDOFF.md) and extended .github/workflows/regression.yml to cover main PRs alongside develop-v1. Both merge rehearsals reproduced the application tree. A clean archive passed 164 backend and 53 client tests, strict lint and production build. Checked workflow YAML, asset references and disconnected production import. No feature approval, integration, push, PR, production changes or deployment performed.
 
 Production remains on hold. Next review the production credit and AI budget mismatch, index creation and migration plan, host settings, staging evidence and rollback baseline with the owner.
+
+### M7-04 / R09 · Production portfolio credits · 31 December 2026
+
+Branch `feature/m7-production-credits` follows d38ce60. The owner extended the 100-credit grant to new production student accounts. Updated backend/server.js, services/{credits,pricing,payment.service}.js, client Dashboard.jsx and Premium.jsx. The server uses the existing activity units and one-time ledger transaction, ignores development overrides and keeps payment checkout disabled. Startup no longer asks Mongoose to provision collections or indexes. Updated PRD, SYSTEM_ARCHITECTURE and [MAIN_HANDOFF](MAIN_HANDOFF.md).
+
+- Regression coverage in backend/tests/credits.cases.js and client/tests/regression.test.mjs. `npm.cmd --prefix backend test` passed 164 + 2, `npm.cmd --prefix client test` passed 54, `npm.cmd --prefix client run lint -- --max-warnings 0` and `npm.cmd --prefix client run build` passed.
+- Metadata-only Atlas inspection confirmed replica set and relevant account indexes. A disposable local MongoDB replica set verified first wallet creation, repeat login, competing spends, settlement, legacy accounts and simulated Google identity. No writes to the hosted database. No real checkout, Google OAuth or restore test.
+- Existing public login, JS and Render root returned HTTP 200 on recheck. Local development IDs matched. Deployed JS lacked the matching Google ID. Hosting settings, previous deploy IDs and backup restore evidence remain unverified.
+- Local commit for owner review. No remote publication, merge or deployment. Next confirm production branch mapping and preview isolation, complete host configuration and recovery checks, then review the release candidate before integration.

@@ -2,6 +2,8 @@
 
 ## Owner amendment · M0–M4 product completion
 
+**Production portfolio update, 31 December 2026.** The owner extended the one-time 100-credit welcome award to newly registered students in production, including password and Google sign-in. Prior accounts receive no retroactive grant. A zero balance leaves free practice available. Public purchases and changes to commercial pricing remain separately gated.
+
 This amendment takes priority over earlier milestone sequencing and local demo assumptions. The owner accepted M0–M4, approved noncoding Full Mock, deferred Coding Lab and authorized M6 on 25 December 2026. M7 requires explicit approval. Production eligibility, pricing, live billing and rollout remain separate owner decisions.
 
 - **PC-01 · Account and wallet.** Each newly registered student receives 100 test credits once on first successful password or Google sign-in. Previously designated demo accounts retain eligibility. After spending the balance, paid activities require a top-up or an applicable entitlement. Use only mockmate_dev on the configured Atlas cluster for development. Show available and reserved balances, quotes, history, test packs, insufficient funds and recoverable payment states. Reserve and settle once. Release failed or cancelled work. Verify captured sandbox payments before granting a benefit. Keep basic curated questions free.
