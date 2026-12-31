@@ -1,6 +1,6 @@
 # MockMate Pro · M7 production handoff
 
-**31 December 2026 · Hold production.** The application candidate passed local regression checks. The production-credit follow-up changes runtime behavior. The project reserves the final merge and deployment for the owner.
+**31 December 2026 · Portfolio release authorized.** The owner confirmed production settings and backup verification and explicitly delegated the main update and deployment for this release only. The remaining checklist records independent validation needs. Live payments remain disabled.
 
 ## Scope and baseline
 

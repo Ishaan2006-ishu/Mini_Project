@@ -418,3 +418,9 @@ Branch `feature/m7-production-credits` follows d38ce60. The owner extended the 1
 - Metadata-only Atlas inspection confirmed replica set and relevant account indexes. A disposable local MongoDB replica set verified first wallet creation, repeat login, competing spends, settlement, legacy accounts and simulated Google identity. No writes to the hosted database. No real checkout, Google OAuth or restore test.
 - Existing public login, JS and Render root returned HTTP 200 on recheck. Local development IDs matched. Deployed JS lacked the matching Google ID. Hosting settings, previous deploy IDs and backup restore evidence remain unverified.
 - Local commit for owner review. No remote publication, merge or deployment. Next confirm production branch mapping and preview isolation, complete host configuration and recovery checks, then review the release candidate before integration.
+
+### M7 · Portfolio integration and release authorization · 31 December 2026
+
+The owner confirmed Vercel and Render track main, confirmed production settings and backup verification, and explicitly authorized the main update and deployment for this release only. Backup verification is owner-reported. The standing owner-only rule remains for later releases.
+
+Published feature/m7-production-credits at 9495779 and fast-forwarded local develop-v1 from 9ad97c0 to that exact application tree. Integration rerun passed 166 backend tests and 54 client tests with `npm.cmd --prefix backend test` and `npm.cmd --prefix client test`. Strict client lint and production build also passed. Previous remote main was 919b3fd4e6c44ad2333b6c88636a799ed479225f. After publication, verify the existing Vercel login URL, Render health and readiness, Google configuration and authenticated smoke flow separately. See [release handoff](MAIN_HANDOFF.md).
