@@ -1,31 +1,25 @@
 # MockMate Pro — Product Requirements Document
 
-## Owner amendment · M0–M4 product completion
+## Product scope and current decisions
 
-**Production portfolio update, 31 December 2026.** The owner extended the one-time 100-credit welcome award to newly registered students in production, including password and Google sign-in. Prior accounts receive no retroactive grant. A zero balance leaves free practice available. Public purchases and changes to commercial pricing remain separately gated.
+New students receive 100 credits once at first successful password or Google sign-in. The portfolio rollout excludes retroactive grants, live checkout and commercial pricing changes. Curated practice remains free. Coding Lab is deferred. The following requirements describe the release target. See the [changelog](CHANGELOG.md) for implemented capabilities and the [roadmap](ROADMAP.md) for open gates.
 
-This amendment takes priority over earlier milestone sequencing and local demo assumptions. The owner accepted M0–M4, approved noncoding Full Mock, deferred Coding Lab and authorized M6 on 25 December 2026. M7 requires explicit approval. Production eligibility, pricing, live billing and rollout remain separate owner decisions.
-
-- **PC-01 · Account and wallet.** Each newly registered student receives 100 test credits once on first successful password or Google sign-in. Previously designated demo accounts retain eligibility. After spending the balance, paid activities require a top-up or an applicable entitlement. Use only mockmate_dev on the configured Atlas cluster for development. Show available and reserved balances, quotes, history, test packs, insufficient funds and recoverable payment states. Reserve and settle once. Release failed or cancelled work. Verify captured sandbox payments before granting a benefit. Keep basic curated questions free.
+- **PC-01 · Account and wallet.** Preserve designated demo eligibility only in development. Show available and reserved balances, quotes, history, test packs, insufficient funds and recoverable payment states. Reserve and settle once. Release failed or cancelled work. Verify captured sandbox payments before granting a benefit.
 - **PC-02 · Resume Studio.** Accept scanned PDF and DOCX files. Protect originals and expose upload progress and actionable failures. Support multiple versions, extraction, correction, selection, actual AI feedback and optional job comparison. Use saved projects, skills, experience and education when selected. Keep evidence scoped to its owner and version.
 - **PC-03 · Interview Studio.** Default to voice. Offer microphone and speaker tests, spoken introduction, matching question text, play, pause, resume, stop, replay and mute. Start listening on explicit activation only. Stop on silence without submitting. Support live drafts, append, clear and correction. Only Send answer confirms an answer. Provide manual review, typing, silence recovery, microphone controls, interruption, pause, resume and reconnection. Adapt to the last confirmed answer and selected evidence. Omit unsupported scores and claims. Never infer attributes from appearance, voice or accent.
 - **PC-04 · Connected preparation.** Students can move between profile goals, resume-based rounds, company guides, practice, reports, history and compatible trends. Link evidence to specific answers and practical next steps. Use responsive layouts with keyboard access and clear in-progress, empty and error states. Ground simulations in published role context filtered by round, topic and difficulty. Distinguish public references, historical drives, original exercises, generated simulations and general curated practice. Do not imply previous-year authenticity.
 
-Acceptance requires the [workflow checks](PRODUCT_COMPLETION.md), including observed browser and integration results. A mocked pass alone cannot establish client readiness.
-
-> Source: MockMate_Release_1.0_PRD.docx, dated 22 December 2026; original planning baseline reviewed at main commit 919b3fd. This is the Markdown reference conversion, not a claim that the target features exist. Current Git and local environment decisions are recorded in AGENTS.md and docs/PROGRESS.md; public-release acceptance gates remain in force.
-
-Release 1.0 — Planning baseline for owner approval
-Prepared 22 December 2026. Existing repository: Ishaan2006-ishu/Mini_Project, main (reviewed
-commit 919b3fd).
+Acceptance includes [browser and integration checks](DEVELOPMENT.md#acceptance-checks) beyond mocked tests. The numbered requirements retain the December 2026 Release 1.0 planning baseline, subject to the scope decisions above.
 
 ## 1. Product direction and release objective
+
 Build a student-first, AI-powered placement preparation platform. A student should be able to
 start with a target role, company or upcoming drive; assess their ability; practise relevant skills;
 complete personalized interviews; review clear feedback; and repeat weak topics until their
 preparation improves.
 
-Initial users and success
+### Initial users and success
+
 - Primary audience: Indian engineering students preparing for internships and campus
   placements, and fresh graduates pursuing entry-level software roles.
 - Core outcome: the student receives an actionable next step after every interview or
@@ -36,16 +30,9 @@ Initial users and success
 - Guardrail: practice is coaching, not actual recruitment, a hiring guarantee or a definitive
   measure of employability.
 
-Scope and release control
-Release 1.0 includes the ten modules agreed in our planning conversation, delivered in
-milestones. Keep the current MERN codebase. A core pilot may begin after the interview,
-resume, feedback, credit and basic practice flows work; public release requires every mandatory
-module and release gate.
-Existing baseline: repository main (919b3fd). Source review found OTP/JWT, MCQ practice,
-voice interviews, history, company catalogue and Razorpay checkout; the application and
-external services were not runtime-tested.
-Market inspiration: Phiny, Mavenbase, Yoodli, PrepInsta, Unstop, InterviewBuddy. Public
-product features informed scope; they are not hands-on competitor test results.
+### Scope and release control
+
+The ten modules below define the target scope. A core pilot requires interview, resume, feedback, credit and basic practice flows with operational oversight. Public launch requires all mandatory modules and release gates.
 
 ## 2. Scope map, personas and user journeys
 
@@ -58,13 +45,13 @@ product features informed scope; they are not hands-on competitor test results.
 | R05 Practice Zone | Topic and timed tests, revision, explanations. |
 | R06 Feedback & analytics | Mode-specific reports, history, measurable progress. |
 | R07 AI Preparation Coach | Adaptive roadmap, daily tasks and targeted remediation. |
-| R08 Coding Lab | Sandboxed execution, coding interview rubric. |
+| R08 Coding Lab (deferred) | Sandboxed execution, coding interview rubric. |
 | R09 Credits & Premium | Ledger, starter credits, checkout and entitlements. |
 | R10 Admin & operations | Catalogue, users, usage, payments and moderation. |
 
-The three primary journeys
-- New student: register and sign in → complete profile and goal → claim starter credits
-  automatically → baseline practice → view feedback → select next task.
+### The three primary journeys
+
+- New student: register → sign in and receive eligible credits → set a goal → practise → review feedback.
 - Upcoming interview: choose company/JD → attach selected resume or skip → configure
   round → complete interview → view report → practise weak topics → retake.
 - Returning student: dashboard → resume roadmap or unfinished eligible session →
@@ -74,7 +61,9 @@ Navigation: Dashboard, AI Interviews, Resume Studio, Company Prep, Practice Zone
 Mock, AI Coach, My Performance, Credits and Profile. Admin routes are separate and restricted.
 
 ## 3. Accounts and credit system
+
 ### R01 — Authentication and onboarding
+
 Owner decision for Release 1.0: register directly with email and password. Only password
 recovery uses an emailed code. Add Google sign-in with explicit
 verified account linking. Collect display name, optional college and graduation year, skills, target
@@ -87,8 +76,9 @@ access protected resources, and a student can skip optional fields. Existing use
 accounts.
 
 ### R09 — Credits and paid access
+
 Maintain a server-side credit balance and transaction ledger. Grant one starter award per eligible
-verified account. Show estimated credit cost before paid activity; reserve credit at start, settle on
+student account. Show estimated credit cost before paid activity; reserve credit at start, settle on
 success, release/refund on platform failure according to policy. Support credit packs, plan
 catalogue, subscription period, usage limits, payment history, renewal/expiry and support
 escalation.
@@ -97,7 +87,8 @@ not double-grant credits. On cancellation or provider failure, ledger and balanc
 consistent; expired entitlements no longer authorize premium actions. A student sees amount,
 status and available balance.
 
-Launch policy to approve before charging
+### Launch policy to approve before charging
+
 Development configuration may seed 100 welcome credits and sample action prices of 5 (MCQ),
 10 (resume), 20 (HR), 25 (technical), 30 (company) and 40 (full mock). These are provisional
 test values, not final commercial pricing. Decide JD/resume interview, coding and coach cost
@@ -108,7 +99,9 @@ launch. No real purchase should be enabled until plan benefits, refunds, expiry 
 deductions are clearly presented and tested.
 
 ## 4. Resume Studio and interview setup
+
 ### R02 — Resume Studio
+
 Accept PDF or DOCX with a launch default 10 MB limit. Validate file type and scan; extract
 text, skills, projects and work/education metadata. Show editable extracted fields, quality checks,
 tailored suggestions and an estimated compatibility score against pasted JD. Let students select
@@ -119,6 +112,7 @@ retention and remove resume data. Results distinguish missing/uncertain informat
 verified text; no promise of actual ATS acceptance.
 
 ### R03 — Configuration and interview modes
+
 One shared engine supports distinct round configurations. Required: role and round type.
 Optional: target company, custom JD (paste text), resume, topic focus, experience, difficulty and
 interviewer tone. Offer 10/20/30 minute presets; choose voice or text. Candidate reviews
@@ -140,7 +134,9 @@ The full mock can include HR, technical and coding stages; it is not seven indep
 Company-style questions are simulations, not guaranteed real questions.
 
 ## 5. Interview experience and feedback
+
 ### R03 (continued) — Live interview execution
+
 The AI asks a question, accepts typed or transcribed speech, evaluates the answer and chooses a
 useful follow-up. The server stores confirmed question/answer turns and progress. Audible
 speech is optional. Provide microphone test, silence handling, text fallback, manual submit, skip,
@@ -152,6 +148,7 @@ duplicate turns. Provider errors permit retry without discarding confirmed answe
 produces a partial report with qualification.
 
 ### R06 — Reports, history and dashboard
+
 Generate report from saved turns. Interview reports include overall score, rubric-specific
 technical/behavioral reasoning, clarity and answer structure; quote answer evidence, strengths,
 gaps, suggested answers and next actions. Coding reports include test results, reasoning and
@@ -169,7 +166,9 @@ optional, descriptive and shown only when supported by actual transcript/timing.
 on mode and are coaching estimates, not selection predictions.
 
 ## 6. Company preparation and practice zone
+
 ### R04 — Company preparation
+
 Create searchable company profiles for the agreed initial catalogue (Google, Microsoft, Amazon,
 JPMorgan, PayPal, Accenture, TCS, Infosys, Wipro and Cognizant; retain other existing entries
 if reviewed). Each profile lists roles, verified sources and last review date, recruitment-round
@@ -181,6 +180,7 @@ questions are practice simulations. Admin can publish/unpublish guides and updat
 without a code deployment.
 
 ### R05 — Practice Zone
+
 Offer curated or AI-generated topic tests and daily tasks across DSA,
 Java/Python/C++/JavaScript, DBMS, OS, CN, OOP, web development, APIs, Git, system
 design, aptitude (quant/logical/verbal), HR and English. Select difficulty, length, topic and
@@ -196,10 +196,12 @@ quality-checked question set for each major category. Admin may explicitly mark 
 topic coverage rather than misleading users with empty or fabricated content.
 
 ## 7. Coding Lab and adaptive coach
+
 ### R08 — Coding interview environment (deferred)
+
 The requirements below are retained for a future judge decision. For the current release, exclude Coding Lab from navigation and prevent execution. Full Mock offers aptitude MCQs, technical MCQs, conversational technical and HR interviews. Score only the rounds the student chose.
 
-The original scope included a configurable sequence of aptitude MCQs, technical MCQs, coding, conversational technical and HR rounds. Preserve company, role, resume and JD context, stage timers, recovery, credit accounting and partial results. See [M5 review evidence](M5.md).
+The original scope included a configurable sequence of aptitude MCQs, technical MCQs, coding, conversational technical and HR rounds. Preserve company, role, resume and JD context, stage timers, recovery, credit accounting and partial results. See [deferred work](ROADMAP.md#deferred-work).
 Provide a browser editor with Java, Python, C++ and JavaScript configurations. Display problem
 statement, constraints, examples and visible tests. Run and submit code through an isolated judge
 service, never main API execution. Limit CPU, memory, runtime and output. Hidden tests
@@ -210,7 +212,8 @@ provider failure are distinguishable. A failed run does not reveal hidden tests;
 network/file access is not allowed. Server links runs to student/session and caps usage.
 
 ### R07 — AI Preparation Coach
-The owner authorized this milestone independently of the judge. Use existing development credits for downstream interviews and practice. Planning and chat introduce no new charge. Display recorded results separately from self-reported task completion. See [M6](M6.md) for constraints and review steps.
+
+Plan generation and coach chat carry no separate credit charge. Downstream activities follow their own quotes. Distinguish assessment results from self-reported task completion.
 Create a daily plan from target company/role/date, stated availability, resume skills and
 assessment evidence. Recommend study resources with provenance, tasks and targeted tests;
 allow students to mark progress, reschedule, regenerate and ask placement-related questions.
@@ -221,14 +224,17 @@ user choices and preserve completed tasks. Student can accept or reject proposed
 why a task was recommended and see the preparation timeline. No guaranteed offers or invented
 interview dates.
 
-Product loop
+### Product loop
+
 1.   Assess current skills and target role.
 2.   Create realistic preparation tasks.
 3.   Practise, interview and receive evidence-based feedback.
 4.   Retry weak areas and update the plan.
 
 ## 8. Admin, non-functional and operational requirements
+
 ### R10 — Admin portal
+
 Authorized staff can search and manage accounts, account state, roles, company guides, question
 catalogue, pricing config, credit ledger adjustments, payment reconciliation and reported content.
 Show usage, latency, AI cost and failure trends. Privileged operations require explicit reason and
@@ -264,7 +270,8 @@ actual pilot latency, costs, accessibility feedback and failures before public l
 | M6 Coach | R07; evidence-driven recommendations from results. |
 | M7 Admin + release | R10 plus payments/reconciliation, hardening, monitoring, accessibility and deploy. |
 
-Public release gate
+### Public release gate
+
 - All R01–R10 acceptance criteria pass; no unresolved critical/high risk issues in core flows.
   Private data export/delete and payment recovery verified.
 - Pilot feedback collected; onboarding, activity completion, 7-day return rate, AI failure rate
@@ -273,9 +280,9 @@ Public release gate
   terms/privacy/retention. Staging and rollback verified; release tag created only with
       permission.
 
-Explicitly excluded from Release 1.0
+### Explicitly excluded from Release 1.0
+
 Human expert marketplace, peer mock interviews, institutional placement portals, job
 listings/applications, social community, native mobile apps, OCR and webcam/proctoring
 analytics. They are future candidates, not commitments.
-Change control: new requirements must be reviewed, prioritized and assigned an ID. No
-repository changes, branches, issues, commits or deploys without the owner’s explicit approval.
+Review, prioritize and assign an ID to new requirements. Follow the [contribution workflow](../AGENTS.md) for branch permissions, review and release control.

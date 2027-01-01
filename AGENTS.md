@@ -1,41 +1,27 @@
-# MockMate — Codex project instructions
+# MockMate engineering guide
 
-## Mission and source of truth
-- Act as the implementation engineer for MockMate Pro Release 1.0. Ishaan Varshney is the product owner and reviews delivered functionality; ChatGPT assists with planning.
-- Read `docs/PRD.md`, `docs/SYSTEM_ARCHITECTURE.md`, `docs/ROADMAP.md` and `docs/PROGRESS.md` at session start. Read only the relevant sections in depth for the assigned task. Inspect existing code before changing it.
-- Product requirements and target architecture come from the two original planning documents. ROADMAP proposes the implementation order; PROGRESS records verified status and later owner decisions. If they conflict, follow the latest explicit owner decision on that issue; do not silently change product scope or release gates.
-- Keep the existing React/Vite + Express/Node + Mongoose/MongoDB codebase. Extend incrementally into the specified modular monolith; do not rewrite working features or invent endpoints, providers, features or prices. Avoid premature infrastructure. Use existing conventions unless a task explicitly authorizes a change.
+## Scope and structure
 
-## Git and owner review
-- Production branch: `main`. Legacy branch: `develop` (leave untouched). Integration branch: `develop-v1`. Use feature branches such as `feature/m0-auth-hardening`, `fix/m0-mcq-timer` or `chore/m0-baseline` based on the latest integration branch.
-- The owner authorizes routine non-destructive Git operations within feature and integration branches for assigned tasks: inspect, fetch, synchronize with fast-forward only, create/switch branches, commit reviewed changes, push when the gate below is cleared, and merge approved features into `develop-v1`. Do not ask for approval for every ordinary command.
-- Before edits: verify repository, active branch, clean status, remote and upstream. If unexpected local changes exist, stop; do not stash or discard them without approval. Preserve the existing AuthContext.jsx stash; inspect only if asked, never apply/pop/drop automatically. Check for local/remote branch naming conflicts.
-- Fetch when network access is permitted. Base new work on the latest safe integration commit; use fast-forward-only synchronization where appropriate. If local/remote history diverges, or a branch already exists with unexplained work, report it before proceeding. Never resolve conflicts by blindly choosing one side.
-- Deliver one coherent feature/task at a time. Use meaningful commits, stage only task files, inspect staged diff for secrets and unrelated work, and do not push to an unintended upstream. Keep commits local until the owner confirms frontend/backend deployment branches are mapped to main; if that gate is not confirmed, report the unpushed commits.
-- When push is permitted, publish the feature branch, report its commits and test results, and prepare review instructions. Optionally open a PR targeting develop-v1 if available. **Wait for owner approval of the feature before merging it into develop-v1**; then update the integration branch, merge safely, rerun integration checks and push only that branch. If integration checks fail, do not push the merge; report the failure and remediation plan. Do not fabricate approval or passed tests.
-- Never write, commit, push, or merge into main; never modify legacy develop; never force-push, reset --hard, delete branches or stashes, or bypass protection. Never merge into main or deploy production: the owner alone controls final release. A final PR from develop-v1 to main may be prepared when requested, not merged.
-- This workflow supersedes the original planning documents' requirement for separate approval of every repository branch/commit within the above bounds only. Keep the owner in control of product scope, feature acceptance, releases, pricing and destructive/external operations.
+Start with the [requirements](docs/PRD.md), [architecture](docs/SYSTEM_ARCHITECTURE.md), [roadmap](docs/ROADMAP.md) and [changelog](docs/CHANGELOG.md). Read relevant sections in depth and check the implementation. The latest explicit owner decision takes precedence. Confirm the assigned task, acceptance criteria and a short plan. Ask before changing scope, release gates, architecture, providers or pricing.
 
-## Local development and external services
-- Owner confirmed the current product is a portfolio deployment with no active outside users. A separate local database, staging server and AI credentials are deferred for the immediate development phase; this exception is NOT a waiver of the public-release safeguards in the PRD and architecture.
-- Local client must use the local API, not the live backend; verify configuration without exposing values. Existing MongoDB/AI credentials may be reused for intentional, approved non-destructive manual validation. Prefer mocked providers, synthetic fixtures and disposable in-memory/test stores for automated tests and migrations. Never execute automated tests that write to shared data; never bulk update/delete, seed, run migrations, trigger index/sync changes, or overwrite existing records on the shared database.
-- Before starting backend against shared DB, inspect startup hooks and schema/index initialization for side effects; use safe configuration or stop and report. Access only designated synthetic test records with owner authorization; avoid inspecting private data. Do not initiate paid AI calls or send real emails unless specific owner-approved validation requires them. Never exercise live payments; Razorpay test mode only, with no external writes except explicitly approved sandbox tests.
-- No new staging infrastructure during immediate local development. Before public release, restore full environment isolation and staging, backup/recovery, migration, security and deployment gates in the source docs; public charging remains disabled until approved.
-- No secrets in prompts, logs, client bundles, .env.example, commits or test output. Use redacted examples, verify .gitignore, and don't touch credentials or hosting settings without permission. Never trigger a production deploy.
+- `client/src` contains React/Vite pages, shared components, context and browser services. Reuse existing patterns for loading, errors, empty results, retries and accessibility.
+- `backend` is an Express modular monolith. Follow route, middleware, controller, service and Mongoose model boundaries. Define contracts, schema compatibility and negative cases before UI integration.
+- Keep changes incremental. Match surrounding JavaScript conventions. Preserve working APIs, data and features. Avoid speculative infrastructure, endpoints and business rules.
 
-## Execution and implementation
-1. Confirm assigned milestone/task and acceptance criteria; inspect the relevant code and dependencies. For uncertain requirements or impactful architectural changes, propose options and wait for the owner. Routine scoped fixes can proceed without a separate plan approval after the task is assigned.
-2. Set a brief task plan and create the appropriate feature branch only when ready to edit. Keep task scope small enough to test and review. Do not invent business logic.
-3. Define contract/schema boundaries and negative cases before frontend integration. Keep authorization, grading, credits, payments, limits and state transitions server-authoritative. Scope all resources to the authenticated owner; admin permissions must be enforced server-side.
-4. Reuse components/services; handle loading, errors, empty and retry states, and preserve existing APIs/data during migration. Treat resumes/JDs/transcripts as untrusted input, enforce structured AI outputs, and never run submitted code inside the main API.
-5. Run relevant existing lint/test/build commands; add regression tests for changed behavior using mocks or disposable fixtures. Inspect package scripts first. Test only in safe contexts; report exact commands/results and skipped checks with reasons. Never claim a test passed if it wasn't run.
-6. Review diffs, check secret exposure, update PROGRESS.md with task ID, changed files, tests, blockers, commit/review status and next task. Commit on feature branch; push only if allowed. Present review instructions and wait for acceptance.
-7. On owner approval only, safely integrate into develop-v1, recheck, update progress and push if permitted. Stop after completing the assigned task; do not automatically start the next milestone.
+## Security and data
 
-## Task completion report (concise)
-- Task ID and summary; branch and relevant commit hashes.
-- User-visible behavior and manual review steps.
-- Files changed, important technical decisions and compatibility implications.
-- Tests/builds: commands, results, skipped checks and real blockers.
-- Push/PR/merge state, any external action needed, proposed next task.
-- State whether ready for owner review. Never claim product release readiness based on a partial implementation.
+- Enforce ownership and admin permissions on the server. Keep grading, limits, payments, credits and state transitions server-authoritative. Test replay, failure and concurrency boundaries.
+- Treat resumes, job descriptions and transcripts as untrusted. Validate structured AI responses. Never execute submitted code inside the API.
+- Keep credentials, private data and raw provider errors out of prompts, output, logs, examples, commits and client bundles. Verify ignore rules. Do not change credentials or hosting settings without permission.
+- Local clients must use the local API. Check startup hooks and indexes first. The development launcher provisions data and runs repairs. Use disposable fixtures for automated writes, migrations and database tests. Never seed, migrate, synchronize indexes, bulk modify, delete or overwrite shared records.
+- Existing shared credentials are limited to specifically approved non-destructive manual checks on designated synthetic records. Stop if startup could write to shared data. No paid AI, real mail or external sandbox writes without specific approval. Razorpay test mode only.
+- No new staging infrastructure for routine local work. Restore environment isolation, staging, backups, recovery, migration and security checks before public release. Keep public charging disabled.
+
+## Branches and review
+
+1. Check repository, status, branch, remote, upstream and naming conflicts. Fetch when permitted. Stop on unexpected edits, unexplained branch work or divergence. Preserve stashes, including AuthContext.jsx. Inspect a stash only on request.
+2. Base a focused `feature/`, `fix/` or `chore/` branch on current `develop-v1`. Synchronize by fast-forward only. Routine safe branch work and local commits are authorized. Never force-push, hard reset, delete branches or stashes, bypass protections or resolve conflicts blindly.
+3. Follow the [offline checks](docs/DEVELOPMENT.md#setup-and-offline-checks). Inspect scripts first. Add regression tests for behavior changes using mocks or disposable stores. Record exact commands, results and skipped checks. Never infer live behavior from synthetic tests.
+4. Review staged files, whitespace, secrets and scope. Commit only task files. Update the changelog for delivered work and roadmap for unresolved gates. Keep execution notes in ignored `.internal/`. Report task ID, files, compatibility, checks, blockers, commits, publication status, review steps and proposed next task.
+5. Publish only to the intended branch after owner confirmation that both hosts track `main` for production. Report unpushed commits otherwise. Target `develop-v1` for review. Wait for explicit feature acceptance before integrating. Rerun integration checks and push only the integration branch if they pass. Report failures and remediation before proceeding.
+6. Leave legacy `develop` untouched. Never write, commit, push or merge into `main` or deploy production. Only prepare a final PR to `main` on request. The owner controls release. Stop after the assigned task.

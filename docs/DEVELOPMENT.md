@@ -1,4 +1,4 @@
-# MockMate development baseline
+# MockMate development guide
 
 Run from the repository root. Verified with Node 26.13.1 and npm 11.20.0 on Windows. Use this Node version for the network permission flags. In PowerShell use npm.cmd if script execution is restricted.
 
@@ -20,21 +20,21 @@ npm.cmd --prefix client run lint -- --max-warnings 0
 npm.cmd --prefix client run build
 ```
 
-The backend suite needs no .env. The npm script explicitly selects tests/*.test.js and uses Node permissions without network, subprocess or filesystem write grants. Keep the permission flags. The baseline checks network denial before loading app code, uses a synthetic process environment, disables Mongoose buffering and automatic index/collection creation, and replaces database writes and provider calls with in-memory doubles. Tests share one runner process. Provider replacements last for that process and per-test model mocks are restored after each test. The two manual AI scripts now exit before loading credentials unless explicitly opted in. Keep them out of regression runs.
+The backend uses synthetic settings, in-memory data and provider doubles. The main suite denies network access, filesystem writes and child processes. Only the separate parser worker suite grants its parent subprocess permission. Keep the permission flags. Avoid the manual AI scripts during regression runs.
 
-### M0-07 regression baseline
+### Regression coverage
 
-The clean Windows run passed 69 backend and 17 frontend cases, strict lint and production build. The build writes ignored client/dist assets. The backend covers access control, authentication, checkout, MCQ, interviews, error redaction and caching. Feedback now fetches the owner's saved result on every visit, including immediately after submission.
+Backend tests cover access control, authentication, checkout, MCQ grading, interviews, error redaction and caching. The build writes ignored `client/dist` assets.
 
 The client runner uses React rendering, jsdom, controlled timers and an in-memory API replacement. It checks account changes, OTP, checkout, report navigation, interview recovery, MCQ autosave, reconnect and deadline handling. It loads JSX through Vite's native compiler. Node warns that native addons can bypass its permission model. Run only trusted locked code locally. Tests check for denied Node network access and require no environment files. Real-browser checks remain open.
 
-The regression workflow runs on pull requests targeting develop-v1 only. Checkout uses read-only contents permission without persisted credentials. Dependency installation uses networked containers with only manifests, lockfiles and module directories mounted and install scripts disabled. Tests, lint and build run in a separate container with networking disabled. No secrets, hosting environment, services, publishing or deployment steps are configured. Docker execution and the hosted workflow still need verification. Hosting auto-deployment is independent of CI.
+The regression workflow runs on pull requests targeting `develop-v1` and `main`. Checkout uses read-only contents permission without persisted credentials. Dependency installation uses networked containers with only manifests, lockfiles and module directories mounted and install scripts disabled. Tests, lint and build run in a separate container with networking disabled. No secrets, hosting environment, services, publishing or deployment steps are configured. Docker execution and the hosted workflow still need verification. Hosting auto-deployment is independent of CI.
 
-Run npm.cmd --prefix backend audit and npm.cmd --prefix client audit separately with trusted registry access. Add --omit=dev to check runtime dependencies. Avoid forced fixes. See [release blockers](RELEASE_BLOCKERS.md) for the recorded findings and limits.
+With trusted registry access, run `npm --prefix backend audit` and `npm --prefix client audit`. Repeat with `--omit=dev` for runtime dependencies. Avoid forced fixes. Track unresolved findings in the [roadmap](ROADMAP.md).
 
-### M0-06 interview recovery
+### Interview recovery
 
-Use synthetic fixtures for review. The ordinary backend connects to shared data and interview actions can incur provider charges.
+Use synthetic fixtures. Connecting to a shared database risks unintended writes and interview actions can incur provider charges.
 
 - Keep the existing interview routes. Start with role, level and a stable requestKey. Read GET /api/sessions/:id after reload or an uncertain response. Only the owner can retrieve the saved session.
 - Respond with seq, answer, answerMode and requestKey. The server persists the answer before evaluation. An evaluating session exposes pendingKey for retrying that exact answer. A generating session exposes startKey. Wait for busyUntil before reclaiming interrupted work.
@@ -43,7 +43,7 @@ Use synthetic fixtures for review. The ordinary backend connects to shared data 
 
 ## Local development
 
-Use Node 26. Install dependencies with npm ci in backend and client. In separate terminals from the repository root run the following commands.
+**Before starting either server**, use a disposable Atlas cluster with transaction support. The launcher performs provisioning and recovery writes even without browser activity. Do not run it against shared data. For a new installation copy [the server template](../backend/.env.example) to `backend/.env` and set `MONGO_URI` with `NODE_ENV=development`. Preserve existing settings. The [client template](../client/.env.example) is optional. Run these commands in separate terminals from the repository root.
 
 ~~~powershell
 cd backend
@@ -55,11 +55,11 @@ cd client
 npm run dev
 ~~~
 
-Open http://localhost:3000/login. Wait for MongoDB connected and the API at http://localhost:5800. If Windows blocks the npm PowerShell shim, npm.cmd run dev invokes the same script. Stop a running instance with Ctrl+C before starting another.
+Open http://localhost:3000/login. Wait for the Atlas connection and the API at http://localhost:5800. If Windows blocks the npm PowerShell shim, npm.cmd run dev invokes the same script. Stop a running instance with Ctrl+C before starting another.
 
-The dev launcher reads the Atlas SRV URI from backend/.env, preserves connection options and selects only mockmate_dev. It checks the database name before creating development collections and unique indexes or scheduling expired reservation recovery. It rejects a conflicting shell URI or non-development NODE_ENV. Development adds missing company reference documents for five employers using insert-only upserts. No deployment accounts are copied. Use synthetic records only. Standard regression tests stay offline.
+The dev launcher reads the Atlas SRV URI from backend/.env, preserves connection options and selects only mockmate_dev. It checks the database name before creating development collections and unique indexes or scheduling expired reservation recovery. It rejects a conflicting shell URI or non-development NODE_ENV. Development adds missing company reference documents using insert-only upserts. No deployment accounts are copied. Use synthetic records only. Standard regression tests stay offline.
 
-On this workstation no extra setup is needed. First launch creates ignored backend/.env.development.local if missing. Preserve its unique session and document keys for subsequent runs. Windows uses AMSI with the installed antivirus and .NET Framework compiler. Other platforms require local clamd. Uploads fail closed if scanning fails.
+First launch creates ignored backend/.env.development.local if missing. Preserve its unique session and document keys for subsequent runs. Windows uses AMSI with the installed antivirus and .NET Framework compiler. Other platforms require local clamd. Uploads fail closed if scanning fails.
 
 Use an approved synthetic student account. The development launcher sets DEV_STARTER_POLICY to new-students. New password and Google students receive 100 credits on first successful login. Previously allowlisted demo students remain eligible. Repeated sign-ins never refill the balance. The wallet offers two test packs. Development prices and packs are configurable in the ignored file via DEV_CREDIT_PRICES and DEV_BILLING_OFFERS. These are sandbox examples only.
 
@@ -68,15 +68,15 @@ Use an approved synthetic student account. The development launcher sets DEV_STA
 - Match the public VITE_RAZORPAY_KEY_ID to the sandbox RAZORPAY_KEY_ID. Keep RAZORPAY_KEY_SECRET and optional RAZORPAY_WEBHOOK_SECRET server-side. Use only explicitly configured test offers. The launcher rejects live credentials for checkout. Confirm a payment only in the authorized sandbox.
 - Restart after changing environment files. Keep all credentials out of Git, screenshots and VITE_* variables. Only public client identifiers belong in frontend settings. Launching server.js directly or running npm start uses the separate deployment configuration and can write to its configured database. Use the dev script for this workflow.
 
-See [the acceptance checklist](PRODUCT_COMPLETION.md) for review scenarios.
+See [acceptance checks](#acceptance-checks) for cross-feature review.
 
 ## Database and provider side effects
 
-Importing backend/app.js or backend/server.js opens no connection or listener. Launching server.js directly loads dotenv, initiates MongoDB connection and starts listening as before. Listening alone does not prove database readiness. Mongoose model initialization can create collections and indexes, including OTP expiry indexes.
+Importing `backend/app.js` or `backend/server.js` opens no connection or listener. Direct startup validates deployment settings, disables Mongoose autoCreate and autoIndex, connects to MongoDB and then listens. Normal writes can still create collections. Review unique and TTL indexes separately before rollout.
 
-Authenticated GET requests to /api/sessions/roles, /api/sessions/config and /api/plans can insert missing defaults. See backend/controllers/session.controller.js and plan.controller.js. This behavior remains in normal development for compatibility. Avoid these requests on shared data. Registration writes a user directly. Password recovery may send mail, session generation can call paid AI and checkout can create provider orders. Use the offline tests for routine validation.
+Authenticated GET requests to /api/sessions/roles and /api/sessions/config can insert missing defaults. See backend/controllers/session.controller.js and plan.controller.js. This behavior remains in normal development for compatibility. Avoid these requests on shared data. Registration writes a user directly. Password recovery may send mail, session generation can call paid AI and checkout can create provider orders. Use the offline tests for routine validation.
 
-## Authentication, onboarding and privacy (M1-01 and M1-02)
+## Authentication, onboarding and privacy
 
 Keep OTP_LENGTH=6 and OTP_EXPIRY_SECONDS=600 for password recovery. The default OTP_MAX_ATTEMPTS is 5. The API checks expiry on use independently of TTL cleanup. The existing JWT_SECRET also keys domain-separated OTP hashes. Rotating it invalidates active tokens and challenges.
 
@@ -111,17 +111,17 @@ Existing bcrypt accounts and legacy signed token ID formats remain supported. Ne
 
 Run the complete network-denied backend suite for review. It exercises Express routes with synthetic requests, mocked delivery and isolated storage. MongoDB concurrency and real mail delivery still require separate isolated validation before release.
 
-## Payment integrity (M0-04, updated for M1-04)
+## Payment integrity
 
 Review with npm.cmd --prefix backend test. The network-denied runner injects a fake Razorpay client before importing the application. backend/tests/payment.cases.js exercises Express and Mongoose queries with synthetic users, orders, provider responses and in-memory records. No provider account or database is needed.
 
 - The existing create-order route requires a configured offer ID, version and stable request key. The server snapshots the catalogue fields, integer paise amount, INR currency, authenticated owner, receipt and provider order ID in immutable Transaction fields with snapshotVersion 2. Only test-mode key IDs are accepted.
 - Verification ignores client pricing and plan fields. It requires an owner match, signature over the stored order ID and payment ID, paid provider order with matching notes and receipt, and a matching captured, unrefunded payment. Unconfirmed or malformed callbacks never change status. Provider outages leave pending orders retryable.
 - Settlement conditionally changes pending to success, inserts a PaymentClaim keyed by provider payment ID and grants the purchased credits or time-limited entitlement using one MongoDB session. Exact signed replays return the existing result without another grant. Legacy transactions including version 1 are read-only history and require manual review. Never infer missing evidence from current catalogue data.
-- Cancellation changes only a pending local record after the provider reports an unattempted created order. It does not cancel or refund the provider order. A late capture, abandoned checkout or ambiguous result needs reconciliation. Do not advise a duplicate purchase. See the M1 recovery paths below.
+- Cancellation changes only a pending local record after the provider reports an unattempted created order. It does not cancel or refund the provider order. A late capture, abandoned checkout or ambiguous result needs reconciliation. Do not advise a duplicate purchase. See the billing recovery paths below.
 - Before any approved sandbox validation, use an isolated transaction-capable MongoDB replica set. Verify the unique order index and the paymentclaims collection with its unique _id index. Automatic collection creation for PaymentClaim is disabled at startup. Verify collection availability, competing commits, retry behavior and rollback after each write against that isolated database. The offline suite serializes simulated transactions and cannot establish database-level guarantees. Missing transaction support fails closed.
 
-## MCQ integrity (M0-05)
+## MCQ integrity
 
 Run npm.cmd --prefix backend test. The runner includes backend/tests/mcq.cases.js with a controlled clock, mocked generation and an in-memory collection double. No online generation is needed.
 
@@ -131,36 +131,34 @@ Run npm.cmd --prefix backend test. The runner includes backend/tests/mcq.cases.j
 - GET /api/sessions/:id requires ownership. The active view contains prompts, labelled options, the student's own saved choices, revision, deadline and server time. The client refreshes from this view on mount, reconnect and return to the tab. History contains summaries only. Neither route returns answer keys for open attempts.
 - PUT /api/sessions/:id/answers replaces the full draft with an answers array and the current revision. Each item contains questionId and userAnswer. Select A through D or the exact labelled option. Blank or omitted choices are skipped. A successful save advances answerRevision. A stale draft returns 409. Reload saved choices after a conflict. Unconfirmed local selections can be lost on reconnect or refresh.
 - POST /api/sessions/:id/submit accepts the same full answer snapshot. Before expiry the revision must match. Omission is compatible only with revision zero. Each correct answer earns ten points and the overall score is the mean across all questions rounded to one decimal. Skipped choices earn zero and are counted separately. The first successful conditional write freezes the report. Subsequent valid submissions return that report even if their choices differ.
-- At or after the deadline, late edits are rejected. The next authorized detail read or valid submission grades only the saved draft, with no saved answers scoring zero. The UI requests this read on timeout. **Opening an expired attempt can write a completed result.** History listing alone does not finalize attempts. There is no background worker in M0. Completion time for expiry is the stored deadline.
+- At or after the deadline, late edits are rejected. The next authorized detail read or valid submission grades only the saved draft, with no saved answers scoring zero. The UI requests this read on timeout. **Opening an expired attempt can write a completed result.** History listing alone does not finalize attempts. Development repair may also process expired holds. Completion time for expiry is the stored deadline.
 - Completed legacy reports remain readable. No deadlines are inferred for pre-existing unfinished attempts. Start a fresh test when a session cannot be resumed. No migration is performed.
 
 ### Remaining validation
 
 Test concurrent saves, submissions, deadline races, clock synchronization and retry after a lost acknowledgement on isolated MongoDB before release. The suite checks generated conditional updates including the database time expression, but simulates the collection and concurrency. It does not verify actual MongoDB atomicity or deployment clock drift. Question schema checks and rejection of explicit answer annotations cannot establish factual accuracy or detect every semantic hint in generated prose. Validate provider quality separately. Use an isolated browser and synthetic accounts to verify reload, disconnected saves and recovery before release.
 
-## M1-03 and M1-04 development review
-
-Run npm.cmd --prefix backend test and npm.cmd --prefix client test from the repository root. These suites use provider doubles, simulated transaction rollback and jsdom. The tests do not require local env files. Run npm.cmd --prefix client run lint -- --max-warnings 0 and npm.cmd --prefix client run build for the client gates.
+## Credits and billing
 
 ### Configuration and activity accounting
 
-- By default, feature flags keep purchases, grants and activity charges off. Use an isolated disposable replica set and synthetic users for manual metered testing. Never enable repair or run billing checks against shared records. Check existing Mongoose startup and role/config bootstrap writes before starting any server.
+- Production enables activity metering and a one-time grant for new students. Sandbox configuration and checkout are excluded. Use a disposable replica set and synthetic users for development. Never run repair or billing tests against shared records.
 - Set NODE_ENV to development and DEV_CREDITS to true only in that isolated backend. DEV_STARTER_POLICY defaults to off. The optional google value gives a student with a verified Google link one starter award at session issuance. The google policy excludes password-only accounts. The launcher uses the separate new-students policy with a fixed 100-credit award regardless of starter price overrides. Public signup abuse controls and live billing remain release gates.
 - DEV_CREDIT_PRICES accepts JSON positive integer overrides for starter (100), mcq (5), resume (10), hr (20), technical (25), company (30) and full (40). Generated MCQ sessions, HR, technical and company interviews and enabled Resume Studio analysis consume development credits.
 - GET /api/wallet returns a server quote for each implemented activity. Submit quoteVersion and a stable requestKey with the existing start payload. Refresh after a changed price or exhausted plan. The earliest expiring applicable allowance takes precedence and consumes one use at reservation. A stale quote cannot silently switch to paid credits.
 - Inspect Credits at /premium. Check available and reserved balances, plan dates, usage and Show credit history. Start a synthetic MCQ or interview with mocked generation, retry the same start, finish and refresh. Expect one hold and one settlement. Failed MCQ generation, failed opening after retries and unscored interviews release the hold. Existing unmetered sessions finish without new charges.
-- Optional DEV_LOCAL_REPAIR=true scans up to 50 expired holds each minute on loopback MongoDB only. It grades expired MCQs, releases abandoned generation after an hour and closes unscored interviews an hour after the deadline. Keep this off on shared environments. A failed transaction has no standalone fallback.
+- The development launcher schedules repair automatically. The separate DEV_LOCAL_REPAIR=true loopback path scans up to 50 expired holds each minute on loopback MongoDB only. It grades expired MCQs, releases abandoned generation after an hour and closes unscored interviews an hour after the deadline. Keep this off on shared environments. A failed transaction has no standalone fallback.
 - POST /api/admin/credits/adjust is limited to reversing a settled activity. Send userId, reservationId and reason as an admin. The compensating ledger entry records actor and reason. It does not issue money refunds.
 
 ### Test checkout and recovery
 
-- DEV_BILLING_OFFERS is a JSON array. No offers are generated automatically. Each item needs a unique lowercase planId, name, integer INR amount in paise and kind. A pack needs credits. A plan needs days, activity (mcq or technical) and limit. Quantities are positive integers. Use synthetic fixture values only. Old Plan records are left in place and catalogue reads no longer seed them.
+- DEV_BILLING_OFFERS is a JSON array. The launcher supplies two sample packs on initial setup. Each item needs a unique lowercase planId, name, integer INR amount in paise and kind. A pack needs credits. A plan needs days, activity (mcq or technical) and limit. Quantities are positive integers. Use synthetic fixture values only. Old Plan records are left in place and catalogue reads no longer seed them.
 - GET /api/billing/plans supplies versioned offers. POST /api/billing/orders accepts planId, version and requestKey. POST /api/billing/verify checks the signed callback. The client and server must agree on the same test key. Production and live keys are disabled. Never put backend secrets into Vite.
-- Test webhooks at POST /api/billing/webhooks/razorpay use RAZORPAY_WEBHOOK_SECRET and verify the original JSON bytes before parsing. Supported events are payment.captured, payment.failed, order.paid and refund.processed. See [Razorpay webhook validation](https://razorpay.com/docs/webhooks/validate-test/). Event IDs bind to the payload digest. The payment claim and grant commit together, so a retry between that commit and the event outcome write is safe.
+- Test webhooks at POST /api/billing/webhooks/razorpay use RAZORPAY_WEBHOOK_SECRET and verify the original JSON bytes before parsing. Supported events are payment.captured, payment.failed, order.paid and refund.processed. Event IDs bind to the payload digest. The payment claim and grant commit together, so a retry between that commit and the event outcome write is safe.
 - In the offline tests, retry checkout, simulate closing the browser, replay capture, change the signature and refund the payment. History shows the latest 50 owner transactions. An admin can enter a transaction ID in History to POST /api/admin/payments/:id/reconcile. The server checks current order and payment evidence. Late capture can supersede local cancellation or failure. A full refund reverses an available pack or revokes a plan. Partial refunds and insufficient available balance require support review. A new plan purchase has its own start and expiry, with no automatic renewal.
 - Retain legacy premium flags and payment history. Older pending orders need manual review. Commercial prices, usage, refund rules, entitlement migration and any real provider tests still need approval.
 
-## M2 Resume Studio
+## Resume Studio
 
 ### Offline review
 
@@ -184,12 +182,12 @@ Leave RESUME_UPLOADS and RESUME_AI false on the shared portfolio environment. No
 
 ### Manual review
 
-1. With defaults, open Resume Studio from Dashboard or the navigation menu. Verify unavailable upload and AI controls. Use the offline tests for enabled flows without external services.
+1. With uploads and AI disabled in an isolated fixture, open Resume Studio from Dashboard or the navigation menu. Verify unavailable upload and AI controls. Use the offline tests for enabled flows without external services.
 2. In isolated validation, upload two synthetic documents with and without original retention. Inspect the extracted sections, correct a field, save, select a version and refresh. Try a blank PDF and paste text manually. Verify a wrong type, oversized file and unavailable scanner fail safely.
 3. With mocked AI, compare a synthetic role, inspect the estimate disclaimer and verify the wallet changes once. Simulate a timeout and verify release. Check a second account cannot read, download, edit, analyze or delete the first account's files.
 4. Remove a retained original, confirm reviewed text remains, then delete that synthetic version and check selection, other versions and account export. Repeat navigation and editing at mobile width.
 
-## Interview Studio | M3-01 and M3-02
+## Interview Studio
 
 The versioned Studio contract extends the existing /api/interview routes. Legacy role and level starts retain their original technical round behavior. MCQ grading and existing reports remain separate.
 
@@ -201,13 +199,13 @@ The versioned Studio contract extends the existing /api/interview routes. Legacy
 
 ### Manual review
 
-1. Use an isolated disposable database, synthetic accounts and provider doubles. The normal local environment can reach shared data and paid AI. Run the offline commands in PROGRESS.md for reproducible checks without those services.
+1. Use an isolated disposable database, synthetic accounts and provider doubles. The normal local environment can reach shared data and paid AI. Run the offline commands above for reproducible checks without those services.
 2. Open /interview-setup. Review mode, role, level, duration, tone, channel, difficulty, topic, privacy and quote. Cancel setup and verify no session or debit. Open a company role from Company Prep and check its preselection.
 3. Verify a missing JD or readable selected resume prevents starting the corresponding round. Start with a synthetic selection and edit it separately. Confirm saved context remains stable and other users cannot read or change the round.
 4. Submit an answer, pause, refresh, resume and finish early. Check confirmed answers, remaining time, partial report, history and one settlement. Cancel another round and check the release.
 5. Simulate delayed or malformed provider responses, restart during a lease and retry the saved step. Check that failed generation releases the reservation and late responses cannot reopen cancelled rounds.
 
-## M3-03 and M3-04 | Interview experience and analytics
+## Interview experience and analytics
 
 ### Interaction and persistence
 
@@ -224,7 +222,7 @@ The versioned Studio contract extends the existing /api/interview routes. Legacy
 2. Reopen the partial report through History. Follow skill references to saved quotes, save a separate retry, refresh and download the report. Verify the original score is unchanged. Compare with an older interview and a timed MCQ.
 3. Filter by mode, difficulty and UTC date. Change pages, then change filters. Check a dashboard group with over 20 synthetic completions. Switch between MCQ and interview metrics and verify the chart and evidence counts change together.
 
-## M4 | Company Prep and Practice Zone
+## Company Prep and Practice Zone
 
 ### Catalogue and sourcing
 
@@ -232,19 +230,19 @@ The versioned Studio contract extends the existing /api/interview routes. Legacy
 - The student view shows the publication state, source and review date where available. Preparation roles describe practice targets. Topics, exercises and checklists are MockMate suggestions. Recruitment notes are limited to the linked source. Verify current stages against the specific invitation. Historical or unavailable details are flagged.
 - Admins can edit role guidance, topics, source, review date and mock template in Company Prep. PATCH /api/admin/companies/:slug requires an admin, revision, reason, HTTPS reference and valid review date. The write includes actor, role, publication action, revision, timestamp and reason. Confirm the source manually before publishing. Withdrawal hides the guide and blocks new starts with that template. Existing interview snapshots remain unchanged.
 
-Employer pages checked on 24 December 2026 include [meta](https://engineering.fb.com/2012/07/20/uncategorized/get-that-job-at-facebook/), [apple](https://www.apple.com/careers/us/interview_tips.html), [netflix](https://jobs.netflix.com/), [flipkart](https://www.flipkartcareers.com/), [google](https://www.google.com/about/careers/applications/how-we-hire/), [microsoft](https://careers.microsoft.com/v2/global/en/hiring-tips/technical-interviewing), [amazon](https://amazon.jobs/content/en/how-we-hire/sde-ii-interview-prep), [jpmorgan](https://careers.jpmorgan.com/global/en/how-we-hire), [paypal](https://careers.pypl.com/blog/blog-details/2026/Tips--Tricks-What-Our-Recruiters-Wish-Every-Candidate-Knew/default.aspx), [accenture](https://www.accenture.com/us-en/careers/explore-careers/area-of-interest/journey-to-accenture), [tcs](https://www.tcs.com/careers/india/tcs-all-india-nqt-hiring), [infosys](https://www.infosys.com/careers/graduates.html), [wipro](https://careers.wipro.com/content/Early-Careers/), [cognizant](https://careers.cognizant.com/global-en/).
+Check the original source and publication date in each guide. See [company catalogue](../backend/services/companyCatalogue.js) and [role context](../backend/services/companyKnowledge.js) for the bundled references. Compare different roles with the same difficulty. Generated simulations should reflect the selected context without claiming employer authorship.
 
 ### Practice contract
 
 - /practice-zone offers a daily curated task rotating at UTC midnight. Completing a curated set in the selected daily topic marks the task complete for that day. The existing /practice-select role flow remains available. GET /api/topics returns categories, prompts, coverage and task status without grading data.
-- POST /api/sessions/start extends the existing practice contract with topic, source (curated or ai), untimed and requestKey. Curated sets contain one or two questions at the selected difficulty. All 18 topics have two original prompts per difficulty. Options are shuffled on the server. The UI offers generated sets of 2, 5, 10, 15, 20, 25 or 30. The same question validation and grading apply to both sources.
+- POST /api/sessions/start extends the existing practice contract with topic, source (curated or ai), untimed and requestKey. Curated set size depends on available prompts. The searchable library also supports targeted selections and mistake review. Options are shuffled on the server. The UI offers generated sets of 2, 5, 10, 15, 20, 25 or 30. The same question validation and grading apply to both sources.
 - A timed attempt keeps the database deadline guard. Untimed attempts require explicit stored metadata and use revision and completion guards without a deadline. Development AI credits remain reserved until submission in untimed mode. Generation failure releases the hold. Curated practice, revision and reattempts never request a debit or provider call. Fullscreen is optional.
 - POST or DELETE /api/questions/:id/bookmark uses the completed session ID and question ID joined by a colon. GET /api/questions/bookmarks and /api/practice/revision page through ten matching completed assessments at a time. Skips are separate from wrong choices. Reattempts use source retry, retryOf, optional questionId and a fresh requestKey. They copy the original question content into a new session with blank answers and separate grading.
 - Dashboard grouping separates source, timing, set size, difficulty, company and role. Topic comparisons use matching assessments. Reattempts have their own group.
 
 ### Owner review
 
-Use disposable local fixtures, a local API and mocked providers. Avoid starting the normal server against shared data. The offline commands in PROGRESS.md work without live services.
+Use disposable local fixtures, a local API and mocked providers. Avoid starting the normal server against shared data. The offline commands above work without live services.
 
 1. Search for a company and role. Check review date, source scope, guidance and simulation. Save a goal, check off a topic, reload and verify another synthetic account has a separate list.
 2. Open a topic from a company and preview the free prompts. Start untimed, save an answer, refresh, skip one and submit. Verify the saved choices, explanations, separate skipped count and absence of a credit hold.
@@ -254,6 +252,23 @@ Use disposable local fixtures, a local API and mocked providers. Avoid starting 
 
 ## Full Mock and AI Coach
 
-Use the same npm run dev commands in backend and client. Open http://localhost:3000/full-mock or http://localhost:3000/coach after signing in. The owner deferred [Coding Lab](M5.md). No judge configuration or local execution worker is required.
+After signing in, open `/full-mock`. Choose noncoding stages and check that a reload restores the current stage. Verify a complete report settles once and an incomplete mock closes without a combined score and releases its hold. Coding Lab is deferred. No judge settings are needed.
 
-The [coach](M6.md) uses the existing backend OpenRouter configuration and the mockmate_dev prepplans collection. Startup creates the development collection if absent. No separate job service, migration or seed is required. Opening the page reads the signed-in student's plan and assessment summary. Generation, adaptation and questions call the AI provider only on explicit actions. Do not use real personal material for validation.
+At `/coach`, check a new plan with and without prior assessment evidence. Complete and reschedule tasks, preview a replacement and confirm that accepted changes preserve completion history. Check chat failures and quotas. The development launcher provisions `prepplans`. Generation, adaptation and chat can call OpenRouter. Use provider doubles unless specifically approved.
+
+## Acceptance checks
+
+Use synthetic records in an isolated environment. Follow the feature-specific checks above and verify the following across workflows.
+
+1. Register, set a goal, sign in twice and confirm exactly one welcome entry. Verify a second account cannot read the first account's data. Check free practice at zero credits.
+2. Select a corrected resume revision and start a contextual interview. Check spoken and displayed questions match. Interrupt playback, dictate, stop on silence, append or edit and confirm only with Send answer. Deny microphone access and continue by typing.
+3. Pause, resume and reload. Verify recovery of confirmed turns, grounded follow-ups, report evidence, export and comparable dashboard trends. Check keyboard navigation and mobile widths.
+4. Follow a company guide to a practice set. Check bookmarks and mistake review. Reopen the original result after retrying. Keep sandbox capture and external provider tests separate from offline evidence.
+
+## Deployment configuration
+
+Build the client with the public API base including `/api`. The [SPA rewrite](../client/vercel.json) routes browser paths to the entry page. Set matching public Google client IDs before rebuilding if Google is enabled.
+
+For `npm start` in `backend`, set `NODE_ENV=production` and review [startup validation](../backend/config/production.js). Supply `MONGO_URI`, a stable `JWT_SECRET` of at least 32 characters and an explicit HTTPS `CORS_ORIGIN` allowlist without paths or trailing slashes. Verify `TRUST_PROXY` matches the proxy hop count and test cookie behavior for the actual domains. Never configure live payment keys.
+
+Check `GET /api/health/live` and `GET /api/health/ready` separately. Readiness includes a database ping. See [release and recovery](ROADMAP.md#release-and-recovery) before rollout.

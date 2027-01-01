@@ -1,26 +1,25 @@
 # MockMate Pro — System Architecture Blueprint
 
-## Owner amendment · Integrated M0–M4 development
+## Current implementation
 
 **Production portfolio update, 31 December 2026.** Production metering uses the existing activity units. New student registrations qualify through the server-set welcome marker. The ledger key protects against repeat grants. Development allowlists, configurable sandbox prices and checkout are excluded in production. Automatic Mongoose collection and index provisioning stays off at startup.
 
-The React client and Express monolith continue using the existing owner-scoped contracts. The owner selected the Atlas URI in backend/.env for manual development. Development binds to loopback and pins both the URI and driver to mockmate_dev. Automatic schema initialization is disabled. The launcher verifies the selected database before explicit development provisioning and expired reservation recovery. Production startup remains separate. Local secrets and files stay outside Git. See [development setup](DEVELOPMENT.md).
+The React client calls an Express monolith through `/api`. Routes, controllers and services share Mongoose models. The API embeds interview work in the session and uses leases for recovery. Resume parsing runs in a restricted child process. The development launcher binds to loopback, pins Atlas to `mockmate_dev` and explicitly provisions development data. See [startup side effects](DEVELOPMENT.md#database-and-provider-side-effects).
 
 - **Accounting.** The development launcher requires a student role, the approved development database and either a server-set registration marker or a designated demo email for the one-time 100-credit award. Session issuance and the unique welcome posting share a transaction. Activity, deltas and post-operation balances support history. Keep versioned server quotes, conditional reservations, settlement, release, immutable purchase snapshots, payment claims and verified Razorpay test evidence. External calls stay outside retried database transactions.
 - **Documents.** Validate size, format and ownership before processing. The development Windows adapter sends bounded bytes via stdin to a compiled AMSI bridge and accepts only successful clean or no-detection results. Other installations use ClamAV INSTREAM. Reject outages and uncertain results before parsing. Keep restricted parsing, owner-bound encrypted originals and private version records. A selected revision is pinned for use by the interview engine. Changing the version cannot silently change an open session.
 - **Conversation.** Use browser synthesis and recognition when supported. A single active utterance or recognizer owns its callbacks. Cleanup invalidates stale callbacks. Silence ends recognition. Final and interim drafts both require explicit submission. Reconnect reads confirmed progress. The API retains version checks, request keys, leases, deadlines and the pause budget. A provider citation must occur in the selected resume or the last answer as appropriate. A spoken follow-up can insert that verified phrase. Structured reports validate rubric labels, scores, referenced turns and verbatim evidence before persistence.
 - **Turn handling.** The browser adapters in client/src/services/speech.js provide cancellable output and input operations. The React turn owns the active operation and draft. Output waits briefly for voices, selects English with a local preference and supports direct user playback. Interrupting cancels output before recognition starts. Recognition appends to the existing draft and stops on silence or timeout. Only submission and explicit interview actions reach the server. Retry keys remain stable for the same answer. Mute spans turns. Hiding the page, pausing and navigation invalidate active callbacks. Physical audio remains dependent on the device and speech service.
-- **Design references.** [Yoodli](https://support.yoodli.ai/en/articles/9550465-practice-with-yoodli) combines prepared questions with contextual follow-ups. [Vapi](https://docs.vapi.ai/glossary) describes speech endpointing. [LiveKit](https://docs.livekit.io/agents/logic/turns/) supports manual turn boundaries and interruptions. MockMate keeps recognition termination separate from confirmation. These references require no SDK or account. If browser recognition is unreliable, evaluate streaming transcription behind the input adapter with explicit audio consent, retention limits, usage caps and owner approval for metered audio minutes. No paid voice integration is enabled.
-- **Structured retrieval.** MongoDB Company guides retain publication status and audit history. The guarded development bootstrap adds missing reference documents with insert-only upserts. Published role selection resolves technical or behavioral exercises, focus topics and difficulty challenges. A source review date records when the cited context was read, without guaranteeing ongoing availability. Historical material stays labelled. Interview context pins the guide revision for subsequent turns. Topic-based generated practice uses the same retrieval before OpenRouter. Free MCQs stay in the general bank. No external question API, page fetching or vector search runs during a session. See [source checks](PRODUCT_COMPLETION.md).
+- **Speech boundary.** Streaming transcription would require explicit consent, retention limits, usage caps and owner approval for metered audio. No paid voice integration is enabled.
+- **Structured retrieval.** MongoDB Company guides retain publication status and audit history. The guarded development bootstrap adds missing reference documents with insert-only upserts. Published role selection resolves technical or behavioral exercises, focus topics and difficulty challenges. A source review date records when the cited context was read, without guaranteeing ongoing availability. Historical material stays labelled. Interview context pins the guide revision for subsequent turns. Topic-based generated practice uses the same retrieval before OpenRouter. Free MCQs stay in the general bank. No external question API, page fetching or vector search runs during a session. See [catalogue sourcing](DEVELOPMENT.md#catalogue-and-sourcing).
 - **Privacy and limits.** Browser speech may involve remote transcription. No microphone audio is retained by the API. Model requests use the existing provider integration. Never infer personal traits from voice or appearance. Existing approval, redaction, security and deployment gates remain in force.
 
-> Source: MockMate_Release_1.0_System_Architecture.docx, dated 22 December 2026; original planning baseline reviewed at main commit 919b3fd. This is the Markdown reference conversion, not a claim that the target features exist. Current Git and local environment decisions are recorded in AGENTS.md and docs/PROGRESS.md; public-release acceptance gates remain in force.
+## Release design
 
-Release 1.0 — Planning baseline for owner approval
-Prepared 22 December 2026. Existing repository: Ishaan2006-ishu/Mini_Project, main (reviewed
-commit 919b3fd).
+Sections 1–11 retain the December 2026 design targets and migration requirements. The proposed `/api/v1` namespace, general durable worker and separate provider directories are future design elements. For current endpoints see the [API overview](../README.md#api-overview).
 
 ## 1. Architecture decision and boundaries
+
 This blueprint implements PRD Release 1.0 (R01–R10). Retain the existing React/Vite frontend
 and Express/Mongoose/MongoDB backend. Evolve the backend into a modular monolith with
 clearly defined service boundaries and a background worker. Avoid premature microservices;
@@ -36,15 +35,12 @@ React/Vite browser (voice APIs + text fallback)
      -> Provider adapters (AI, identity, email, private storage, payments, isolated code judge)
 ```
 
-Figure 1 (textual reconstruction from the architecture description). Target runtime topology. The worker may run in a separate process from the same codebase; provider
-interfaces are adapters, not new product services.
+Provider integrations remain adapters within the modular monolith.
 
 Client uses HTTPS + REST JSON for ordinary requests; poll durable jobs initially. Voice uses
 browser speech APIs plus text fallback. Persist interview turns on the server. Long-running
 extraction, question sets, evaluations and judge tasks run through durable jobs with bounded
 retries; live turns have a short synchronous request or job-status fallback.
-Source baseline: reviewed main commit 919b3fd. This target is not yet implemented or runtime-
-validated.
 
 ## 2. Layering and repository structure
 
@@ -59,7 +55,8 @@ validated.
 | backend/jobs + worker | Durable asynchronous work; leases, retries/backoff, dead-letter state and recovery. |
 | backend/tests + docs | Unit, API integration, migration/contract, browser tests; env examples, API docs, operational runbook. |
 
-Module dependency rules
+### Module dependency rules
+
 - Identity/profile and ledger are foundational. Services authorize against them, not frontend
   flags.
 - Resume, company, practice and coding publish typed context or evidence to the
@@ -70,6 +67,7 @@ Module dependency rules
   directly overwrite balances. UI uses a stable adapter during migration.
 
 ## 3. Data model: identity, content and sessions
+
 MongoDB is the source of truth. Use ObjectId references and timestamps; validate enums,
 schema versions and owner IDs. The existing User, Otp, Session, Role, Company,
 InterviewConfig, Plan and Transaction are migration inputs, not automatically equivalent to new
@@ -113,6 +111,7 @@ Indexes, consistency and retention
       approved deletion policy. Separate backup retention and payment record obligations.
 
 ## 5. API contract and migration map
+
 Target namespace /api/v1; existing /api routes remain compatibility adapters until the client is
 migrated and regression-tested. Responses: success with data and optional cursor; errors with
 code, message, requestId and optional field errors. All object access scoped to authenticated
@@ -136,7 +135,9 @@ Contract conventions: POST mutating/charged calls accept Idempotency-Key (persis
 tests before UI integration.
 
 ## 6. Interview engine and state transitions
-Authoritative session state
+
+### Authoritative session state
+
 States: CREATED → GENERATING → ACTIVE ↔ PAUSED → FINALIZING →
 COMPLETED. Terminal variants: CANCELLED, EXPIRED, FAILED. Early end may finish
 with an incomplete report. Server-start/deadline and duration/turn limits govern progress. Pause
@@ -160,15 +161,17 @@ mock advances configured stages through the same state machine.
 
 ### M5 implementation boundary
 
-The owner disabled the Coding Lab routes and new coding rounds. Existing judge code and private results remain for future review.
+The API blocks problem and run routes and excludes new coding rounds. Existing judge code and private results remain for future review.
 
-The owner-scoped FullMock document coordinates versioned begin, advance and finish actions. Beginning a round creates its MCQ or voice Session transactionally, or opens a timed coding slot. A separate CodeRun holds a source snapshot, problem version and sanitized evidence. The first submission claims the slot transactionally and an unavailable judge permits a retry. Provider job tokens stay in memory. Interrupted jobs fail closed. Only persisted child results can advance a round. The parent report and single credit transition commit together. See [M5](M5.md) for limits, operational dependencies and outstanding verification.
+FullMock coordinates versioned begin, advance and finish actions. Each active round starts an MCQ or interview session transactionally. Only persisted child results advance the parent. A complete set of scored rounds settles one reservation with the report. Unscored or incomplete mocks release the hold on closing.
+
+The dormant CodeRun design separates source snapshots and sanitized evidence. Judge tokens stay in memory. Interrupted jobs fail closed. Keep profile, job description and prior answers out of judge requests. Enforce per-user and global quotas, deny networking, bound CPU, memory, processes, file size and polling, and review the [judge gates](ROADMAP.md#deferred-work) before enabling execution.
 
 ### M6 preparation plan
 
 An authenticated plan route resolves one PrepPlan document using the signed-in account. A single revision guard covers active plan, proposed replacement, completed tasks and recent coaching messages. A short generation lease avoids duplicate provider calls. Network operations occur outside database transactions. A failed response leaves the active plan intact. Requests for another plan return no evidence.
 
-The analytics service optionally adds source report references to its existing compatible groups. Coach uses selected resume skills and same-revision review suggestions. Only server-known topics become practice links. The server allocates time and calculates completion from persisted tasks. AI advice cannot change grades, wallet entries or report evidence. See [M6](M6.md).
+The analytics service optionally adds source report references to its existing compatible groups. Coach uses selected resume skills and same-revision review suggestions. Only server-known topics become practice links. The server allocates time and calculates completion from persisted tasks. AI advice cannot change grades, wallet entries or report evidence.
 
 ## 7. AI, speech, resume and coding pipelines
 
@@ -191,6 +194,7 @@ histories. Summarize older context with preserved turn references when limits ar
 latency/failure and route to text fallback or safe retry.
 
 ## 8. Credit and payment transaction design
+
 Server-owned ledger and reservation
 1. Quote cost from current pricing version and validated activity config. On start, atomically
    insert idempotent reservation + ledger entry and transfer available credits to reserved; reject
@@ -215,7 +219,7 @@ Razorpay and subscription lifecycle
    webhook/reconciliation job completes payment if browser closes. Plan expiry and access
    checks use server time; do not rely on isPremium boolean.
 Billing model: separate credit packs and time-limited entitlements, avoid automatic renewal until
-compliant checkout and consent are agreed. Grant starter credits once per verified account;
+compliant checkout and consent are agreed. Grant starter credits once per eligible student account;
 configure abuse controls. Real prices, charges and refund windows remain approval-gated. Use
 provider sandbox in staging.
 
@@ -235,6 +239,7 @@ browser/vendor; communicate this before capture and allow typed input. Do not cl
 compliance until applicable obligations and data retention have been reviewed by the owner.
 
 ## 10. Deployment, testing and operational gates
+
 Deployment shape
 Separate React static hosting (existing Vercel/Netlify routing supported) and Node API plus
 worker. Use MongoDB replica set, private object storage, isolated judge and AI/email/payment
@@ -243,8 +248,8 @@ payment modes. Choose hosting vendors after budget/reliability validation.
 
 | Stage | Required controls |
 | --- | --- |
-| Configuration | Validate environment at startup; require API base URL, CORS allowlist, DB URI, JWT secret, Google client config, storage/scan, AI model/key, email sender/key, Razorpay keys/webhook secret and judge credentials. Secrets never in client env. |
-| CI / PR checks | Frontend lint/build; backend unit/integration tests; migration and API contract checks; dependency/secret scan; browser smoke tests. Owner authorizes branch/PR and deployment. |
+| Configuration | Validate environment at startup; for enabled integrations check API base URL, CORS allowlist, DB URI, JWT secret, Google client config, storage/scan, AI model/key, email sender/key, Razorpay keys/webhook secret and judge credentials. Secrets never in client env. |
+| CI / PR checks | Frontend lint/build; backend unit/integration tests; migration and API contract checks; dependency/secret scan; browser smoke tests. Follow [branch and release controls](../AGENTS.md). |
 | Staging release | Apply migration dry-run, use test payments and test AI/judge quotas; run auth/credits/interview/upload/MCQ/analytics/admin e2e; test 30 concurrent active students and non-AI p95 <500ms target. |
 | Production operations | Health/readiness endpoint, structured logs with request ID, job/AI/payment alerts, error rate, spend budget, backups, rollback runbook and incident contact. |
 | Launch/rollback | Snapshot and restore test before migration; deploy backward-compatible server then client; feature flags for paid/beta modes; rollback application and forward-repair data, never blindly reverse paid ledger. |
@@ -257,6 +262,7 @@ export. Unit tests verify scoring and credits; integration tests use replica-set
 tests stub providers and separately test sandbox integration.
 
 ## 11. Migration and development sequence
+
 Do not replace production data in place without verification. Add schema versions and new
 fields alongside baseline; generate backup and sample migration report. Preserve existing
 sessions/history, role catalogue and transactions. Convert old feedback only when rubric/fields
@@ -269,7 +275,7 @@ are known; mark legacy reports instead of inventing missing dimensions.
 | M2 R02 | Private resume ingestion, extraction worker, versioning, review and deletion. |
 | M3 R03/R06 | Shared session state, noncoding interview modes, voice/text recovery, validated persisted report, history and analytics. |
 | M4 R04/R05 | Catalogue/guides, template selection, topics/tests, server grading and revision. Pilot core after baseline admin/monitoring. |
-| M5 R08 | Judge adapter, coding session, combined full mock; isolation and quota tests. |
+| M5 R08 | Noncoding Full Mock integrated. Judge execution deferred pending isolation and quota checks. |
 | M6 R07 | Mastery aggregation and versioned plans/tasks; evidence-based next practice. |
 | M7 R10 + NFR | Admin console, audit, reconciliation, load/security tests, content checks, staging, approved live deployment. |
 
@@ -277,7 +283,4 @@ Each milestone: agree acceptance criteria → contract/schema → backend/unit t
 integration → end-to-end checks → owner review. Independent UI work can proceed against
 agreed mock contracts, not invented APIs. Record decisions and scope changes in PRD and
 architecture together.
-Open owner decisions before public release: exact starter/pricing values and entitlement
-migration; provider model/budget and judge vendor; retention/refund policy; hosting/monitoring;
-content review ownership. Do not treat these proposals as implemented. No repository changes
-authorized by this document.
+Open decisions include commercial pricing, entitlement migration, provider models and budgets, judge vendor, retention and refunds, operational monitoring and content review ownership. Track these in the [roadmap](ROADMAP.md).
